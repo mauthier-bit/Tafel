@@ -2945,7 +2945,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Beim Benutzen** bleibt die **ganze Bedienzeile** stehen (gleiche Seite, 3. Strahl,
     3. Parallele, V F X Z, Berechnen, Leeren) – nur **A−/A+**, **🖼 Tafel** und **📋 Kopieren**
     verschwinden. Der **Teilen-Knopf** bleibt ebenfalls.
-- **Zufall** (Mathe & Physik, Würfel-Symbol mit fünf Augen): ein Werkzeug mit **sechs Reitern**.
+- **Zufall** (Mathe & Physik, Würfel-Symbol mit fünf Augen): ein Werkzeug mit **sieben Reitern**.
   Die früheren Einzelwerkzeuge „Würfel" und „Glücksrad" stecken darin; **alte Tafelseiten werden beim
   Laden automatisch umgestellt** und öffnen gleich im passenden Reiter.
   Rechts oben in der Reiterzeile sitzen **Teilen (⇪), 🖼 Tafel, 📋 Kopieren und A− / A+**.
@@ -3063,6 +3063,23 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       gegen die exakten 0,6366 / 0,7854 / 0,5000. Physikalisch richtig ist für eine fallende Nadel
       das erste Modell (keine Richtung ist bevorzugt); die anderen sind nicht falsch gerechnet,
       sondern beschreiben einen anderen Zufall. Der Theoriekasten führt das aus.
+  - **Galton** (Mathe 12, mit p = 0,5 schon ab Jgst. 10): ein **Galtonbrett** mit **3 bis 16 Reihen**
+    und frei einstellbarem **p(rechts) von 5 % bis 95 %** in Fünferschritten. Oben das Nagelfeld,
+    unten die **Fächer 0 bis n** als Histogramm.
+    **„1 Kugel"** lässt eine einzelne Kugel fallen; ihr **Weg bleibt als blaue Linie stehen**, und
+    unter dem Bild steht, wie oft sie nach rechts gefallen ist und in welches Fach sie kam – damit
+    lässt sich ein einzelner Pfad in Ruhe besprechen. **„▶ Dauerfeuer"** schüttet Kugeln nach, das
+    **Tempo** ist von 2 bis 150 Kugeln je Sekunde einstellbar (die Kugeln fallen dabei sichtbar
+    durchs Feld); **+10 · +100 · +1.000** zählen sofort dazu, **↺** setzt zurück. Beim Reiterwechsel
+    und beim Pausieren werden die noch fallenden Kugeln mitgezählt.
+    **„Binomialverteilung"** legt den erwarteten Verlauf n · C(n;k) · p^k · (1−p)^(n−k) als grünen
+    Streckenzug über die Fächer – mit wenigen Kugeln weicht das Bild stark ab, mit vielen legt es
+    sich darüber. **„Wege"** schreibt die Anzahl der Wege C(n;k) über jedes Fach, also zeilenweise
+    das **Pascalsche Dreieck**: Die äußeren Fächer sind nicht deshalb leer, weil „rechts" seltener
+    wäre, sondern weil nur ein einziger Weg dorthin führt. Unter dem Bild stehen **Mittelwert und
+    häufigstes Fach** neben **Erwartungswert n·p und Standardabweichung √(n·p·q)**
+    (gemessen: 20 000 Kugeln bei n = 10, p = 0,2 → Mittelwert 2,01 gegen erwartete 2,00).
+    Auch hier gibt es den aufklappbaren Kasten **„Hintergrund und Theorie"**.
 - **Bruch** (Mathe & Physik): acht Reiter, jeweils als **Kreis oder Rechteck** (Knopf „◯ Kreis / ▭ Rechteck“),
   wahlweise **einfarbig, 🍕 Pizza** (Sauce, Käse, Peperoni, Kruste), **🍰 Kuchen** (Torte mit schmalem Guss-Rand,
   Sahnehäubchen mit Kirsche, Blechkuchen mit Guss und verteilten Früchten) **oder 🍫 Schokolade**

@@ -62,7 +62,12 @@
   /* ---- Monte Carlo ---- */
   /* Der Zeichnung bleibt immer Platz, auch wenn der Theoriekasten offen ist. */
   #cBuehne{position:relative;flex:1 1 auto;min-height:210px;display:flex;}
-  #cCv{flex:1;min-height:0;width:100%;}
+  #cCv,#gCv{flex:1;min-height:0;width:100%;}
+  #gPlus{flex-wrap:wrap;}
+  #gPlus #gGo{flex:2 1 150px;}
+  #gPlus #gEine,#gPlus button[data-kugeln]{flex:1 1 62px;min-width:0;max-width:180px;font-size:calc(var(--fs) - 1px);padding:9px 2px;}
+  #gPlus #gReset{flex:0 0 auto;}
+  @media (max-width:560px){ #gPlus #gGo{flex:1 1 100%;} }
   /* Die drei Spielknöpfe liegen im Bild direkt unter den Türen */
   #cSpielZ{position:absolute;left:0;right:0;justify-content:center;pointer-events:none;}
   #cSpielZ[hidden]{display:none;}
@@ -316,6 +321,7 @@
     <button class="tab" data-t="urne">Urne</button>
     <button class="tab" data-t="vert">Ziehen &amp; Verteilen</button>
     <button class="tab" data-t="mc">Monte Carlo</button>
+    <button class="tab" data-t="galton">Galton</button>
     <span id="tabLuft"></span><span id="teilenBtn"></span><span id="shotBtns"></span><button class="zb tafelEdit" id="fsM" title="Schrift kleiner">A−</button><button class="zb tafelEdit" id="fsP" title="Schrift größer">A+</button>
   </div>
 
@@ -396,6 +402,35 @@
     </div>
   </div>
 
+  <!-- ================= Galtonbrett ================= -->
+  <div class="panel" id="p-galton">
+    <div class="ctrl">
+      <label>Reihen <button class="step" id="gRm">−</button><span class="val" id="gRv">10</span><button class="step" id="gRp">+</button></label>
+      <label>p(rechts) <button class="step" id="gPm">−</button><span class="val" id="gPv">50 %</span><button class="step" id="gPp">+</button></label>
+      <label>Tempo <select id="gTempo">
+        <option value="2">2 Kugeln/s</option>
+        <option value="10" selected>10 Kugeln/s</option>
+        <option value="40">40 Kugeln/s</option>
+        <option value="150">150 Kugeln/s</option>
+      </select></label>
+      <button class="sw" id="gBin" title="Die Binomialverteilung als erwartete Höhe über die Fächer legen">Binomialverteilung</button>
+      <button class="sw" id="gWege" title="Anzahl der Wege in jedes Fach – das Pascalsche Dreieck">Wege</button>
+    </div>
+    <canvas id="gCv"></canvas>
+    <div id="gErg" class="info"></div>
+    <div id="gHin" class="info klein"></div>
+    <button class="klappK" id="gTheoSw" type="button" aria-expanded="false">▸ Hintergrund und Theorie</button>
+    <div class="rech" id="gTheo"></div>
+    <div class="zeile" id="gPlus">
+      <button class="go" id="gGo">▶ Dauerfeuer</button>
+      <button class="go ghost" id="gEine" title="Eine einzelne Kugel fallen lassen – ihr Weg bleibt stehen">1 Kugel</button>
+      <button class="go ghost" data-kugeln="10" title="10 Kugeln sofort dazuzählen">+10</button>
+      <button class="go ghost" data-kugeln="100" title="100 Kugeln sofort dazuzählen">+100</button>
+      <button class="go ghost" data-kugeln="1000" title="1000 Kugeln sofort dazuzählen">+1.000</button>
+      <button class="go ghost" id="gReset" title="Zählung zurücksetzen">↺</button>
+    </div>
+  </div>
+
   <!-- ================= Monte Carlo ================= -->
   <div class="panel" id="p-mc">
     <div class="ctrl">
@@ -473,6 +508,7 @@ let data={ tab:'wuerfel',
   sectors:[],
   urne:{ anzahl:6, zuege:2, zurueck:false, ordnung:true, nummern:true, schema:1, farben:[] },
   vert:{ a:9, b:5 },
+  galton:{ reihen:10, p:50, tempo:10, binom:false, wege:false, n:0, zaehl:[] },
   fontSize:15, fontBold:false, fontItalic:false,
   mc:{ sim:'pi', ereignis:'kopf', k:23, tueren:3, tempo:100, log:false, selbst:false,
        /* Der exakte Wert ist bei π und beim Gesetz der großen Zahlen von Anfang an sichtbar
@@ -1462,8 +1498,160 @@ $('cPlus').onclick=e=>{ const b=e.target.closest('[data-plus]'); if(!b) return;
   cStop(); cSchritt(+b.dataset.plus); cTexte(); cDraw(); sync(); };
 $('cReset').onclick=cNeu;
 
+/* ============================ Galtonbrett ============================ */
+/* Jede Kugel faellt durch n Reihen und entscheidet sich an jedem Nagel mit der
+   Wahrscheinlichkeit p nach rechts. Die Zahl der Rechtsentscheidungen ist das Fach -
+   also eine Bernoulli-Kette, und die Faecher fuellen sich binomialverteilt. */
+const G=()=>data.galton;
+const gCv=$('gCv'), gCtx=gCv.getContext('2d');
+let gKugeln=[], gLetzte=null, gLaeuft=false, gAnim=null, gAkku=0, gZeit=0;
+const G_ZEIT=0.11;                     /* Sekunden, die eine Kugel je Reihe braucht */
+
+function gPruefen(){ const g=G();
+  g.reihen=Math.max(3,Math.min(16,g.reihen|0||10));
+  /* nicht (g.p||50): bei p = 0 waere das 50 und der Wert spraenge beim Herunterstellen zurueck */
+  g.p=Math.max(5,Math.min(95,Math.round((isFinite(g.p)?g.p:50)/5)*5));
+  g.tempo=[2,10,40,150].includes(+g.tempo)?+g.tempo:10;
+  g.n=Math.max(0,g.n|0);
+  if(!Array.isArray(g.zaehl)||g.zaehl.length!==g.reihen+1) g.zaehl=new Array(g.reihen+1).fill(0); }
+function gLeeren(){ const g=G(); g.n=0; g.zaehl=new Array(g.reihen+1).fill(0);
+  gKugeln=[]; gLetzte=null; gAkku=0; }
+const gPr=()=>G().p/100;
+function gWurf(){ const g=G(), e=[]; let k=0;
+  for(let i=0;i<g.reihen;i++){ const r=Math.random()<gPr()?1:0; e.push(r); k+=r; }
+  return {e,k,t:0}; }
+function gZaehle(k){ const g=G(); g.zaehl[k]=(g.zaehl[k]||0)+1; g.n++; }
+function gViele(anz){ for(let i=0;i<anz;i++) gZaehle(gWurf().k); }
+const gCnk=(n,k)=>{ let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return r; };
+const gBinom=(n,k,p)=>gCnk(n,k)*Math.pow(p,k)*Math.pow(1-p,n-k);
+
+/* ---- Zeichnen ---- */
+function gResize(){ const dpr=window.devicePixelRatio||1, w=gCv.clientWidth||300, h=gCv.clientHeight||240;
+  gCv.width=Math.round(w*dpr); gCv.height=Math.round(h*dpr); gCtx.setTransform(dpr,0,0,dpr,0,0); gDraw(); }
+function gSchrift(px){ gCtx.font=Math.round(px*KS())+'px -apple-system,BlinkMacSystemFont,sans-serif'; }
+function gMasse(w,h){ const g=G(), n=g.reihen;
+  const oben=14, unten=h-cM(16);
+  const hFach=Math.max(54,(unten-oben)*0.36), hNagel=unten-oben-hFach-12;
+  const dx=Math.min((w-20)/(n+1), 54), dy=hNagel/Math.max(1,n);
+  return {n, oben, unten, hFach, hNagel, dx, dy, cx:w/2, yFach:oben+hNagel+12}; }
+/* Punkt nach r Entscheidungen (r = 0 ist der Start ganz oben) */
+function gPunkt(m,e,r){ let j=0; for(let i=0;i<r;i++) j+=e[i];
+  return {x:m.cx+(j-r/2)*m.dx, y:m.oben+r*m.dy}; }
+function gDraw(){ const w=gCv.clientWidth, h=gCv.clientHeight; if(!w||!h) return;
+  gCtx.save(); gCtx.setTransform(1,0,0,1,0,0); gCtx.clearRect(0,0,gCv.width,gCv.height); gCtx.restore();
+  gCtx.textAlign='center'; gCtx.textBaseline='alphabetic';
+  const g=G(), m=gMasse(w,h), n=m.n, p=gPr();
+  /* --- Weg der zuletzt einzeln geworfenen Kugel --- */
+  if(gLetzte){ gCtx.strokeStyle='rgba(59,130,246,.55)'; gCtx.lineWidth=2.5; gCtx.lineJoin='round';
+    gCtx.beginPath();
+    for(let r=0;r<=n;r++){ const q=gPunkt(m,gLetzte.e,r); r?gCtx.lineTo(q.x,q.y):gCtx.moveTo(q.x,q.y); }
+    gCtx.stroke(); }
+  /* --- Nägel --- */
+  const rad=Math.max(2,Math.min(4,m.dx*0.10));
+  gCtx.fillStyle='#94a3b8';
+  for(let r=0;r<n;r++) for(let j=0;j<=r;j++){
+    gCtx.beginPath(); gCtx.arc(m.cx+(j-r/2)*m.dx, m.oben+r*m.dy, rad, 0, 7); gCtx.fill(); }
+  /* --- Fächer --- */
+  const erw=k=>(g.n?g.n:1)*gBinom(n,k,p);
+  let maxV=Math.max(1,Math.max.apply(null,g.zaehl));
+  if(g.binom){ let mp=0; for(let k=0;k<=n;k++) mp=Math.max(mp,erw(k)); maxV=Math.max(maxV,mp); }
+  const bw=m.dx*0.84;
+  for(let k=0;k<=n;k++){ const x=m.cx+(k-n/2)*m.dx, hk=(g.zaehl[k]||0)/maxV*m.hFach;
+    gCtx.fillStyle='#eef2f7'; gCtx.fillRect(x-bw/2,m.yFach,bw,m.hFach);
+    gCtx.fillStyle='#3b82f6'; gCtx.fillRect(x-bw/2,m.yFach+m.hFach-hk,bw,hk);
+    if(m.dx>=22){ gSchrift(Math.max(8,Math.min(11,m.dx*0.3))); gCtx.fillStyle='#64748b';
+      gCtx.fillText(k,x,m.yFach+m.hFach+cM(12)); } }
+  /* --- Binomialverteilung darüber --- */
+  if(g.binom){ gCtx.strokeStyle='#16a34a'; gCtx.lineWidth=2; gCtx.beginPath();
+    for(let k=0;k<=n;k++){ const x=m.cx+(k-n/2)*m.dx, y=m.yFach+m.hFach-erw(k)/maxV*m.hFach;
+      k?gCtx.lineTo(x,y):gCtx.moveTo(x,y); }
+    gCtx.stroke();
+    gCtx.fillStyle='#16a34a';
+    for(let k=0;k<=n;k++){ const x=m.cx+(k-n/2)*m.dx, y=m.yFach+m.hFach-erw(k)/maxV*m.hFach;
+      gCtx.beginPath(); gCtx.arc(x,y,3,0,7); gCtx.fill(); } }
+  /* --- Wege je Fach (Pascalsches Dreieck) --- */
+  if(g.wege&&m.dx>=26){ gSchrift(Math.max(8,Math.min(11,m.dx*0.28))); gCtx.fillStyle='#7c3aed';
+    for(let k=0;k<=n;k++) gCtx.fillText(ZAHL(Math.round(gCnk(n,k))),m.cx+(k-n/2)*m.dx,m.yFach-4); }
+  /* --- fallende Kugeln --- */
+  const kr=Math.max(3,Math.min(7,m.dx*0.22));
+  gKugeln.forEach(b=>{ const r=Math.min(n-1,Math.floor(b.t)), f=b.t-r;
+    const a=gPunkt(m,b.e,r), c2=gPunkt(m,b.e,r+1);
+    gCtx.fillStyle=b.einzeln?'#2563eb':'#f59e0b';
+    gCtx.beginPath(); gCtx.arc(a.x+(c2.x-a.x)*f, a.y+(c2.y-a.y)*f, kr, 0, 7); gCtx.fill(); });
+  /* --- Beschriftung --- */
+  gSchrift(10); gCtx.fillStyle='#93a0b4';
+  gCtx.fillText('p(rechts) = '+cZ(p,2)+'  ·  '+n+' Reihen  ·  Fächer 0 bis '+n, m.cx, m.oben-3); }
+
+/* ---- Texte ---- */
+function gTexte(){ const g=G(), n=g.reihen, p=gPr();
+  let e='', hin='';
+  if(!g.n) e=n+' Reihen, p(rechts) = '+cZ(p,2)+' – noch keine Kugel gefallen';
+  else { let summe=0, maxK=0;
+    for(let k=0;k<=n;k++){ summe+=k*(g.zaehl[k]||0); if((g.zaehl[k]||0)>(g.zaehl[maxK]||0)) maxK=k; }
+    e=ZAHL(g.n)+' Kugeln · Mittelwert '+cZ(summe/g.n,2)+' · häufigstes Fach '+maxK; }
+  hin='Erwartungswert n·p = '+cZ(n*p,2)+' · Standardabweichung √(n·p·q) = '+cZ(Math.sqrt(n*p*(1-p)),2)+
+      (gLetzte?(' · letzte einzelne Kugel: '+gLetzte.k+'× rechts → Fach '+gLetzte.k):'');
+  $('gErg').textContent=e; $('gHin').textContent=hin; }
+
+const G_THEORIE=`<h5>Was das Brett macht</h5>
+<p>Jede Kugel läuft durch n Reihen von Nägeln. An jedem Nagel fällt sie mit der Wahrscheinlichkeit p nach rechts und mit 1 − p nach links, und zwar jedes Mal neu und unabhängig von vorher. Das ist genau eine <b>Bernoulli-Kette</b> der Länge n. Das Fach am Ende zählt, wie oft „rechts" herauskam – also die Trefferzahl k.</p>
+<h5>Warum die Binomialverteilung herauskommt</h5>
+<p>Ein einzelner Weg mit k Rechtsentscheidungen hat die Wahrscheinlichkeit p<sup>k</sup> · (1−p)<sup>n−k</sup>. In dasselbe Fach k führen aber mehrere Wege, nämlich so viele, wie es Möglichkeiten gibt, aus den n Entscheidungen k auszuwählen:</p>
+<span class="form">P(X = k) = C(n; k) · p<sup>k</sup> · (1−p)<sup>n−k</sup></span>
+<p>Der Knopf <b>Wege</b> schreibt die Zahl C(n; k) über jedes Fach – von außen nach innen 1, n, … Das ist zeilenweise das <b>Pascalsche Dreieck</b>, und genau daher kommt die Form: Die äußeren Fächer sind nicht deshalb leer, weil „rechts" seltener wäre, sondern weil nur ein einziger Weg dorthin führt.</p>
+<h5>Mitte und Streuung</h5>
+<span class="form">E(X) = n · p &nbsp;&nbsp; σ = √(n · p · (1−p))</span>
+<p>Mit p = 0,5 liegt die Mitte bei n/2 und das Bild ist symmetrisch. Stellt man p kleiner oder größer, wandert der Berg zur Seite und wird schmaler – bei p = 0,1 landen fast alle Kugeln links. Der grüne Streckenzug („Binomialverteilung") zeigt, wie hoch die Fächer <i>im Mittel</i> stehen müssten; mit wenigen Kugeln weicht das Bild stark ab, mit vielen legt es sich darüber. Das ist dasselbe Gesetz der großen Zahlen wie im Reiter Monte Carlo.</p>
+<p class="hinweis">Lehrplan: Bernoulli-Kette und Binomialverteilung, Mathematik 12. Mit p = 0,5 taugt das Brett schon ab Jgst. 10 als mehrstufiges Zufallsexperiment mit Pfadregel, und das Pascalsche Dreieck kommt aus Jgst. 9.</p>`;
+function gTheorie(){ const box=$('gTheo'), auf=box.classList.contains('on');
+  $('gTheoSw').setAttribute('aria-expanded',auf?'true':'false');
+  $('gTheoSw').textContent=(auf?'▾ ':'▸ ')+'Hintergrund und Theorie';
+  if(auf) box.innerHTML=G_THEORIE; }
+
+function gRender(){ gPruefen(); const g=G();
+  $('gRv').textContent=g.reihen; $('gPv').textContent=g.p+' %';
+  $('gTempo').value=String(g.tempo);
+  $('gBin').classList.toggle('on',!!g.binom); $('gWege').classList.toggle('on',!!g.wege);
+  $('gGo').textContent=gLaeuft?'❚❚ Pause':'▶ Dauerfeuer';
+  gTexte(); gTheorie(); gDraw(); }
+
+/* ---- Ablauf ---- */
+function gSchritt(dt){ const g=G();
+  if(gLaeuft){ gAkku+=dt*g.tempo;
+    while(gAkku>=1){ gAkku-=1;
+      if(gKugeln.length<150) gKugeln.push(gWurf()); else gZaehle(gWurf().k); } }
+  for(let i=gKugeln.length-1;i>=0;i--){ const b=gKugeln[i]; b.t+=dt/G_ZEIT;
+    if(b.t>=g.reihen){ gZaehle(b.k); gKugeln.splice(i,1); } } }
+function gLoop(){ const jetzt=performance.now(); const dt=Math.min(0.08,(jetzt-gZeit)/1000); gZeit=jetzt;
+  gSchritt(dt); gTexte(); gDraw();
+  if(gLaeuft||gKugeln.length) gAnim=requestAnimationFrame(gLoop);
+  else { gAnim=null; sync(); } }
+function gAn(){ if(!gAnim){ gZeit=performance.now(); gAnim=requestAnimationFrame(gLoop); } }
+/* Anhalten: die noch fallenden Kugeln zaehlen mit - geworfen sind sie ja */
+function gStop(){ gLaeuft=false; if($('gGo')) $('gGo').textContent='▶ Dauerfeuer';
+  if(gAnim){ cancelAnimationFrame(gAnim); gAnim=null; }
+  if(gKugeln.length){ gKugeln.forEach(b=>gZaehle(b.k)); gKugeln=[]; } }
+function gNeu(){ gStop(); gLeeren(); gRender(); sync(); }
+
+$('gRm').onclick=()=>{ G().reihen--; gNeu(); };
+$('gRp').onclick=()=>{ G().reihen++; gNeu(); };
+$('gPm').onclick=()=>{ G().p-=5; gNeu(); };
+$('gPp').onclick=()=>{ G().p+=5; gNeu(); };
+$('gTempo').onchange=()=>{ G().tempo=+$('gTempo').value; gPruefen(); sync(); };
+$('gBin').onclick=()=>{ G().binom=!G().binom; gRender(); sync(); };
+$('gWege').onclick=()=>{ G().wege=!G().wege; gRender(); sync(); };
+$('gTheoSw').onclick=()=>{ $('gTheo').classList.toggle('on'); gTheorie(); };
+$('gGo').onclick=()=>{ gLaeuft=!gLaeuft;
+  if(gLaeuft){ gLetzte=null; $('gGo').textContent='❚❚ Pause'; gAn(); }
+  else { $('gGo').textContent='▶ Dauerfeuer'; sync(); } };
+$('gEine').onclick=()=>{ const b=gWurf(); b.einzeln=true; gLetzte=b; gKugeln.push(b); gAn(); };
+$('gPlus').onclick=e=>{ const b=e.target.closest('[data-kugeln]'); if(!b) return;
+  gViele(+b.dataset.kugeln); gTexte(); gDraw(); sync(); };
+$('gReset').onclick=gNeu;
+
 /* ============================ Reiter ============================ */
-function setTab(t,still){ data.tab=t; if(typeof cStop==='function') cStop();   /* ein laufender Versuch haelt an */
+function setTab(t,still){ data.tab=t;
+  if(typeof cStop==='function') cStop(); if(typeof gStop==='function') gStop();   /* laufende Versuche halten an */
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
   if(t==='muenze') requestAnimationFrame(mRender);
@@ -1472,6 +1660,7 @@ function setTab(t,still){ data.tab=t; if(typeof cStop==='function') cStop();   /
   if(t==='urne') uRender();
   if(t==='vert') vRender();
   if(t==='mc'){ cRender(); requestAnimationFrame(cResize); }   // erst jetzt hat das Canvas eine Größe
+  if(t==='galton'){ gRender(); requestAnimationFrame(gResize); }
   if(!still) sync(); }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 
@@ -1479,7 +1668,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 function sync(){ if(window.parent===window) return;   /* allein geöffnet: nicht an sich selbst senden */
   try{ parent.postMessage({type:'embed-data',data},'*'); }catch(e){} }
 function uebernehmen(d){
-  data.tab=['muenze','wuerfel','rad','urne','vert','mc'].includes(d.tab)?d.tab:(Array.isArray(d.sectors)&&d.sectors.length?'rad':'wuerfel');
+  data.tab=['muenze','wuerfel','rad','urne','vert','mc','galton'].includes(d.tab)?d.tab:(Array.isArray(d.sectors)&&d.sectors.length?'rad':'wuerfel');
   const mz=(d.muenze&&typeof d.muenze==='object')?d.muenze:{};
   data.muenze={ anzahl:mz.anzahl||1, gezinkt:!!mz.gezinkt, p:mz.p||0.7, gesamtK:mz.gesamtK||0, gesamtN:mz.gesamtN||0 };
   data.n=Math.max(1,Math.min(6,d.n||1)); data.sides=Math.max(2,d.sides||6);
@@ -1501,12 +1690,17 @@ function uebernehmen(d){
     verlauf:Array.isArray(c.verlauf)?c.verlauf.slice():[],
     zaehl:Array.isArray(c.zaehl)?c.zaehl.slice():[] };
   cPkt=[]; cPi=0; cGruppe=null; cSpiel=null; cPruefen(); vMarkeSetzen();
+  const gl=(d.galton&&typeof d.galton==='object')?d.galton:{};
+  data.galton={ reihen:gl.reihen||10, p:gl.p||50, tempo:gl.tempo||10,
+    binom:!!gl.binom, wege:!!gl.wege, n:gl.n||0,
+    zaehl:Array.isArray(gl.zaehl)?gl.zaehl.slice():[] };
+  gKugeln=[]; gLetzte=null; gAkku=0; gPruefen();
   uZug=[]; vBelegt=[]; mWurf=[]; wColors(); uPruefen(); mPruefen(); wVals=Array.from({length:data.n},()=>1);
   $('wN').value=data.n; $('wS').value=data.sides; $('rRes').textContent='–';
   setTab(data.tab,true); }
 addEventListener('message',e=>{ if(window.parent===window||e.source!==window.parent) return;   // eigene Nachrichten ignorieren
   if(e.data&&e.data.type==='embed-data'&&e.data.data) uebernehmen(e.data.data); });
-window.addEventListener('resize',()=>{ if(data.tab==='muenze') mRender(); if(data.tab==='wuerfel') wRender(wVals); if(data.tab==='rad') rResize(); if(data.tab==='urne') uRender(); if(data.tab==='vert') vRender(); if(data.tab==='mc') cResize(); });
+window.addEventListener('resize',()=>{ if(data.tab==='muenze') mRender(); if(data.tab==='wuerfel') wRender(wVals); if(data.tab==='rad') rResize(); if(data.tab==='urne') uRender(); if(data.tab==='vert') vRender(); if(data.tab==='mc') cResize(); if(data.tab==='galton') gResize(); });
 /* ---- Teilen per QR-Code ----
    Weitergegeben wird der Aufbau, nicht das Ergebnis: Auf dem Schuelergeraet stehen
    dieselben Wuerfel, dasselbe Rad, dieselbe Urne und derselbe Monte-Carlo-Versuch
@@ -1514,13 +1708,15 @@ window.addEventListener('resize',()=>{ if(data.tab==='muenze') mRender(); if(dat
 function teilenStand(){ const d=JSON.parse(JSON.stringify(data));
   d.muenze.gesamtK=0; d.muenze.gesamtN=0;
   Object.assign(d.mc,{n:0,treffer:0,treffer2:0,nB:0,nW:0,verlauf:[],zaehl:[]});
+  Object.assign(d.galton,{n:0,zaehl:[]});
   return d; }
 
 window.addEventListener('load',()=>{
   if(!data.sectors.length) data.sectors=radDef();
-  schriftSetzen(); uPruefen(); mPruefen(); cPruefen(); setTab(data.tab,true); wRender([1]);
+  schriftSetzen(); uPruefen(); mPruefen(); cPruefen(); gPruefen(); setTab(data.tab,true); wRender([1]);
   if(window.ResizeObserver){ new ResizeObserver(()=>{ if(data.tab==='wuerfel') wRender(wVals); }).observe($('wBox'));
-    new ResizeObserver(()=>{ if(data.tab==='mc') cResize(); }).observe($('cCv')); }
+    new ResizeObserver(()=>{ if(data.tab==='mc') cResize(); }).observe($('cCv'));
+    new ResizeObserver(()=>{ if(data.tab==='galton') gResize(); }).observe($('gCv')); }
   if(window.TafelTeilen){
     if(TafelTeilen.istGeteilt()) TafelTeilen.empfangen().then(d=>{ if(d&&typeof d==='object') uebernehmen(d); }).catch(()=>{});
     else TafelTeilen.knopf($('teilenBtn'),'zufall.html',teilenStand,
