@@ -3072,11 +3072,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **Tempo** ist von 2 bis 150 Kugeln je Sekunde einstellbar (die Kugeln fallen dabei sichtbar
     durchs Feld); **+10 · +100 · +1.000** zählen sofort dazu, **↺** setzt zurück. Beim Reiterwechsel
     und beim Pausieren werden die noch fallenden Kugeln mitgezählt.
-    **„Binomialverteilung"** legt den erwarteten Verlauf n · C(n;k) · p^k · (1−p)^(n−k) als grünen
-    Streckenzug über die Fächer – mit wenigen Kugeln weicht das Bild stark ab, mit vielen legt es
-    sich darüber. **„Wege"** schreibt die Anzahl der Wege C(n;k) über jedes Fach, also zeilenweise
-    das **Pascalsche Dreieck**: Die äußeren Fächer sind nicht deshalb leer, weil „rechts" seltener
-    wäre, sondern weil nur ein einziger Weg dorthin führt. Unter dem Bild stehen **Mittelwert und
+    **„Binomialverteilung"** legt den erwarteten Verlauf n · C(n;k) · p^k · (1−p)^(n−k) als
+    **grünes Histogramm** über die Fächer: Die erwarteten Balken stehen breit im Hintergrund, die
+    gezählten schmaler und blau davor – so verdeckt keines das andere. Mit wenigen Kugeln weichen
+    sie stark ab, mit vielen fügen sie sich ein.
+    **„Wege"** schreibt die Anzahl der Wege C(n;k) über jedes Fach, also zeilenweise das
+    **Pascalsche Dreieck**: Die äußeren Fächer sind nicht deshalb leer, weil „rechts" seltener wäre,
+    sondern weil nur ein einziger Weg dorthin führt. Dazu lassen sich die Wege in ein Fach
+    **einzeln durchblättern**: Unter dem Brett stehen **◀ ▶** („Fach 5 · Weg 8 von 252 · 5× rechts"),
+    am Rechner gehen auch die **Pfeiltasten** links/rechts; jede Entscheidung nach **rechts ist rot**
+    markiert, die nach links grau. Ein anderes Fach wählt man durch **Antippen** des Fachs (es wird
+    violett umrandet) oder mit den Pfeiltasten hoch/runter. Unter dem Bild stehen **Mittelwert und
     häufigstes Fach** neben **Erwartungswert n·p und Standardabweichung √(n·p·q)**
     (gemessen: 20 000 Kugeln bei n = 10, p = 0,2 → Mittelwert 2,01 gegen erwartete 2,00).
     Auch hier gibt es den aufklappbaren Kasten **„Hintergrund und Theorie"**.

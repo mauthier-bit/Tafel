@@ -63,6 +63,9 @@
   /* Der Zeichnung bleibt immer Platz, auch wenn der Theoriekasten offen ist. */
   #cBuehne{position:relative;flex:1 1 auto;min-height:210px;display:flex;}
   #cCv,#gCv{flex:1;min-height:0;width:100%;}
+  #gWegZ{flex:none;align-items:center;}
+  #gWegZ button{flex:0 0 auto;min-width:58px;}
+  #gWegZ[hidden]{display:none;}
   #gPlus{flex-wrap:wrap;}
   #gPlus #gGo{flex:2 1 150px;}
   #gPlus #gEine,#gPlus button[data-kugeln]{flex:1 1 62px;min-width:0;max-width:180px;font-size:calc(var(--fs) - 1px);padding:9px 2px;}
@@ -417,6 +420,11 @@
       <button class="sw" id="gWege" title="Anzahl der Wege in jedes Fach – das Pascalsche Dreieck">Wege</button>
     </div>
     <canvas id="gCv"></canvas>
+    <div class="zeile" id="gWegZ" hidden>
+      <button class="go ghost" id="gWegM" title="Vorheriger Weg (Pfeiltaste links)">◀</button>
+      <span id="gWegT" class="info" style="flex:1;align-self:center"></span>
+      <button class="go ghost" id="gWegP" title="Nächster Weg (Pfeiltaste rechts)">▶</button>
+    </div>
     <div id="gErg" class="info"></div>
     <div id="gHin" class="info klein"></div>
     <button class="klappK" id="gTheoSw" type="button" aria-expanded="false">▸ Hintergrund und Theorie</button>
@@ -508,7 +516,7 @@ let data={ tab:'wuerfel',
   sectors:[],
   urne:{ anzahl:6, zuege:2, zurueck:false, ordnung:true, nummern:true, schema:1, farben:[] },
   vert:{ a:9, b:5 },
-  galton:{ reihen:10, p:50, tempo:10, binom:false, wege:false, n:0, zaehl:[] },
+  galton:{ reihen:10, p:50, tempo:10, binom:false, wege:false, fach:5, weg:0, n:0, zaehl:[] },
   fontSize:15, fontBold:false, fontItalic:false,
   mc:{ sim:'pi', ereignis:'kopf', k:23, tueren:3, tempo:100, log:false, selbst:false,
        /* Der exakte Wert ist bei π und beim Gesetz der großen Zahlen von Anfang an sichtbar
@@ -1513,7 +1521,9 @@ function gPruefen(){ const g=G();
   g.p=Math.max(5,Math.min(95,Math.round((isFinite(g.p)?g.p:50)/5)*5));
   g.tempo=[2,10,40,150].includes(+g.tempo)?+g.tempo:10;
   g.n=Math.max(0,g.n|0);
-  if(!Array.isArray(g.zaehl)||g.zaehl.length!==g.reihen+1) g.zaehl=new Array(g.reihen+1).fill(0); }
+  if(!Array.isArray(g.zaehl)||g.zaehl.length!==g.reihen+1) g.zaehl=new Array(g.reihen+1).fill(0);
+  g.fach=Math.max(0,Math.min(g.reihen,g.fach|0));
+  g.weg=Math.max(0,Math.min(gAnzWege()-1,g.weg|0)); }
 function gLeeren(){ const g=G(); g.n=0; g.zaehl=new Array(g.reihen+1).fill(0);
   gKugeln=[]; gLetzte=null; gAkku=0; }
 const gPr=()=>G().p/100;
@@ -1522,7 +1532,16 @@ function gWurf(){ const g=G(), e=[]; let k=0;
   return {e,k,t:0}; }
 function gZaehle(k){ const g=G(); g.zaehl[k]=(g.zaehl[k]||0)+1; g.n++; }
 function gViele(anz){ for(let i=0;i<anz;i++) gZaehle(gWurf().k); }
-const gCnk=(n,k)=>{ let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return r; };
+const gCnk=(n,k)=>{ let r=1; for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return Math.round(r); };
+const gAnzWege=()=>gCnk(G().reihen,Math.max(0,Math.min(G().reihen,G().fach|0)));
+/* Der Weg mit der laufenden Nummer idx (0 = ganz links beginnend): An jeder Stelle wird
+   gezaehlt, wie viele Wege noch uebrig blieben, wenn man hier nach links ginge. */
+function gWegPfad(){ const g=G(), n=g.reihen; let rest=Math.max(0,Math.min(n,g.fach|0));
+  let idx=Math.max(0,Math.min(gAnzWege()-1,g.weg|0)); const e=[];
+  for(let i=0;i<n;i++){ const links=gCnk(n-i-1,rest);
+    if(idx<links) e.push(0);
+    else { idx-=links; e.push(1); rest--; } }
+  return e; }
 const gBinom=(n,k,p)=>gCnk(n,k)*Math.pow(p,k)*Math.pow(1-p,n-k);
 
 /* ---- Zeichnen ---- */
@@ -1541,34 +1560,41 @@ function gDraw(){ const w=gCv.clientWidth, h=gCv.clientHeight; if(!w||!h) return
   gCtx.save(); gCtx.setTransform(1,0,0,1,0,0); gCtx.clearRect(0,0,gCv.width,gCv.height); gCtx.restore();
   gCtx.textAlign='center'; gCtx.textBaseline='alphabetic';
   const g=G(), m=gMasse(w,h), n=m.n, p=gPr();
-  /* --- Weg der zuletzt einzeln geworfenen Kugel --- */
-  if(gLetzte){ gCtx.strokeStyle='rgba(59,130,246,.55)'; gCtx.lineWidth=2.5; gCtx.lineJoin='round';
+  /* --- Weg: entweder der durchgeblätterte oder der der letzten einzelnen Kugel --- */
+  const radN=Math.max(2,Math.min(4,m.dx*0.10));
+  if(g.wege){ const e=gWegPfad();
+    gCtx.lineJoin='round';
+    for(let r=0;r<n;r++){ const a=gPunkt(m,e,r), b=gPunkt(m,e,r+1);
+      gCtx.strokeStyle=e[r]?'#dc2626':'rgba(100,116,139,.55)'; gCtx.lineWidth=e[r]?3:2.5;
+      gCtx.beginPath(); gCtx.moveTo(a.x,a.y); gCtx.lineTo(b.x,b.y); gCtx.stroke();
+      if(e[r]){ gCtx.fillStyle='#dc2626';      /* rot: hier ging es nach rechts */
+        gCtx.beginPath(); gCtx.arc(a.x,a.y,radN*1.6,0,7); gCtx.fill(); } } }
+  else if(gLetzte){ gCtx.strokeStyle='rgba(59,130,246,.55)'; gCtx.lineWidth=2.5; gCtx.lineJoin='round';
     gCtx.beginPath();
     for(let r=0;r<=n;r++){ const q=gPunkt(m,gLetzte.e,r); r?gCtx.lineTo(q.x,q.y):gCtx.moveTo(q.x,q.y); }
     gCtx.stroke(); }
   /* --- Nägel --- */
-  const rad=Math.max(2,Math.min(4,m.dx*0.10));
   gCtx.fillStyle='#94a3b8';
   for(let r=0;r<n;r++) for(let j=0;j<=r;j++){
-    gCtx.beginPath(); gCtx.arc(m.cx+(j-r/2)*m.dx, m.oben+r*m.dy, rad, 0, 7); gCtx.fill(); }
+    gCtx.beginPath(); gCtx.arc(m.cx+(j-r/2)*m.dx, m.oben+r*m.dy, radN, 0, 7); gCtx.fill(); }
   /* --- Fächer --- */
   const erw=k=>(g.n?g.n:1)*gBinom(n,k,p);
   let maxV=Math.max(1,Math.max.apply(null,g.zaehl));
   if(g.binom){ let mp=0; for(let k=0;k<=n;k++) mp=Math.max(mp,erw(k)); maxV=Math.max(maxV,mp); }
-  const bw=m.dx*0.84;
+  /* Das erwartete Histogramm liegt breit dahinter, die gezaehlten Balken schmaler davor -
+     so sieht man beide zugleich, statt dass das eine das andere zudeckt. */
+  const bw=m.dx*0.86, bz=g.binom?bw*0.58:bw;
   for(let k=0;k<=n;k++){ const x=m.cx+(k-n/2)*m.dx, hk=(g.zaehl[k]||0)/maxV*m.hFach;
     gCtx.fillStyle='#eef2f7'; gCtx.fillRect(x-bw/2,m.yFach,bw,m.hFach);
-    gCtx.fillStyle='#3b82f6'; gCtx.fillRect(x-bw/2,m.yFach+m.hFach-hk,bw,hk);
+    if(g.binom){ const he=erw(k)/maxV*m.hFach;
+      gCtx.fillStyle='rgba(22,163,74,.26)'; gCtx.fillRect(x-bw/2,m.yFach+m.hFach-he,bw,he);
+      gCtx.strokeStyle='rgba(22,163,74,.95)'; gCtx.lineWidth=1.5;
+      gCtx.strokeRect(x-bw/2,m.yFach+m.hFach-he,bw,he); }
+    gCtx.fillStyle='#3b82f6'; gCtx.fillRect(x-bz/2,m.yFach+m.hFach-hk,bz,hk);
+    if(g.wege&&k===g.fach){ gCtx.strokeStyle='#7c3aed'; gCtx.lineWidth=2.5;
+      gCtx.strokeRect(x-bw/2,m.yFach,bw,m.hFach); }
     if(m.dx>=22){ gSchrift(Math.max(8,Math.min(11,m.dx*0.3))); gCtx.fillStyle='#64748b';
       gCtx.fillText(k,x,m.yFach+m.hFach+cM(12)); } }
-  /* --- Binomialverteilung darüber --- */
-  if(g.binom){ gCtx.strokeStyle='#16a34a'; gCtx.lineWidth=2; gCtx.beginPath();
-    for(let k=0;k<=n;k++){ const x=m.cx+(k-n/2)*m.dx, y=m.yFach+m.hFach-erw(k)/maxV*m.hFach;
-      k?gCtx.lineTo(x,y):gCtx.moveTo(x,y); }
-    gCtx.stroke();
-    gCtx.fillStyle='#16a34a';
-    for(let k=0;k<=n;k++){ const x=m.cx+(k-n/2)*m.dx, y=m.yFach+m.hFach-erw(k)/maxV*m.hFach;
-      gCtx.beginPath(); gCtx.arc(x,y,3,0,7); gCtx.fill(); } }
   /* --- Wege je Fach (Pascalsches Dreieck) --- */
   if(g.wege&&m.dx>=26){ gSchrift(Math.max(8,Math.min(11,m.dx*0.28))); gCtx.fillStyle='#7c3aed';
     for(let k=0;k<=n;k++) gCtx.fillText(ZAHL(Math.round(gCnk(n,k))),m.cx+(k-n/2)*m.dx,m.yFach-4); }
@@ -1599,6 +1625,7 @@ const G_THEORIE=`<h5>Was das Brett macht</h5>
 <p>Ein einzelner Weg mit k Rechtsentscheidungen hat die Wahrscheinlichkeit p<sup>k</sup> · (1−p)<sup>n−k</sup>. In dasselbe Fach k führen aber mehrere Wege, nämlich so viele, wie es Möglichkeiten gibt, aus den n Entscheidungen k auszuwählen:</p>
 <span class="form">P(X = k) = C(n; k) · p<sup>k</sup> · (1−p)<sup>n−k</sup></span>
 <p>Der Knopf <b>Wege</b> schreibt die Zahl C(n; k) über jedes Fach – von außen nach innen 1, n, … Das ist zeilenweise das <b>Pascalsche Dreieck</b>, und genau daher kommt die Form: Die äußeren Fächer sind nicht deshalb leer, weil „rechts" seltener wäre, sondern weil nur ein einziger Weg dorthin führt.</p>
+<p>Mit <b>◀ ▶</b> (oder den Pfeiltasten links/rechts) lassen sich die Wege in ein Fach <b>einzeln durchblättern</b>; jede Entscheidung nach <b>rechts ist rot</b> markiert, die nach links grau. Ein anderes Fach wählt man durch Antippen oder mit den Pfeiltasten hoch/runter. So sieht man beides: In Fach 0 gibt es genau einen Weg (immer links), in der Mitte sind es sehr viele – und alle sind <i>gleich wahrscheinlich</i>, solange p = 0,5 ist.</p>
 <h5>Mitte und Streuung</h5>
 <span class="form">E(X) = n · p &nbsp;&nbsp; σ = √(n · p · (1−p))</span>
 <p>Mit p = 0,5 liegt die Mitte bei n/2 und das Bild ist symmetrisch. Stellt man p kleiner oder größer, wandert der Berg zur Seite und wird schmaler – bei p = 0,1 landen fast alle Kugeln links. Der grüne Streckenzug („Binomialverteilung") zeigt, wie hoch die Fächer <i>im Mittel</i> stehen müssten; mit wenigen Kugeln weicht das Bild stark ab, mit vielen legt es sich darüber. Das ist dasselbe Gesetz der großen Zahlen wie im Reiter Monte Carlo.</p>
@@ -1608,12 +1635,20 @@ function gTheorie(){ const box=$('gTheo'), auf=box.classList.contains('on');
   $('gTheoSw').textContent=(auf?'▾ ':'▸ ')+'Hintergrund und Theorie';
   if(auf) box.innerHTML=G_THEORIE; }
 
+function gWegText(){ const g=G();
+  $('gWegZ').hidden=!g.wege;
+  if(!g.wege) return;
+  const anz=gAnzWege(), e=gWegPfad(), rechts=e.reduce((a,b)=>a+b,0);
+  $('gWegT').textContent='Fach '+g.fach+' · Weg '+ZAHL(g.weg+1)+' von '+ZAHL(anz)+
+    ' · '+rechts+'× rechts (rot)';
+  $('gWegM').disabled=anz<2; $('gWegP').disabled=anz<2; }
+
 function gRender(){ gPruefen(); const g=G();
   $('gRv').textContent=g.reihen; $('gPv').textContent=g.p+' %';
   $('gTempo').value=String(g.tempo);
   $('gBin').classList.toggle('on',!!g.binom); $('gWege').classList.toggle('on',!!g.wege);
   $('gGo').textContent=gLaeuft?'❚❚ Pause':'▶ Dauerfeuer';
-  gTexte(); gTheorie(); gDraw(); }
+  gWegText(); gTexte(); gTheorie(); gDraw(); }
 
 /* ---- Ablauf ---- */
 function gSchritt(dt){ const g=G();
@@ -1639,7 +1674,32 @@ $('gPm').onclick=()=>{ G().p-=5; gNeu(); };
 $('gPp').onclick=()=>{ G().p+=5; gNeu(); };
 $('gTempo').onchange=()=>{ G().tempo=+$('gTempo').value; gPruefen(); sync(); };
 $('gBin').onclick=()=>{ G().binom=!G().binom; gRender(); sync(); };
-$('gWege').onclick=()=>{ G().wege=!G().wege; gRender(); sync(); };
+$('gWege').onclick=()=>{ const g=G(); g.wege=!g.wege;
+  if(g.wege){ g.fach=gLetzte?gLetzte.k:Math.round(g.reihen*gPr()); g.weg=0; }
+  gRender(); sync(); };
+function gWegUm(d){ const g=G(), anz=gAnzWege();
+  g.weg=((g.weg+d)%anz+anz)%anz;                  /* vorne und hinten umlaufend */
+  gWegText(); gDraw(); sync(); }
+function gFachUm(d){ const g=G();
+  g.fach=Math.max(0,Math.min(g.reihen,g.fach+d)); g.weg=0;
+  gWegText(); gDraw(); sync(); }
+$('gWegM').onclick=()=>gWegUm(-1);
+$('gWegP').onclick=()=>gWegUm(1);
+/* Fach antippen, solange die Wege gezeigt werden */
+gCv.addEventListener('pointerdown',e=>{ const g=G(); if(!g.wege) return;
+  const r=gCv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  const m=gMasse(gCv.clientWidth,gCv.clientHeight);
+  if(y<m.yFach-6) return;
+  const k=Math.round((x-m.cx)/m.dx+m.n/2);
+  if(k>=0&&k<=m.n&&k!==g.fach){ e.preventDefault(); g.fach=k; g.weg=0; gWegText(); gDraw(); sync(); } });
+/* Pfeiltasten: links/rechts blättert die Wege, hoch/runter wechselt das Fach */
+addEventListener('keydown',e=>{ if(data.tab!=='galton'||!G().wege) return;
+  const t=e.target&&e.target.tagName;
+  if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA') return;
+  if(e.key==='ArrowLeft'){ e.preventDefault(); gWegUm(-1); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); gWegUm(1); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); gFachUm(1); }
+  else if(e.key==='ArrowDown'){ e.preventDefault(); gFachUm(-1); } });
 $('gTheoSw').onclick=()=>{ $('gTheo').classList.toggle('on'); gTheorie(); };
 $('gGo').onclick=()=>{ gLaeuft=!gLaeuft;
   if(gLaeuft){ gLetzte=null; $('gGo').textContent='❚❚ Pause'; gAn(); }
@@ -1692,7 +1752,7 @@ function uebernehmen(d){
   cPkt=[]; cPi=0; cGruppe=null; cSpiel=null; cPruefen(); vMarkeSetzen();
   const gl=(d.galton&&typeof d.galton==='object')?d.galton:{};
   data.galton={ reihen:gl.reihen||10, p:gl.p||50, tempo:gl.tempo||10,
-    binom:!!gl.binom, wege:!!gl.wege, n:gl.n||0,
+    binom:!!gl.binom, wege:!!gl.wege, fach:gl.fach|0, weg:gl.weg|0, n:gl.n||0,
     zaehl:Array.isArray(gl.zaehl)?gl.zaehl.slice():[] };
   gKugeln=[]; gLetzte=null; gAkku=0; gPruefen();
   uZug=[]; vBelegt=[]; mWurf=[]; wColors(); uPruefen(); mPruefen(); wVals=Array.from({length:data.n},()=>1);
