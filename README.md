@@ -445,9 +445,37 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     keinen leeren Schritt an.
   - **Schriftgröße** direkt im Werkzeug über **A− / A+**.
   - **Datei-Menü** (📁): **Neu** (leere Tabelle – setzt auch Spaltenbreiten, Schriftgröße und
-    Zeilenzahl zurück), **Öffnen** (eigene `.json`-Tabelle, CSV, Excel), **Tabelle speichern**
-    (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern** (Semikolon, deutsche
-    Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**, **Alles löschen**.
+    Zeilenzahl zurück), **Vorlage einfügen** (siehe unten), **Öffnen** (eigene `.json`-Tabelle, CSV, Excel),
+    **Tabelle speichern** (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern**
+    (Semikolon, deutsche Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**,
+    **Alles löschen**.
+  - **Vorlagen** (📁 → *Vorlage einfügen …*): acht fertige Blätter, jedes mit Überschrift, den
+    **Eingabewerten oben** (Masse, Zinssatz, Startwert …) und der Tabelle darunter; die Formeln
+    greifen mit **absoluten Bezügen** auf die Eingaben zu, damit sich alles durch Ändern einer
+    einzigen Zelle neu rechnet. Unter jeder Tabelle stehen ein bis vier Sätze, was man daran sieht.
+    Eine Vorlage ersetzt den Inhalt (Rückfrage) und lässt sich mit **↶** wieder zurücknehmen.
+    - **Heron: Wurzel ziehen** (Mathe 9/10) – Mittelwert aus x und a/x, daneben der Fehler zu √a.
+      Nach fünf Schritten stimmen alle angezeigten Stellen.
+    - **Newton-Verfahren** (Mathe 11/12) – xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ) für f(x) = x³ − 2x − 5;
+      Funktion und Ableitung stehen als Formel in den Spalten C und D und sind austauschbar.
+    - **Fallschirmsprung** (Physik 10/11) – **Methode der kleinen Schritte** mit Luftwiderstand ~ v²:
+      a = g − k/m · v², Δt = 0,1 s, 150 Schritte. Der Schirm **öffnet sich in zwei Sekunden**
+      (k wächst von 0,25 auf 25 kg/m), die Geschwindigkeit fällt von 50 m/s auf 5,6 m/s.
+      Gerechnet ohne Zwischenschritt von Hand: Endgeschwindigkeit frei 56,0 m/s, am Schirm 5,60 m/s.
+      Eine Zeile unter der Tabelle warnt vor zu großer Schrittweite – mit Δt = 1 s wird v tatsächlich
+      negativ und das Verfahren entgleist (geprüft).
+    - **Lineare Funktion: Wertetabelle** (Mathe 7/8) – f(x) = m·x + t und g(x) = m₂·x + t₂ für
+      x von −5 bis 5, mit **`$B$3`/`$B$4` absolut** für m und t und **relativem** Bezug auf x;
+      darunter der berechnete Schnittpunkt. Gedacht zum Ausfüllen am Kästchen.
+    - **Monte Carlo: π bestimmen** (Mathe 10) – 150 Punkte mit **`=ZUFALLSZAHL()`**, die Treffer im
+      Viertelkreis zählt **`=ZÄHLENWENN(D9:D158;1)`**, daraus π ≈ 4 · Treffer/n und die Abweichung.
+      Jede Änderung würfelt neu.
+    - **Zinseszins und Sparplan** (Mathe 10) – Kapital, Zinsen und Einzahlung über 20 Jahre,
+      dazu die Verdopplungszeit ln2/ln(1+p).
+    - **Radioaktiver Zerfall** (Physik 10 · Mathe 10) – kleine Schritte gegen die exakte Formel
+      N₀ · 2^(−t/T); die Fehlerspalte zeigt, was die Schrittweite kostet.
+    - **Klassenarbeit auswerten** (Mathe 8) – 24 Noten mit Mittelwert, Median, Spannweite,
+      Standardabweichung und der Häufigkeit jeder Note (ZÄHLENWENN) – fertig fürs Säulendiagramm.
   - **Eigenständig nutzbar:** `sheet.html` lässt sich auch direkt aufrufen (z. B. per QR-Code für die
     Klasse). Dort **speichert die Tabelle automatisch im Browser**, ist nach dem Neuladen also noch da;
     zum Abgeben/Weitergeben dient „Tabelle speichern" bzw. der CSV-Export.
