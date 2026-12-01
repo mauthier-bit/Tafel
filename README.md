@@ -459,7 +459,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **Tabelle speichern** (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern**
     (Semikolon, deutsche Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**,
     **Alles löschen**.
-  - **Vorlagen** (📁 → *Vorlage einfügen …*): achtzehn fertige Blätter, **jedes bringt sein Diagramm
+  - **Vorlagen** (📁 → *Vorlage einfügen …*): einundzwanzig fertige Blätter, **jedes bringt sein Diagramm
     schon mit** – ein Tipp auf „📊 Diagramm" zeigt ohne weiteres Markieren die passende Kurve
     (Diagrammart, Bereiche und Achsentitel stecken in der Vorlage). Mehrere Linien, wo der Vergleich
     etwas bringt: gerechnete und exakte Lösung, Mutter- und Tochterkerne, beide Geraden, Spannung am
@@ -513,6 +513,24 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       Mit τ = R·C = 1 s liefert die Tabelle 6,42 V nach τ, 9,54 V nach 3τ und 9,94 V nach 5τ
       (exakt 6,32 / 9,50 / 9,93 – die Spalte daneben rechnet es mit). Eine weitere Spalte zeigt die
       Spannung am Widerstand; beide ergeben in jeder Zeile zusammen genau U₀ (Maschenregel).
+    - **Termwerte vergleichen** (Mathe 7, im Lehrplan als *Termwerte berechnen* genannt): drei Terme
+      nebeneinander für x von −5 bis 10, dazu zwei **Differenzspalten**. 3·(x+4)−2x und x+12 sind
+      äquivalent – die Differenz ist überall null; 3x+4−2x sieht ähnlich aus, liegt aber überall um 8
+      daneben (der klassische Klammerfehler). Mit dem ehrlichen Hinweis: Eine Tabelle ist **kein
+      Beweis** für Äquivalenz – ein einziger abweichender Wert genügt aber als **Gegenbeispiel**.
+    - **Zufallsexperiment: Würfeln** (Mathe 8, im Lehrplan als *Zufallsexperimente auswerten und
+      simulieren*): 150 Würfe mit `=ZUFALLSBEREICH(1;6)`, daneben die Auswertung mit ZÄHLENWENN –
+      absolute und relative Häufigkeit neben der Wahrscheinlichkeit 1/6, dazu Mittelwert gegen den
+      Erwartungswert 3,5. Die Summen der Häufigkeiten (150 bzw. 1) sind die Probe. Jede Änderung
+      würfelt neu; eigene Würfe aus dem Unterricht lassen sich einfach in die Spalte schreiben.
+    - **Kette rutscht über die Tischkante** (Physik 10/11): n Glieder, die Reibungszahl auf dem Tisch
+      und die Zahl der anfangs hängenden Glieder sind einstellbar. **Mit jedem Glied, das über die
+      Kante kippt, wächst die Zugkraft und schrumpft die Reibung** – die Beschleunigung steigt
+      deshalb in Stufen, im Diagramm als Treppe zu sehen (gemessen: von 1,52 m/s² bei sieben
+      Gliedern bis 9,81 m/s² im freien Fall, die Stufen werden nach hinten immer kürzer). Oben steht,
+      wie viele Glieder mindestens hängen müssen, damit sich überhaupt etwas bewegt (bei μ = 0,3 und
+      n = 20 sind es fünf); stellt man weniger ein, bleibt die Kette liegen und die Spalte *Zustand*
+      sagt es. Mit μ = 0 wird aus der Treppe eine gleichmäßig wachsende Beschleunigung.
     - **Lineare Funktion: Wertetabelle** (Mathe 7/8) – f(x) = m·x + t und g(x) = m₂·x + t₂ für
       x von −5 bis 5, mit **`$B$3`/`$B$4` absolut** für m und t und **relativem** Bezug auf x;
       darunter der berechnete Schnittpunkt. Gedacht zum Ausfüllen am Kästchen.
