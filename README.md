@@ -715,7 +715,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   ins Bild – und so weiter, je länger die Ruhe hält, desto voller wird die Landschaft. Wird es zu
   laut, läuft die zweite Uhr: hält der Lärm an, geht jedes Mal ein Tier wieder weg, bis es wieder
   leise wird. Oben links zeigt ein Kasten die **Lautstärke**, die **Schwelle** als Strich und den
-  Stand der laufenden Uhr. Im **⚙** stehen **Empfindlichkeit** (1 bis 16, Standard 6 – ein
+  Stand der laufenden Uhr; darunter stehen der Zustand („leise – noch 2:30 min") und die Zahl der
+  Tiere. **Der Kasten wächst mit dem Text:** In einem schmal gezogenen Fenster wird er breiter,
+  statt dass sich die beiden Angaben überlagern, und reicht auch die volle Breite nicht mehr,
+  rutscht die Tierzahl in eine eigene Zeile. Im **⚙** stehen **Empfindlichkeit** (1 bis 16, Standard 6 – ein
   Klassenzimmer ist auch im Gespräch leiser, als man denkt, deshalb ist die Grundverstärkung
   kräftig; gemessen wird in Fließkommazahlen, damit bei Ruhe nicht das eigene Rauschen der
   Messung als Pegel erscheint), **Schwelle**, beide **Zeiten** und
