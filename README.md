@@ -4380,6 +4380,43 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Mond rechts, beim **abnehmenden** links. Weil Erde und Mond im flachen Modell in einer Ebene
     laufen, gerät der Vollmond dort in jedem Umlauf in den Erdschatten – in Wirklichkeit ist die
     Mondbahn geneigt; die Vorlage weist beim Laden darauf hin.
+- **Das Auge** (Physik 7/8, Optik): eigene Seite `auge.html`, aus dem Optiklabor über den Knopf
+  **👁 Auge** erreichbar (auf der Tafel legt er das Auge als eigenes Objekt daneben, allein im
+  Browser öffnet er einen neuen Tab); in der Tafel steht es auch direkt in der Werkzeugleiste.
+  Gerechnet wird mit dem **reduzierten Auge**: Hornhaut und Linse zusammen als *eine* dünne Linse
+  vorn am Augapfel (entspannt 41,7 dpt), dahinter die Netzhaut im Abstand **L** (normal 24 mm).
+  Links die **Seitenansicht mit Strahlengang**, darunter **Gegenstand und Netzhautbild
+  nebeneinander**, rechts die Regler, die Messwerte und eine Diagnose in Worten.
+  - **Abbildung und Schärfentiefe:** Es strahlen **drei Gegenstandspunkte** gleichzeitig –
+    eine Blume in 0,5 m, das Sehzeichen E in der eingestellten Entfernung und ein Baum in 10 m.
+    Deshalb ist im Netzhautbild zu sehen, dass immer nur *eine* Entfernung scharf ist und die
+    beiden anderen verschwimmen; bei kleiner Pupille werden alle drei schärfer (Schärfentiefe).
+    Das Bild steht auf dem Kopf, wie im echten Auge.
+  - **Akkommodation:** Der Regler erhöht die Brechkraft; dabei wird die **Linse in der
+    Seitenansicht sichtbar dicker und im Durchmesser kleiner**, und die **Zonulafasern**
+    erschlaffen – genau dadurch steigt die Brechkraft. „Scharf stellen" rechnet den nötigen Wert
+    aus, die **Akkommodationsbreite** (10 dpt beim Kind, wenige dpt im Alter) begrenzt ihn;
+    Fern- und Nahpunkt stehen bei den Messwerten.
+  - **Irisblende:** Die Pupille (1–8 mm) ändert **Helligkeit** (sie geht mit dem Quadrat des
+    Durchmessers, Anzeige in Prozent von 8 mm) und **Schärfentiefe** gegenläufig – das Netzhautbild
+    zeigt beides zugleich. **„ohne Linse"** schaltet die Linse ab: übrig bleibt die **Lochkamera**,
+    also mit kleiner Öffnung scharf, aber fast dunkel.
+  - **Fehlsichtigkeit und Brille:** Die **Länge des Augapfels** (21–27,5 mm) ist einstellbar – der
+    Augapfel wird in der Seitenansicht wirklich länger bzw. kürzer, die Netzhaut rückt mit, und eine
+    gestrichelte **24-mm-Linie** zeigt, wo sie beim Normalauge läge. Zu lang = kurzsichtig,
+    zu kurz = weitsichtig; die Brille (−8 bis +8 dpt) gleicht es aus und wird als Zerstreuungs-
+    oder Sammellinse vor dem Auge gezeichnet.
+  - **Auflösung (Wellenaspekt):** Der zweite Reiter zeigt **zwei Punkte**, die über die Pupille
+    **gebeugt** werden. Zu sehen sind vier Streifen: das **Licht auf der Netzhaut** (echte
+    Airy-Scheibchen aus der Beugungsrechnung), **was die Sehzellen daraus melden**, der
+    **Helligkeitsverlauf** und ein **10-µm-Maßstab**. Einstellbar sind Punktabstand, **Abstand der
+    Sehzellen** (Sehzellendichte, Knopf „Zapfen wie in der Sehgrube: 2,5 µm") und Wellenlänge;
+    dazu die Pupille aus dem ersten Reiter. Das Urteil nennt beide Gründe getrennt: das
+    **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium** (reichen die
+    Sehzellen?) – so wird klar, dass die Sehgrube gerade so fein gerastert ist, wie es die Beugung
+    an der Pupille überhaupt zulässt.
+  - **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und Netzhautbild als Bild auf die Tafel bzw. in
+    die Zwischenablage, **⇪** gibt die ganze Einstellung als QR-Code an die Klasse.
 - **Bewegungsdiagramme** (Mathe & Physik): Eine Bewegung **mit dem Finger aufnehmen** und sofort als
   **t-x-, t-v- und t-a-Diagramm** sehen. Im Aufnahmefeld liegt ein **Lineal in echten Zentimetern**
   (Maßstab in den Einstellungen, iPad ca. 52 px/cm); solange der Finger aufliegt, wird aufgezeichnet,
@@ -5351,6 +5388,7 @@ motiontracker.html    ← Motion-Tracker (Bewegung und Abstand per Kamera-KI; br
 stromkreis.html       ← Stromkreis-Editor mit Simulation (U, I, R, C, L, Ladungsfluss, Bild-Export)
 hausinstallation.html ← Elektrische Hausinstallation (Schutzmaßnahmen; Knopf in der Bauteilleiste des Stromkreises)
 optik.html            ← Optiklabor (Strahlenoptik, Schatten, Mondphasen und Finsternisse)
+auge.html             ← Das Auge (Netzhautbild, Akkommodation, Irisblende, Brille, Auflösung)
 wellen.html           ← Wellenwanne (Reflexion, Brechung, Beugung, Interferenz, Huygens)
 astronomie.html       ← Astronomie (Sonnensystem in 3D, Erdumfang, Erde–Mond, Erde–Sonne, Sternparallaxe)
 bewegung.html         ← Bewegungsdiagramme (Bewegung mit dem Finger aufnehmen, t-x-, t-v-, t-a-Diagramm)
