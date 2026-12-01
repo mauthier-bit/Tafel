@@ -449,7 +449,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **Tabelle speichern** (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern**
     (Semikolon, deutsche Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**,
     **Alles löschen**.
-  - **Vorlagen** (📁 → *Vorlage einfügen …*): fünfzehn fertige Blätter, jedes mit **kleinem Sinnbild**
+  - **Vorlagen** (📁 → *Vorlage einfügen …*): achtzehn fertige Blätter, jedes mit **kleinem Sinnbild**
     in der Auswahl (gezeichnet im Code, also auch offline da), Überschrift, den
     **Eingabewerten oben** (Masse, Zinssatz, Startwert …) und der Tabelle darunter; die Formeln
     greifen mit **absoluten Bezügen** auf die Eingaben zu, damit sich alles durch Ändern einer
@@ -484,6 +484,21 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       1357,6 km/h und Mach 1,25. Nach 240 s steht die Tabelle bei 3 000 m, also dort, wo der freie
       Fall wirklich endete. Die Modellgrenzen (feste Skalenhöhe, festes g, feste Schallgeschwindigkeit)
       stehen unter der Tabelle.
+    - **Federpendel** (Physik 11) – harmonische Schwingung mit a = −D/m · x. Gerechnet wird in der
+      Reihenfolge „erst v, dann x mit dem **neuen** v" – nur so bleibt die Energie stabil: Die
+      Energiespalte schwankt um ±3 % um ihren Anfangswert, **ohne zu wachsen**. Nimmt man das alte v,
+      schaukelt sich die Schwingung auf; das steht als Versuch darunter. Daneben die exakte Lösung
+      x₀·cos(ωt) (Abweichung nach drei Schwingungen 3,5 % der Amplitude) sowie ω, T und f.
+    - **Fadenpendel** (Physik 11) – gerechnet mit dem **echten sin φ**, nicht mit der Näherung.
+      Deshalb zeigt die Tabelle, was die Formel für kleine Winkel nicht hergibt: Bei φ₀ = 60°
+      dauert eine Schwingung **2,15 s statt 2,01 s** (gemessen in der Tabelle; die Näherungsformel
+      sagt 2,14 s). Bei φ₀ = 5° liegen beide Kurven übereinander. Eine Vergleichsspalte rechnet die
+      Lösung für kleine Winkel mit.
+    - **Kondensator laden** (Physik 11) – der Strom (U₀ − U_C)/R bringt in jedem Schritt die Ladung
+      I·Δt auf den Kondensator, daraus folgt die neue Spannung und damit ein kleinerer Strom.
+      Mit τ = R·C = 1 s liefert die Tabelle 6,42 V nach τ, 9,54 V nach 3τ und 9,94 V nach 5τ
+      (exakt 6,32 / 9,50 / 9,93 – die Spalte daneben rechnet es mit). Eine weitere Spalte zeigt die
+      Spannung am Widerstand; beide ergeben in jeder Zeile zusammen genau U₀ (Maschenregel).
     - **Lineare Funktion: Wertetabelle** (Mathe 7/8) – f(x) = m·x + t und g(x) = m₂·x + t₂ für
       x von −5 bis 5, mit **`$B$3`/`$B$4` absolut** für m und t und **relativem** Bezug auf x;
       darunter der berechnete Schnittpunkt. Gedacht zum Ausfüllen am Kästchen.
