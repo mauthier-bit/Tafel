@@ -329,9 +329,19 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
 - Beim Wechsel auf die **Schreibwerkzeuge** ist immer der **Stift** aktiv.
 - **Diagramme aus der Tabelle:** einen **Zellbereich markieren** (mit gedrücktem Finger/Maus über
   die Zellen ziehen) und auf **„📊 Diagramm"** tippen – die markierten Zahlen werden wahlweise als
-  **Säulendiagramm**, **Kreisdiagramm** oder **Boxplot** (mit Min/Q₁/Median/Q₃/Max) angezeigt.
-  Bei zwei markierten Spalten (bzw. Zeilen) dient die erste als **Beschriftung**, die zweite als Werte.
-  Im **Säulendiagramm** öffnet **„⚙ Achsen"** zusätzlich die Achsen-Einstellungen: **Rubriken (x)** und
+  **Säulendiagramm**, **Liniendiagramm**, **Kreisdiagramm** oder **Boxplot** (mit Min/Q₁/Median/Q₃/Max)
+  angezeigt. Bei zwei markierten Spalten (bzw. Zeilen) dient die erste als **Beschriftung**, die zweite
+  als Werte.
+  - **Liniendiagramm – auch mit mehreren Linien:** Markiert man **mehrere Spalten**, wird die erste zur
+    x-Achse und **jede weitere zu einer eigenen Linie**; der Name einer Linie steht in der Zelle über
+    dem Bereich und erscheint in der **Legende**. Unter „⚙ Achsen" lassen sich mehrere Wertebereiche
+    auch eintippen, **mit Strichpunkt getrennt** (`B14:B314;H14:H314`). Sind die Rubriken **Zahlen**,
+    bekommt die x-Achse einen **echten Maßstab** (passende Teilstriche statt gleicher Abstände) – so
+    entsteht aus zwei Spalten x und y ein richtiges Funktions- oder Bahndiagramm. Bis 40 Punkte je
+    Linie werden die Messpunkte zusätzlich als Kreise gesetzt.
+  - Im **Säulendiagramm** entfallen bei sehr vielen Säulen (langen Messreihen) die Zahlen über den
+    Säulen, und beschriftet wird nur noch jede n-te – so bleibt auch eine Reihe mit 300 Werten lesbar.
+  Im **Säulen- und Liniendiagramm** öffnet **„⚙ Achsen"** zusätzlich die Achsen-Einstellungen: **Rubriken (x)** und
   **Werte (y)** lassen sich als eigene Bereiche festlegen – entweder eintippen (z. B. `A1:A8`) oder über
   **„Markieren"**: das Diagramm blendet sich kurz aus, man markiert den Bereich in der Tabelle und tippt
   auf **„Übernehmen"**. Dazu kommen **Achsentitel** für x und y sowie **Start- und Endwert der senkrechten
@@ -449,7 +459,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **Tabelle speichern** (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern**
     (Semikolon, deutsche Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**,
     **Alles löschen**.
-  - **Vorlagen** (📁 → *Vorlage einfügen …*): achtzehn fertige Blätter, jedes mit **kleinem Sinnbild**
+  - **Vorlagen** (📁 → *Vorlage einfügen …*): achtzehn fertige Blätter, **jedes bringt sein Diagramm
+    schon mit** – ein Tipp auf „📊 Diagramm" zeigt ohne weiteres Markieren die passende Kurve
+    (Diagrammart, Bereiche und Achsentitel stecken in der Vorlage). Mehrere Linien, wo der Vergleich
+    etwas bringt: gerechnete und exakte Lösung, Mutter- und Tochterkerne, beide Geraden, Spannung am
+    Kondensator und am Widerstand. Jedes Blatt hat außerdem ein **kleines Sinnbild**
     in der Auswahl (gezeichnet im Code, also auch offline da), Überschrift, den
     **Eingabewerten oben** (Masse, Zinssatz, Startwert …) und der Tabelle darunter; die Formeln
     greifen mit **absoluten Bezügen** auf die Eingaben zu, damit sich alles durch Ändern einer
