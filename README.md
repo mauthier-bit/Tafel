@@ -449,7 +449,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **Tabelle speichern** (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern**
     (Semikolon, deutsche Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**,
     **Alles löschen**.
-  - **Vorlagen** (📁 → *Vorlage einfügen …*): acht fertige Blätter, jedes mit Überschrift, den
+  - **Vorlagen** (📁 → *Vorlage einfügen …*): elf fertige Blätter, jedes mit Überschrift, den
     **Eingabewerten oben** (Masse, Zinssatz, Startwert …) und der Tabelle darunter; die Formeln
     greifen mit **absoluten Bezügen** auf die Eingaben zu, damit sich alles durch Ändern einer
     einzigen Zelle neu rechnet. Unter jeder Tabelle stehen ein bis vier Sätze, was man daran sieht.
@@ -474,6 +474,18 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       dazu die Verdopplungszeit ln2/ln(1+p).
     - **Radioaktiver Zerfall** (Physik 10 · Mathe 10) – kleine Schritte gegen die exakte Formel
       N₀ · 2^(−t/T); die Fehlerspalte zeigt, was die Schrittweite kostet.
+    - **Euklidischer Algorithmus** (Mathe 5/6, Vertiefung) – Teilen mit Rest, dann a durch b und
+      b durch r ersetzen; der letzte Rest vor der Null ist der ggT (1071 und 462 → 21, in drei
+      Schritten). Geprüft auch für a < b, teilerfremde Zahlen und a = b.
+    - **Erweiterter euklidischer Algorithmus** (Mathe/Informatik Oberstufe) – dieselbe Rechnung mit
+      zwei zusätzlichen Spalten s und t, sodass **s·a + t·b = ggT** gilt (1071 und 462 → 21 =
+      (−3)·1071 + 7·462). Eine **Probespalte** rechnet s·a + t·b in jeder Zeile aus und muss überall
+      die Zahl aus der r-Spalte ergeben – ein Selbsttest, der auch bei eigenen Zahlen anspringt.
+    - **Diffusion durch eine Membran** (Physik 9) – zwei Kammern, N Teilchen, in jedem Schritt
+      wechselt ein **zufällig gezogenes** Teilchen die Seite (`=ZUFALLSBEREICH(1;N)`). Aus „alle
+      links" wird von selbst die Gleichverteilung; im Gleichgewicht schwankt die Zahl weiter um N/2
+      (gemessen: nach Schritt 50 zwischen 17 und 30 bei N = 50). Die Sätze darunter erklären, warum
+      jeder einzelne Schritt umkehrbar ist und das Ganze trotzdem nur in eine Richtung läuft.
     - **Klassenarbeit auswerten** (Mathe 8) – 24 Noten mit Mittelwert, Median, Spannweite,
       Standardabweichung und der Häufigkeit jeder Note (ZÄHLENWENN) – fertig fürs Säulendiagramm.
   - **Eigenständig nutzbar:** `sheet.html` lässt sich auch direkt aufrufen (z. B. per QR-Code für die
