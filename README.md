@@ -449,7 +449,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **Tabelle speichern** (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern**
     (Semikolon, deutsche Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**,
     **Alles löschen**.
-  - **Vorlagen** (📁 → *Vorlage einfügen …*): elf fertige Blätter, jedes mit Überschrift, den
+  - **Vorlagen** (📁 → *Vorlage einfügen …*): vierzehn fertige Blätter, jedes mit Überschrift, den
     **Eingabewerten oben** (Masse, Zinssatz, Startwert …) und der Tabelle darunter; die Formeln
     greifen mit **absoluten Bezügen** auf die Eingaben zu, damit sich alles durch Ändern einer
     einzigen Zelle neu rechnet. Unter jeder Tabelle stehen ein bis vier Sätze, was man daran sieht.
@@ -464,6 +464,15 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       Gerechnet ohne Zwischenschritt von Hand: Endgeschwindigkeit frei 56,0 m/s, am Schirm 5,60 m/s.
       Eine Zeile unter der Tabelle warnt vor zu großer Schrittweite – mit Δt = 1 s wird v tatsächlich
       negativ und das Verfahren entgleist (geprüft).
+    - **Raketenstart und Flughöhe** (Physik 10/11) – Modellrakete mit Schub, **abnehmender Masse**
+      (der Treibstoff wird während der Brenndauer abgezogen) und Luftwiderstand; a = (F − m·g −
+      k·v·|v|)/m, Δt = 0,05 s. Gemessen: Gipfelhöhe 98,5 m nach 5,6 s, größte Geschwindigkeit
+      36,8 m/s – erreicht beim Brennschluss, nicht am Gipfel.
+    - **Schräger Wurf mit Luftwiderstand** (Physik 10/11) – Wurfbahn in x und y mit Luftwiderstand
+      ~ v², daneben in zwei weiteren Spalten die **ideale Wurfparabel** zum Vergleich. Oben stehen
+      Weite und Höhe beider Fälle nebeneinander (v₀ = 25 m/s, 45°: ohne Luft 63,7 m und 15,9 m,
+      mit Luft 46,9 m und 13,5 m). Ab dem Aufschlag bleiben x und y stehen, damit oben die richtige
+      Wurfweite steht; die Bahn mit Luft ist sichtbar unsymmetrisch.
     - **Lineare Funktion: Wertetabelle** (Mathe 7/8) – f(x) = m·x + t und g(x) = m₂·x + t₂ für
       x von −5 bis 5, mit **`$B$3`/`$B$4` absolut** für m und t und **relativem** Bezug auf x;
       darunter der berechnete Schnittpunkt. Gedacht zum Ausfüllen am Kästchen.
@@ -474,6 +483,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       dazu die Verdopplungszeit ln2/ln(1+p).
     - **Radioaktiver Zerfall** (Physik 10 · Mathe 10) – kleine Schritte gegen die exakte Formel
       N₀ · 2^(−t/T); die Fehlerspalte zeigt, was die Schrittweite kostet.
+    - **Zerfallsreihe: Mutter und Tochter** (Physik 10/11) – der Mutterkern zerfällt zum
+      **ebenfalls radioaktiven** Tochterkern, dieser zum stabilen Endprodukt. Die Zahl der
+      Tochterkerne steigt erst an und fällt dann wieder; beim Höchststand halten sich Entstehen und
+      Zerfallen die Waage (λ₁·N_Mutter = λ₂·N_Tochter). Eine Spalte prüft, dass die Summe aller drei
+      Sorten N₀ bleibt, eine weitere rechnet die **exakte Lösung (Bateman)** daneben – bei T₁ = 60 s,
+      T₂ = 15 s und Δt = 1 s weicht der Schritt-Wert um höchstens 25 von 10 000 ab, das Maximum
+      liegt bei t = 40 s.
     - **Euklidischer Algorithmus** (Mathe 5/6, Vertiefung) – Teilen mit Rest, dann a durch b und
       b durch r ersetzen; der letzte Rest vor der Null ist der ggT (1071 und 462 → 21, in drei
       Schritten). Geprüft auch für a < b, teilerfremde Zahlen und a = b.
