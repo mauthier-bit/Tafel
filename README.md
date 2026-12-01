@@ -449,7 +449,8 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **Tabelle speichern** (`.json` mit Formeln, Spaltenbreiten, Zeilenzahl), **Als CSV speichern**
     (Semikolon, deutsche Kommazahlen – öffnet sich direkt in Excel), **Aus Zwischenablage einfügen**,
     **Alles löschen**.
-  - **Vorlagen** (📁 → *Vorlage einfügen …*): vierzehn fertige Blätter, jedes mit Überschrift, den
+  - **Vorlagen** (📁 → *Vorlage einfügen …*): fünfzehn fertige Blätter, jedes mit **kleinem Sinnbild**
+    in der Auswahl (gezeichnet im Code, also auch offline da), Überschrift, den
     **Eingabewerten oben** (Masse, Zinssatz, Startwert …) und der Tabelle darunter; die Formeln
     greifen mit **absoluten Bezügen** auf die Eingaben zu, damit sich alles durch Ändern einer
     einzigen Zelle neu rechnet. Unter jeder Tabelle stehen ein bis vier Sätze, was man daran sieht.
@@ -473,6 +474,16 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       Weite und Höhe beider Fälle nebeneinander (v₀ = 25 m/s, 45°: ohne Luft 63,7 m und 15,9 m,
       mit Luft 46,9 m und 13,5 m). Ab dem Aufschlag bleiben x und y stehen, damit oben die richtige
       Wurfweite steht; die Bahn mit Luft ist sichtbar unsymmetrisch.
+    - **Sprung aus der Stratosphäre** (Physik 10/11) – Felix Baumgartners Sprung aus 39 km Höhe.
+      Die Luftdichte folgt der **barometrischen Höhenformel** ρ(h) = ρ₀ · e^(−h/h₀) und steht damit
+      im Luftwiderstand: Oben ist die Luft nur ein Hundertstel so dicht, er fällt fast wie im Vakuum
+      und wird **schneller als der Schall**; beim Eintauchen in die dichtere Luft wird die
+      Beschleunigung negativ, obwohl er weiter fällt. Spalten für Höhe, Dichte, v, a, Machzahl und
+      km/h. Mit dem üblichen h₀ = 8000 m liefert das Modell 1190 km/h (Mach 1,10) nach 48 s in
+      29 km Höhe, mit h₀ = 7000 m dagegen **1362 km/h und Mach 1,26** – die gemessenen Werte waren
+      1357,6 km/h und Mach 1,25. Nach 240 s steht die Tabelle bei 3 000 m, also dort, wo der freie
+      Fall wirklich endete. Die Modellgrenzen (feste Skalenhöhe, festes g, feste Schallgeschwindigkeit)
+      stehen unter der Tabelle.
     - **Lineare Funktion: Wertetabelle** (Mathe 7/8) – f(x) = m·x + t und g(x) = m₂·x + t₂ für
       x von −5 bis 5, mit **`$B$3`/`$B$4` absolut** für m und t und **relativem** Bezug auf x;
       darunter der berechnete Schnittpunkt. Gedacht zum Ausfüllen am Kästchen.
