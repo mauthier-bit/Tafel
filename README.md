@@ -4414,7 +4414,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     zeigt, **wie viel Licht** ankommt und wie groß der Lichtfleck auf der Netzhaut wird. Das
     Bündel ist **durchscheinend gefüllt** – vor dem Auge der Kegel, den die Pupille einsammelt,
     dahinter der Kegel bis zur Netzhaut. So sieht man auf einen Blick, dass eine weite Pupille
-    ein dickes Bündel bedeutet und wo sich das Licht trifft.
+    ein dickes Bündel bedeutet und wo sich das Licht trifft. Der **Lichtfleck auf der Netzhaut
+    folgt ihrer Krümmung** – gezeichnet wird das Stück Netzhautbogen zwischen den beiden
+    Auftreffpunkten, nicht die Sehne dazwischen.
   - **anschaulich oder maßstäblich:** Maßstäblich stimmen Winkel und Größen – dann liegen die
     Gegenstände allerdings weit außerhalb des Bildes und ein naher läuft oben und unten heraus.
     Maßstäblich werden Blume, Baum und Haus deshalb **gar nicht gezeichnet** – nur ihr Licht
@@ -4425,9 +4427,22 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     abgebildet wird** und wo der **Lichtfleck auf der (weiterhin krummen) Netzhaut** sitzt. Hier
     lässt sich ein Gegenstand auch **mit dem Finger** näher heran oder weiter weg ziehen.
     Im Auge selbst wird immer maßstäblich gerechnet und gezeichnet.
+  - **Lupe über der Seitenansicht:** Für ein Detail – die Pupille, der Lichtfleck, die Sehzellen
+    auf der Netzhaut – lässt sich die ganze Zeichnung vergrößern: **mit zwei Fingern** auf dem
+    Bild, am Rechner mit dem Mausrad, oder mit **−** und **+** in der Überschrift des Kastens
+    (bis 12-fach). Ins Detail gezoomt schiebt ein Finger im Leeren das Bild, Gegenstände und
+    Punkte lassen sich weiter ziehen. **1:1** zeigt wieder die ganze Ansicht und ist
+    hervorgehoben, solange vergrößert wird.
   - **Schärfentiefe:** Weil mehrere Gegenstände gleichzeitig abgebildet werden, ist im
     Netzhautbild zu sehen, dass immer nur *eine* Entfernung scharf ist; bei kleiner Pupille
-    werden alle schärfer. Das Bild steht auf dem Kopf, wie im echten Auge.
+    werden alle schärfer. Das Bild steht auf dem Kopf, wie im echten Auge. Die **Unschärfe wird
+    dreifach übertrieben** gezeichnet – sonst wäre an den kleinen Zerstreuungskreisen nichts
+    abzulesen; das Bild sagt es unten rechts.
+  - **Bildhelligkeit (Kasten „Szene"):** Eine enge Pupille macht das Netzhautbild schnell so
+    dunkel, dass im Unterricht nichts mehr zu erkennen ist. Der Regler **Bildhelligkeit** hellt
+    es deshalb **unabhängig von der Pupille** auf; **echte Helligkeit** stellt wieder auf den
+    Wert, den die Pupillenöffnung wirklich durchlässt (Quadrat des Durchmessers). Unter dem Bild
+    steht beides: der gezeigte Wert und, wenn aufgehellt wurde, der echte dahinter.
   - **Akkommodation:** Der Regler erhöht die Brechkraft; dabei wird die **Linse in der
     Seitenansicht sichtbar dicker und im Durchmesser kleiner**, und die **Zonulafasern**
     erschlaffen. „scharf" rechnet den nötigen Wert aus.
@@ -4440,6 +4455,10 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet und
     ändert **Helligkeit** (Quadrat des Durchmessers) und **Schärfentiefe** gegenläufig.
     **„ohne Linse"** macht daraus die **Lochkamera**: scharf in jeder Entfernung, aber dunkel.
+    An der Blende wird nichts gebrochen – die Strahlen laufen deshalb auch im Bild **ohne Knick**
+    durch die Pupille. (Anschaulich sind die Entfernungen verkürzt, die Pupille aber maßstäblich;
+    das Bündel läuft dort folglich nicht im gezeichneten Abstand zusammen, sondern erst im
+    wahren – weit außerhalb des Bildes.)
   - **Fehlsichtigkeit und Brille:** Die **Länge des Augapfels** (21–27,5 mm) ist einstellbar – der
     Augapfel wird wirklich länger bzw. kürzer, die Netzhaut rückt mit, und eine gestrichelte
     **24-mm-Linie** zeigt, wo sie beim Normalauge läge. Die Brille (−8 bis +8 dpt) gleicht es aus.
@@ -4447,7 +4466,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     als **Brennweite f = 1/D** an (entspanntes Auge 41,7 dpt = 24 mm).
   - **Auflösung (Wellenaspekt):** Der zweite Reiter zeigt **zwei Punkte**, die über die Pupille
     **gebeugt** werden. **Abstand** und **Entfernung** der Punkte haben je einen eigenen Regler
-    und lassen sich auch **direkt im Bild ziehen**. Entscheidend ist allein der **Winkel α
+    und lassen sich auch **direkt im Bild ziehen**: Ein Punkt folgt dem Finger **waagerecht in
+    der Entfernung und senkrecht im Abstand**, beides unabhängig voneinander. Weil der Winkel
+    hier stark übertrieben gezeichnet wird, wird der **Bildpunkt vom Zentralstrahl aus gemessen**:
+    Scharf gestellt liegt er genau **auf der (krummen) Netzhaut** und nicht dahinter, sonst um
+    b − L davor oder dahinter – so wie das wirkliche Auge auf seine gewölbte Netzhaut abbildet. Entscheidend ist allein der **Winkel α
     zwischen den beiden Zentralstrahlen**: **tan α = d / g**, auf der Netzhaut **s = α · L**.
     Unter den Reglern steht diese Rechnung mit den aktuellen Werten und daneben die Grenze der
     Beugung **α_min = 1,22 · λ / p** – beides als Winkel, deshalb ändert sich am Bild nichts,
@@ -4466,23 +4489,27 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     dort ankommt – die beiden **Beugungsscheibchen werden so zu Flecken auf der krummen
     Netzhaut**. Darunter dieselbe Sache als gerader Streifen mit Maßstabsbalken.
     **Beide zeigen denselben, festen Ausschnitt der Netzhaut** (±35 µm, die Bildunterschrift
-    nennt ihn), also auch gleich viele und gleich große Sehzellen. Fest heißt: Es wird nie
+    nennt ihn, solange die Lupe des Kastens nicht angefasst wird), also auch gleich viele und
+    gleich große Sehzellen; die senkrechten Striche im
+    Lichtbild sind die **Grenzen zwischen den Sehzellen** und stehen genau über den Fugen des
+    Streifens darunter. Fest heißt: Es wird nie
     *von selbst* gezoomt – die Sehzellen bleiben genau so lange gleich groß, wie ihr eigener
     Regler nicht angefasst wird. Der Punktabstand verschiebt nur die Flecken, die Pupille
     ändert nur die Scheibchen.
   - **Lupe von Hand:** Wandern die Flecken aus dem Bild (weit auseinander stehende Punkte), sagt
     das Bild das, und mit **−** und **+** in der Überschrift des Kastens – oder **mit zwei
     Fingern** auf dem Bild, am Rechner mit dem Mausrad – lässt sich der Ausschnitt ändern
-    (±2,5 mm bis ±3 µm). **±35 µm** stellt ihn wieder auf den festen Wert. Seitenansicht und
-    Streifen zoomen dabei gemeinsam, bleiben also weiter vergleichbar; der Maßstabsbalken
-    sucht sich eine passende runde Länge.
+    (±2,5 mm bis ±3 µm). **±35 µm** stellt ihn wieder auf den festen Wert. Diese Lupe zoomt
+    **nur in diesen Kasten** hinein: Die Sehzellen auf der Netzhaut in der Seitenansicht
+    bleiben, wie sie sind – dort gilt immer der feste Ausschnitt. Der Maßstabsbalken sucht
+    sich eine passende runde Länge. (Für ein Detail der Seitenansicht ist die Lupe über ihr da.)
   - **Intensitätsdiagramm:** Der Knopf **Intensität** blendet darunter den Verlauf ein –
     schwarze Linie, Fläche darunter in der Farbe des Lichts. Normalerweise bleibt er aus,
     dann haben die beiden Bilder mehr Platz. Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
   - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
-    **Einstellen**, **Auge und Brille** oder **Messwerte** klappt den Kasten zu und wieder auf –
+    **Einstellen**, **Auge und Brille**, **Messwerte** oder **Szene** klappt den Kasten zu und wieder auf –
     auf kleinen Flächen bleibt so mehr Platz für die Zeichnung. Der Zustand wird mitgeteilt.
   - **A− / A+** ändern die Schriftgröße, **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und
     Netzhautbild als Bild auf die Tafel bzw. in die Zwischenablage, **⇪** gibt die ganze

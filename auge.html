@@ -47,7 +47,7 @@
     background:#fff;color:var(--ink);font:700 14px inherit;line-height:1;cursor:pointer;padding:0;}
   .zoomb button.weit{width:auto;padding:0 7px;font-weight:600;font-size:calc(var(--fs) - 3px);}
   .zoomb button.an{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 15%,#fff);color:#1d4ed8;}
-  #beugKarte h2{display:flex;align-items:center;gap:6px;}
+  #beugKarte h2,#seitenKarte h2{display:flex;align-items:center;gap:6px;}
   .bilder{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .bild{min-width:0;min-height:0;display:flex;flex-direction:column;}
   .bild span{font-size:calc(var(--fs) - 3px);color:var(--mute);text-align:center;padding-top:3px;}
@@ -318,7 +318,12 @@
 <main>
   <div class="buehne" id="buehne">
     <div class="karte" id="seitenKarte">
-      <h2 id="seitenTitel">Seitenansicht mit Strahlengang</h2>
+      <h2><span id="seitenTitel">Seitenansicht mit Strahlengang</span>
+        <span class="zoomb">
+          <button id="bSzM" title="Herauszoomen (auch mit zwei Fingern auf dem Bild)">−</button>
+          <button id="bSzP" title="In ein Detail hineinzoomen (auch mit zwei Fingern auf dem Bild)">+</button>
+          <button id="bSz0" class="weit" title="Zurück zur ganzen Ansicht">1:1</button>
+        </span></h2>
       <canvas id="seite"></canvas>
     </div>
     <div class="karte" id="beugKarte" hidden>
@@ -426,9 +431,14 @@
     </div>
     <div class="diag" id="diag"></div>
     <div class="karte">
-      <h2>Szene</h2>
+      <h2 class="klapp" data-klapp="szene"><span class="chev">▾</span>Szene</h2>
+      <div class="kbody">
+      <div class="reg"><div class="z"><b>Bildhelligkeit</b><span id="vH">25 %</span></div>
+        <input type="range" id="rH" min="2" max="100" step="1" value="25"></div>
       <div class="reihe">
-        <button class="knopf weit" id="bKopf">Bild umdrehen</button>
+        <button class="knopf" id="bHellEcht" title="auf die Helligkeit stellen, die die Pupille wirklich durchlässt">echte Helligkeit</button>
+        <button class="knopf" id="bKopf">Bild umdrehen</button>
+      </div>
       </div>
     </div>
   </aside>
@@ -503,7 +513,7 @@ const hText=h=>Math.abs(h)<5e-4?'auf der Achse'
 
 let D={ akk:0, p:4, L:24, alter:20, A:10, brilleD:0, brille:false, linse:true, kopf:true, brenn:false,
         modus:'abb', ansicht:'an', ref:0, obj:OBJ_STD(), fontSize:14, zu:{}, lupe:1, kurve:false,
-        dPkt:1.0, zapfen:2.5, lam:550 };
+        dPkt:1.0, zapfen:2.5, lam:550, hellA:0.25, hellEcht:true, szoom:1, scx:0.5, scy:0.5 };
 
 const nObj=()=>D.obj.length;
 const refObj=()=>D.obj[Math.max(0,Math.min(nObj()-1,D.ref))];
@@ -519,6 +529,10 @@ function kreis(d){ const p=D.p/1000;
   return p*Math.abs(1+Lm()*d-Lm()*dGes()); }
 const bildHoehe=(G,d)=>G*Lm()*d;                  /* Bildgröße auf der Netzhaut (m) */
 const hell=()=>Math.pow(D.p/P_REF,2);
+/* Wie hell das Netzhautbild gezeichnet wird. Normal ist das die echte Helligkeit aus der
+   Pupillenöffnung; weil das Bild dann oft zu dunkel zum Erkennen ist, lässt es sich
+   von Hand aufhellen - an der Physik ändert das nichts, nur an der Darstellung. */
+const zeigHell=()=>D.hellEcht?Math.min(1,hell()):Math.max(0.02,Math.min(1,D.hellA||0.25));
 const akkSoll=()=>1/Lm()+dRef()-D0-dB();          /* nötige Akkommodation für scharfes Sehen */
 const fehler=()=>D0-1/Lm();                       /* >0 kurzsichtig, <0 weitsichtig (dpt) */
 const fernD=()=>D0+dB()-1/Lm();                   /* 1/Fernpunkt */
@@ -554,6 +568,8 @@ function knoepfe(){ $('bModA').classList.toggle('an',D.modus!=='beug'); $('bModB
   $('bLinse').classList.toggle('an',D.linse); $('bLinse').textContent=D.linse?'Linse an':'ohne Linse';
   $('bBrille').classList.toggle('an',D.brille); $('bBrille').textContent=D.brille?'Brille auf':'Brille ab';
   if($('bKurve')) $('bKurve').classList.toggle('an',!!D.kurve);
+  $('bHellEcht').classList.toggle('an',D.hellEcht);
+  $('bSz0').classList.toggle('an',(D.szoom||1)>1.001);
   $('bEinheit').classList.toggle('an',D.brenn); $('bEinheit').textContent=D.brenn?'als Brennweite':'in Dioptrien';
   $('bKopf').classList.toggle('an',D.kopf); }
 
@@ -641,7 +657,36 @@ function netzTreffer(yP,mo,xL,R,Ry,ym){
 
 const GEO={griffe:[]};
 
+/* Lupe über der Seitenansicht: Zwei Finger, Mausrad oder die Knöpfe vergrößern ein Detail.
+   Gezeichnet wird unverändert weiter - nur die Zeichenfläche wird verschoben und gedehnt.
+   Gemerkt wird der Mittelpunkt als Bruchteil der Fläche, damit er auf jedem Gerät passt. */
+const SZ_MAX=12;
+function seiteView(w,h){ const z=Math.max(1,Math.min(SZ_MAX,D.szoom||1));
+  const mx=D.scx===undefined?0.5:D.scx, my=D.scy===undefined?0.5:D.scy;
+  const klemm=(t,gr)=>Math.min(0,Math.max(gr-gr*z,t));
+  return {z, tx:klemm(w/2-mx*w*z,w), ty:klemm(h/2-my*h*z,h)}; }
+function seiteMerk(tx,ty,z,w,h){ D.szoom=z; D.scx=(w/2-tx)/(w*z); D.scy=(h/2-ty)/(h*z); }
+function seiteZoom(z2,px,py){           /* px,py: der Punkt, der dabei stehen bleiben soll */
+  const w=GEO.w||1, h=GEO.h||1, v=seiteView(w,h);
+  z2=Math.max(1,Math.min(SZ_MAX,z2));
+  if(px===undefined){ px=w/2; py=h/2; }
+  const u=(px-v.tx)/v.z, q=(py-v.ty)/v.z;
+  const klemm=(t,gr)=>Math.min(0,Math.max(gr-gr*z2,t));
+  seiteMerk(klemm(px-u*z2,w),klemm(py-q*z2,h),z2,w,h); neu(); }
+function seiteSchieben(dx,dy){ const w=GEO.w||1, h=GEO.h||1, v=seiteView(w,h);
+  if(v.z<=1) return;
+  const klemm=(t,gr)=>Math.min(0,Math.max(gr-gr*v.z,t));
+  seiteMerk(klemm(v.tx+dx,w),klemm(v.ty+dy,h),v.z,w,h); neu(); }
+/* Zwei Finger: schieben und zoomen in einem Zug - sonst würde zweimal neu gezeichnet. */
+function seiteKniff(dx,dy,z2,px,py){ const w=GEO.w||1, h=GEO.h||1, v=seiteView(w,h);
+  z2=Math.max(1,Math.min(SZ_MAX,z2));
+  const tx=v.tx+dx, ty=v.ty+dy, u=(px-tx)/v.z, q=(py-ty)/v.z;
+  const klemm=(t,gr)=>Math.min(0,Math.max(gr-gr*z2,t));
+  seiteMerk(klemm(px-u*z2,w),klemm(py-q*z2,h),z2,w,h); neu(); }
+
 function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
+  const V=seiteView(w,h);
+  c.save(); c.translate(V.tx,V.ty); c.scale(V.z,V.z);   /* Lupe über der ganzen Zeichnung */
   const ym=h*0.52;
   /* Fester Maßstab: Ein 24-mm-Auge füllt den Platz. Wird der Augapfel länger, wächst er
      deshalb wirklich in die Länge - die Netzhaut rückt nach hinten. */
@@ -650,6 +695,7 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
   const xL=w-LpxMax-Math.max(30,w*0.05), xR=xL+Lpx, R=Lpx/2, cx=xL+R;
   const an=D.ansicht==='an', xLinks=Math.max(8,w*0.015), A=Math.max(40,xL-xLinks);
   GEO.w=w; GEO.h=h; GEO.ym=ym; GEO.s=s; GEO.xL=xL; GEO.A=A; GEO.an=an; GEO.xLinks=xLinks; GEO.griffe=[];
+  GEO.z=V.z; GEO.tx=V.tx; GEO.ty=V.ty;
   /* Augapfel */
   c.save();
   c.fillStyle='#fdfbf7'; c.strokeStyle='#9aa4b2'; c.lineWidth=1.6;
@@ -711,8 +757,9 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
        Netzhaut, damit beide Bilder zusammenpassen. */
     lupe=lupeMass(Ry,s); uebert=lupe.f;
     const o=refObj(), hh=D.dPkt/2000, xo=an?xVonG(o.g,xL,A):xLinks;
-    quellen.push({xo, g:o.g, hcan:-hh*uebert, farbe:'#f59e0b', buendel:true, marke:true, bk:0});
-    quellen.push({xo, g:o.g, hcan: hh*uebert, farbe:'#2563eb', buendel:true, marke:true, bk:1});
+    GEO.uebert=uebert;
+    quellen.push({xo, g:o.g, hcan:-hh*uebert, farbe:'#f59e0b', buendel:true, marke:true, bk:0, kruemm:true});
+    quellen.push({xo, g:o.g, hcan: hh*uebert, farbe:'#2563eb', buendel:true, marke:true, bk:1, kruemm:true});
     /* Beide Punkte lassen sich senkrecht ziehen (Abstand), der Ort waagerecht (Entfernung). */
     GEO.griffe.push({typ:'obj',i:D.ref,x:xo,y:ym,hp:Math.max(44,2*hh*uebert/o.g*(xL-xo))});
   } else {
@@ -751,19 +798,44 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
       else quellen.push({xo:z.xo,g:o.g,hcan:0,hpx:0,farbe:a.farbe,buendel:o.buendel,marke:false}); });
   }
 
+  /* Ein Strich auf der Netzhaut folgt ihrer Krümmung: gezeichnet wird das Stück der Ellipse
+     zwischen den beiden Auftreffpunkten, nicht die Sehne dazwischen. */
+  const aufEllipse=(x,y)=>Math.abs(Math.pow((x-cx)/R,2)+Math.pow((y-ym)/Ry,2)-1)<0.03;
+  function netzStrich(p1,p2){
+    if(aufEllipse(p1.x,p1.y)&&aufEllipse(p2.x,p2.y)){
+      const t1=Math.atan2((p1.y-ym)/Ry,(p1.x-cx)/R), t2=Math.atan2((p2.y-ym)/Ry,(p2.x-cx)/R);
+      c.beginPath(); c.ellipse(cx,ym,R,Ry,0,Math.min(t1,t2),Math.max(t1,t2)); c.stroke(); }
+    else { c.beginPath(); c.moveTo(p1.x,p1.y); c.lineTo(p2.x,p2.y); c.stroke(); } }
+
   /* ---- Strahlen ---- */
   quellen.forEach(q=>{
     const d=1/q.g;
     const yQ=q.hpx!==undefined ? ym+q.hpx : ym+q.hcan/q.g*(xL-q.xo);
     const hps=q.buendel?[-D.p/2000,0,D.p/2000]:[0];
     const tr=[], str=[];
+    /* Im Auflösungsmodus ist der Winkel stark übertrieben. Mit der flachen Bildebene der
+       Linsengleichung läge der Bildpunkt dann weit neben der Achse - und damit hinter der
+       gewölbten Netzhaut, obwohl scharf gestellt ist. Das wirkliche Auge bildet auf seine
+       gekrümmte Netzhaut ab; deshalb wird hier vom Zentralstrahl aus gemessen: scharf
+       gestellt liegt der Bildpunkt genau auf der Netzhaut, sonst um b - L davor oder dahinter. */
+    let F=null;
+    if(q.kruemm&&D.linse){ const miZ=-q.hcan*d, bm0=bild(d), t0=netzTreffer(ym,miZ,xL,R,Ry,ym);
+      if(t0&&isFinite(bm0)){ const dl=(bm0-Lm())*s, nn=Math.hypot(1,miZ);
+        F={x:t0.x+dl/nn, y:t0.y+dl*miZ/nn}; } }
     hps.forEach(hpm=>{
       const yP=ym+hpm*s;
       const mi=(hpm-q.hcan)*d;                       /* Steigung außen (nach unten positiv) */
-      const mo=D.linse? mi-hpm*dGes() : mi;          /* Steigung hinter der Linse */
+      const mo=F? (Math.abs(F.x-xL)>1e-6? (F.y-yP)/(F.x-xL) : mi)
+               : (D.linse? mi-hpm*dGes() : mi);      /* Steigung hinter der Linse */
       const t2=netzTreffer(yP,mo,xL,R,Ry,ym);
       const xe=t2?t2.x:xR, ye=t2?t2.y:yP+mo*(xR-xL);
-      str.push({hpm,yP,xa:an?q.xo:xLinks, ya:an?yQ:yP-mi*(xL-xLinks), xe, ye});
+      /* Ohne Linse wird an der Blende nichts gebrochen - der Strahl muss deshalb auch im Bild
+         ohne Knick durchlaufen. Dann zählt außen dieselbe Steigung wie innen; das Bündel
+         läuft erst im wahren Gegenstandsabstand zusammen, also weit außerhalb des Bildes.
+         (Anschaulich sind die Entfernungen gestaucht, die Pupille aber maßstäblich - beides
+         zugleich knickfrei geht nicht.) */
+      const xa=an?q.xo:xLinks;
+      str.push({hpm,yP,xa, ya:(an&&D.linse)?yQ:yP-mi*(xL-xa), xe, ye});
       tr.push({x:xe,y:ye}); });
     /* Das ganze Bündel wird durchscheinend gefüllt: Vor dem Auge der Kegel, den die Pupille
        einsammelt, dahinter der Kegel bis zur Netzhaut. Weite Pupille = dickes Bündel = mehr
@@ -781,15 +853,14 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
       c.globalAlpha=1; });
     /* Bildpunkt: dort treffen sich die Strahlen wirklich */
     const bm=bild(d);
-    if(D.linse&&isFinite(bm)&&bm>0){ const bx=xL+bm*s, by=ym-q.hcan*d*bm*s;
+    if(D.linse&&isFinite(bm)&&bm>0){ const bx=F?F.x:xL+bm*s, by=F?F.y:ym-q.hcan*d*bm*s;
       if(bx>xL&&bx<xR+Ry*0.45){ c.fillStyle=q.farbe; c.globalAlpha=.9;
         c.beginPath(); c.arc(bx,by,3,0,7); c.fill(); c.globalAlpha=1; } }
     /* Lichtfleck auf der Netzhaut */
     c.strokeStyle=q.farbe; c.lineCap='round'; c.globalAlpha=.85;
     if(lupe&&an){ /* die Sehzellen zeigen den Fleck schon - hier nur ein feiner Strich */
-      c.lineWidth=1.5; c.beginPath(); c.moveTo(tr[0].x,tr[0].y); c.lineTo(tr[tr.length-1].x,tr[tr.length-1].y); c.stroke(); }
-    else if(tr.length>1){ c.lineWidth=Math.max(3.5,Ry*0.055);
-      c.beginPath(); c.moveTo(tr[0].x,tr[0].y); c.lineTo(tr[2].x,tr[2].y); c.stroke(); }
+      c.lineWidth=1.5; netzStrich(tr[0],tr[tr.length-1]); }
+    else if(tr.length>1){ c.lineWidth=Math.max(3.5,Ry*0.055); netzStrich(tr[0],tr[2]); }
     else { c.fillStyle=q.farbe; c.beginPath(); c.arc(tr[0].x,tr[0].y,Math.max(2.4,Ry*0.028),0,7); c.fill(); }
     c.lineCap='butt'; c.globalAlpha=1;
     /* Punktmarke auf dem Gegenstand */
@@ -816,6 +887,7 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
   if(w>540) c.fillText(an?'anschaulich: Entfernungen verkürzt, Höhen nicht maßstäblich'
                :'maßstäblich: die Gegenstände liegen außerhalb des Bildes',w-8,h-8);
   if(!(lupe&&an)) c.fillText('Netzhaut',w-8,ym-Ry-6);
+  c.restore();
   c.restore(); }
 
 /* Maßstab der Netzhaut-Lupe: So stark werden Scheibchen, Zellen und Punktabstand übertrieben.
@@ -825,8 +897,11 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
       Entfernung, und das sind ganz verschiedene Dinge. Fest heißt: Die Sehzellen sind genau
       so lange gleich groß, wie ihr Regler nicht angefasst wird; der Punktabstand verschiebt
       nur die Flecken, die Pupille ändert nur die Scheibchen.
-   2. Die Netzhaut in der Seitenansicht und die beiden Streifen im Kasten darunter zeigen
-      denselben Ausschnitt - sonst stünden zwei verschieden feine Netzhäute nebeneinander. */
+   2. Die Netzhaut in der Seitenansicht zeigt immer diesen festen Ausschnitt - auch die Lupe
+      im Beugungskasten rührt sie nicht an. Diese Lupe zoomt nur in den Ausschnitt der beiden
+      Streifen hinein; die Sehzellen auf der Netzhaut bleiben dabei, wie sie sind.
+      Unangetastet zeigen beide dasselbe (±35 µm), sonst stünden zwei verschieden feine
+      Netzhäute nebeneinander. */
 const NETZ_AUS=35e-6;                              /* halber gezeigter Netzhautausschnitt (m) */
 /* D.lupe ist die von Hand eingestellte Vergrößerung des Ausschnitts: 1 ist der feste
    Ausschnitt, kleinere Werte zeigen mehr Netzhaut (herauszoomen), größere weniger.
@@ -836,7 +911,7 @@ const netzHalb=()=>NETZ_AUS/Math.max(LUPE_MIN,Math.min(LUPE_MAX,D.lupe||1));
 function lupeSetzen(v){ const alt=D.lupe||1;
   D.lupe=Math.max(LUPE_MIN,Math.min(LUPE_MAX,v));
   if(Math.abs(D.lupe-alt)>1e-6) neu(); }
-function lupeMass(Ry,s){ const rA=airyR(), s2=punktAbstand(), halb=netzHalb();
+function lupeMass(Ry,s){ const rA=airyR(), s2=punktAbstand(), halb=NETZ_AUS;
   const f=Math.max(1,Math.min(20000,Ry/(halb*s)));
   return {f,rA,s2,halb}; }
 /* Die Netzhaut selbst wird in Sehzellen unterteilt: Jede Zelle ist ein Stück des Netzhautbogens
@@ -871,6 +946,9 @@ function malNetzZellen(c,lupe,cx,ym,R,Ry,s){
 
 /* ---------- Zeichnen: Gegenstand und Netzhautbild ---------- */
 const NETZ_MM=24;                                   /* so hoch ist der gezeigte Netzhautausschnitt */
+/* Die Zerstreuungskreise sind in Wirklichkeit klein gegen das Bild. Damit man an der Unschärfe
+   überhaupt etwas ablesen kann, wird sie hier bewusst übertrieben gezeichnet. */
+const UNSCHARF=3;
 function malSzene(cv,scharf){ const {c,w,h}=groesse(cv); if(!w||!h) return;
   const s=h/NETZ_MM;                                /* Pixel je Millimeter Netzhaut */
   c.fillStyle='#111827'; c.fillRect(0,0,w,h);
@@ -879,7 +957,7 @@ function malSzene(cv,scharf){ const {c,w,h}=groesse(cv); if(!w||!h) return;
   c.save(); c.translate(w/2,h/2); if(umdrehen) c.rotate(Math.PI);
   objekte.forEach((o,i)=>{ const d=1/o.g;
     const Bmm=Math.abs(bildHoehe(ARTEN[o.art].G,d))*1000;    /* Bildhöhe in mm */
-    const r=scharf?0:kreis(d)*1000/2*s;                      /* Radius des Zerstreuungskreises in px */
+    const r=scharf?0:Math.min(h,kreis(d)*1000/2*s*UNSCHARF); /* Radius des Zerstreuungskreises in px */
     const x=objekte.length<2?0:(i/(objekte.length-1)-0.5)*0.64*w;
     /* Ein Leuchtpunkt steht nicht unbedingt auf der Achse: Sein Bild landet um tan α · L
        neben der Mitte der Netzhaut (im Netzhautbild dreht die Drehung das mit um). */
@@ -888,10 +966,16 @@ function malSzene(cv,scharf){ const {c,w,h}=groesse(cv); if(!w||!h) return;
   c.restore();
   if(!objekte.length){ schrift(c,12); c.fillStyle='rgba(255,255,255,.5)'; c.textAlign='center';
     c.fillText('kein Gegenstand eingeblendet',w/2,h/2); }
-  if(!scharf){ const dunkel=1-Math.min(1,hell());
+  if(!scharf){ const dunkel=1-zeigHell();
     if(dunkel>0.002){ c.fillStyle='rgba(17,24,39,'+dunkel.toFixed(3)+')'; c.fillRect(0,0,w,h); } }
   schrift(c,11); c.textAlign='left'; c.fillStyle='rgba(255,255,255,.65)';
-  c.fillText(scharf?'scharf, volle Helligkeit':(Math.round(hell()*100)+' % Helligkeit'),8,h-8); }
+  const links=scharf?'scharf, volle Helligkeit'
+    :(Math.round(zeigHell()*100)+' % Helligkeit'+(D.hellEcht?'':' (echt '+Math.round(hell()*100)+' %)'));
+  c.fillText(links,8,h-8);
+  /* Rechts der Hinweis auf die übertriebene Unschärfe - aber nur, wenn er noch danebenpasst. */
+  const rechts='Unschärfe '+UNSCHARF+'-fach übertrieben';
+  if(!scharf&&objekte.length&&c.measureText(links).width+c.measureText(rechts).width+30<w){
+    c.textAlign='right'; c.fillStyle='rgba(255,255,255,.45)'; c.fillText(rechts,w-8,h-8); } }
 
 /* Ein Objekt mit Unschärfe zeichnen: Die Unschärfe ist die Abbildung eines Punktes als Kreisfläche,
    deshalb wird das Bild mehrfach versetzt über die Kreisfläche gelegt (bzw. weichgezeichnet). */
@@ -981,8 +1065,9 @@ const dichteText=(a)=>{ const z=1e6/Math.pow(a===undefined?D.zapfen:a,2);
 const cvB=$('beug'), cB=cvB.getContext('2d');
 function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
   const rA=airyR(), s2=punktAbstand(), LF=lichtFarbe();
-  const halb=netzHalb();                            /* halbe Bildbreite - derselbe Ausschnitt
-                                                       wie auf der Netzhaut in der Seitenansicht */
+  const halb=netzHalb();                            /* halbe Bildbreite - unangetastet derselbe
+                                                       Ausschnitt wie auf der Netzhaut in der
+                                                       Seitenansicht; die Lupe zoomt nur hier */
   const px=w/(2*halb);                              /* Pixel je Meter */
   /* Das Intensitätsdiagramm ist abschaltbar - ohne es bleibt mehr Platz für die beiden
      Bilder, die man wirklich braucht. */
@@ -1006,10 +1091,12 @@ function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
       img.data[o]=Math.round(LF[0]*I); img.data[o+1]=Math.round(LF[1]*I); img.data[o+2]=Math.round(LF[2]*I); img.data[o+3]=255; }
   }
   c.save(); c.setTransform(1,0,0,1,0,0); c.putImageData(img,0,0); c.restore();
-  /* Raster der Sehzellen über dem Lichtbild */
+  /* Raster der Sehzellen über dem Lichtbild: die Striche sind die Grenzen zwischen den
+     Zellen und müssen deshalb genau dort stehen wie die Fugen im Streifen darunter.
+     Eine Zelle liegt mittig auf der Achse, die Grenzen also um eine halbe Zelle versetzt. */
   const a=D.zapfen*1e-6*px;
   if(a>2.5){ c.strokeStyle='rgba(255,255,255,.22)'; c.lineWidth=1;
-    for(let x=mitte%a;x<w;x+=a){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,yBild); c.stroke(); } }
+    for(let x=(mitte+a/2)%a;x<w;x+=a){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,yBild); c.stroke(); } }
   /* 2. Streifen: was die Sehzellen melden */
   const y0=yBild+4;
   c.fillStyle='#0b1220'; c.fillRect(0,y0,w,yZell);
@@ -1146,6 +1233,9 @@ function neu(){ reglerSetzen(); knoepfe(); objSetzen();
   $('lblB').textContent=D.brenn?'Brille · Brennweite':'Brille';
   $('vA').textContent=D.brenn? fText(D0+D.akk) : nf(D.akk,1)+' dpt';
   $('vP').textContent=nf(D.p,1)+' mm';
+  $('vH').textContent=Math.round(zeigHell()*100)+' %'+(D.hellEcht?' (echt)':' (aufgehellt)');
+  { const e=$('rH'), soll=String(Math.round(zeigHell()*100));
+    if(document.activeElement!==e&&e.value!==soll) e.value=soll; }
   $('vL').textContent=nf(D.L,1)+' mm';
   $('vAk').textContent=Math.round(D.alter)+' Jahre · '+nf(D.A,1)+' dpt';
   $('vB').textContent=dText(D.brilleD,true);
@@ -1170,6 +1260,8 @@ $('bLinse').onclick=()=>{ D.linse=!D.linse; neu(); };
 $('bBrille').onclick=()=>{ D.brille=!D.brille; neu(); };
 $('bEinheit').onclick=()=>{ D.brenn=!D.brenn; neu(); };
 $('bKopf').onclick=()=>{ D.kopf=!D.kopf; neu(); };
+$('rH').addEventListener('input',()=>{ D.hellA=(+$('rH').value)/100; D.hellEcht=false; neu(); });
+$('bHellEcht').onclick=()=>{ D.hellEcht=true; neu(); };
 $('bModA').onclick=()=>{ D.modus='abb'; neu(); };
 $('bModB').onclick=()=>{ D.modus='beug';
   /* Im Auflösungsmodus stehen die beiden Messpunkte für sich - die Leuchtpunkte A, B und C
@@ -1179,6 +1271,26 @@ $('bModB').onclick=()=>{ D.modus='beug';
 $('bAnsA').onclick=()=>{ D.ansicht='an'; neu(); };
 $('bAnsB').onclick=()=>{ D.ansicht='mass'; neu(); };
 $('bZapfen').onclick=()=>{ D.zapfen=2.5; neu(); };
+/* Lupe über der Seitenansicht: Knöpfe, zwei Finger und Mausrad. */
+$('bSzP').onclick=()=>seiteZoom((D.szoom||1)*1.4);
+$('bSzM').onclick=()=>seiteZoom((D.szoom||1)/1.4);
+$('bSz0').onclick=()=>{ D.szoom=1; D.scx=0.5; D.scy=0.5; neu(); };
+cvS.addEventListener('wheel',e=>{ e.preventDefault(); const r=cvS.getBoundingClientRect();
+  seiteZoom((D.szoom||1)*Math.pow(0.9988,e.deltaY),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+{ const zeiger=new Map(); let kniff=null;
+  const mitte=()=>{ const a=[...zeiger.values()];
+    return {x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2, w:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}; };
+  cvS.addEventListener('pointerdown',e=>{ zeiger.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    /* Sobald zwei Finger liegen, wird nicht mehr gezogen, sondern gezoomt. */
+    if(zeiger.size===2){ zieh=null; const m=mitte(); kniff={w:m.w,x:m.x,y:m.y,z:D.szoom||1}; } });
+  cvS.addEventListener('pointermove',e=>{ if(!zeiger.has(e.pointerId)) return;
+    zeiger.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(zeiger.size===2&&kniff&&kniff.w>12){ const m=mitte(), r=cvS.getBoundingClientRect();
+      seiteKniff(m.x-kniff.x,m.y-kniff.y,kniff.z*m.w/kniff.w,m.x-r.left,m.y-r.top);
+      kniff.x=m.x; kniff.y=m.y; e.preventDefault(); } },{passive:false});
+  const weg=e=>{ zeiger.delete(e.pointerId); if(zeiger.size<2) kniff=null; };
+  cvS.addEventListener('pointerup',weg); cvS.addEventListener('pointercancel',weg); }
+
 /* Lupe im Beugungskasten: Knöpfe, zwei Finger und Mausrad. */
 $('bZoomP').onclick=()=>lupeSetzen((D.lupe||1)*1.4);
 $('bZoomM').onclick=()=>lupeSetzen((D.lupe||1)/1.4);
@@ -1208,8 +1320,8 @@ if(window.ResizeObserver) new ResizeObserver(()=>{ clearTimeout(malTimer); malTi
    Punkte lassen sich senkrecht über den Gegenstand schieben; in der Ansicht „anschaulich"
    lässt sich der Gegenstand zusätzlich waagerecht näher heran oder weiter weg ziehen. */
 let zieh=null;
-function ortVon(e){ const r=cvS.getBoundingClientRect();
-  return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function ortVon(e){ const r=cvS.getBoundingClientRect(), z=GEO.z||1;
+  return {x:(e.clientX-r.left-(GEO.tx||0))/z, y:(e.clientY-r.top-(GEO.ty||0))/z}; }
 function griffBei(x,y){ let best=null, bd=1e9;
   GEO.griffe.forEach(g=>{ if(g.typ!=='punkt'&&g.typ!=='bpkt') return;
     const d=Math.hypot(g.x-x,g.y-y); if(d<18&&d<bd){ bd=d; best=g; } });
@@ -1222,22 +1334,35 @@ function griffBei(x,y){ let best=null, bd=1e9;
     if(d<Math.max(24,g.hp*0.35)&&d<bd){ bd=d; best=g; } });
   return best; }
 cvS.addEventListener('pointerdown',e=>{
-  const o=ortVon(e), g=griffBei(o.x,o.y); if(!g) return;
+  const o=ortVon(e), g=griffBei(o.x,o.y);
+  /* Ins Detail gezoomt lässt sich das Bild mit einem Finger im Leeren verschieben. */
+  if(!g){ if((D.szoom||1)>1.001){ zieh={typ:'schieb',cx:e.clientX,cy:e.clientY};
+      try{ cvS.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); }
+    return; }
   zieh=g;
-  if(g.typ==='bpkt'){ zieh=Object.assign({},g,{d0:D.dPkt,dy0:Math.max(7,Math.abs(o.y-GEO.ym))}); }
+  if(g.typ==='obj'&&D.modus==='beug') zieh=Object.assign({},g,{nurG:true});
   if(typeof g.i==='number') D.ref=g.i;
   try{ cvS.setPointerCapture(e.pointerId); }catch(x){}
   e.preventDefault(); neu(); });
 addEventListener('pointermove',e=>{ if(!zieh) return;
+  if(zieh.typ==='schieb'){ seiteSchieben(e.clientX-zieh.cx,e.clientY-zieh.cy);
+    zieh.cx=e.clientX; zieh.cy=e.clientY; e.preventDefault(); return; }
   const o=ortVon(e);
   if(zieh.typ==='punkt'){ const gr=GEO.griffe.find(q=>q.typ==='obj'&&q.i===zieh.i); if(!gr) return;
     const t=Math.max(0,Math.min(1,(o.y-gr.y)/Math.max(4,gr.hp)+0.5));
     D.obj[zieh.i][zieh.k]=t; }
-  else if(zieh.typ==='bpkt'){ /* relativ ziehen: die Vergrößerung ändert sich dabei nicht */
-    const dy=Math.max(3,Math.abs(o.y-GEO.ym));
-    D.dPkt=Math.max(0.1,Math.min(20,Math.round(zieh.d0*dy/zieh.dy0*10)/10)); }
+  else if(zieh.typ==='bpkt'){
+    /* Die zwei Punkte folgen dem Finger: waagerecht ihre Entfernung, senkrecht ihr Abstand.
+       Beides ist unabhängig - der Abstand wird deshalb aus der gezeichneten Höhe
+       zurückgerechnet, mit der Entfernung, die gerade gilt. */
+    const q=refObj();
+    if(GEO.an) q.g=gVonX(o.x,GEO.xL,GEO.A);
+    const xo=GEO.an?xVonG(q.g,GEO.xL,GEO.A):GEO.xLinks;
+    const dy=Math.abs(o.y-GEO.ym)*q.g/Math.max(20,GEO.xL-xo);
+    D.dPkt=Math.max(0.1,Math.min(20,Math.round(2000*dy/Math.max(1,GEO.uebert||1)*10)/10)); }
   else { const q=D.obj[zieh.i];
-    if(istPunkt(q)){
+    if(zieh.nurG){ if(GEO.an) q.g=gVonX(o.x,GEO.xL,GEO.A); }
+    else if(istPunkt(q)){
       /* Der Punkt folgt dem Finger: waagerecht die Entfernung, senkrecht die Höhe.
          Gespeichert wird die wirkliche Höhe h - sie folgt aus dem Winkel zur Pupillenmitte. */
       if(GEO.an) q.g=gVonX(o.x,GEO.xL,GEO.A);
@@ -1277,7 +1402,7 @@ $('wissBody').innerHTML=
 '<p><b>Mehr Zellen bringen nichts.</b> Das feinste, was das Licht überhaupt liefert, ist der Scheibchenradius r = 1,22 · λ · L / p. Um das abzutasten, genügen Sehzellen im Abstand r/2 – bei 4 mm Pupille also rund 2 µm, das sind etwa 250 000 Zellen je mm². Eine höhere Dichte würde nur dasselbe Licht öfter messen: mehr Sehnervenfasern, kein zusätzliches Bild. Umgekehrt wirft eine zu grobe Netzhaut weg, was das Licht schon mitgebracht hat. Mit dem Regler lässt sich beides ausprobieren.</p></section>';
 $('hilfeBody').innerHTML=
 '<section><h3>Zwei Ansichten</h3><ul><li><b>Abbildung:</b> oben die Seitenansicht mit dem Strahlengang, unten der Gegenstand und daneben das Bild auf der Netzhaut.</li>'+
-'<li><b>Auflösung:</b> zwei leuchtende Punkte, ihre Beugungsscheibchen und das Raster der Sehzellen. <b>Abstand</b> und <b>Entfernung</b> der Punkte sind getrennt einstellbar – entscheidend ist allein der Winkel α zwischen ihren Zentralstrahlen, tan α = d / g. Die Punkte A, B und C der Abbildung werden dabei ausgeblendet, damit nichts durcheinandergeht. Das Licht wird in der Farbe gezeichnet, die zur eingestellten <b>Wellenlänge</b> gehört.</li></ul></section>'+
+'<li><b>Auflösung:</b> zwei leuchtende Punkte, ihre Beugungsscheibchen und das Raster der Sehzellen. <b>Abstand</b> und <b>Entfernung</b> der Punkte sind getrennt einstellbar – entscheidend ist allein der Winkel α zwischen ihren Zentralstrahlen, tan α = d / g. Beide Punkte lassen sich auch im Bild ziehen: waagerecht ihre Entfernung, senkrecht ihr Abstand. Die Punkte A, B und C der Abbildung werden dabei ausgeblendet, damit nichts durcheinandergeht. Das Licht wird in der Farbe gezeichnet, die zur eingestellten <b>Wellenlänge</b> gehört.</li></ul></section>'+
 '<section><h3>anschaulich oder maßstäblich</h3><p><b>anschaulich</b> holt alles näher ans Auge: Die Entfernungen sind verkürzt, damit alle Gegenstände ins Bild passen, und jede Art hat eine feste Zeichenhöhe. Nur so sieht man in der Seitenansicht, welcher Gegenstand gerade scharf abgebildet wird und wie groß der Lichtfleck auf der Netzhaut ist. Hier lässt sich ein Gegenstand auch mit dem Finger näher heran oder weiter weg ziehen.</p>'+
 '<p><b>maßstäblich</b> zeichnet die Winkel richtig. Dann liegen Blume, Baum und Haus aber wirklich weit außerhalb des Bildes – sie werden deshalb gar nicht gezeichnet, nur ihr Licht kommt von links herein. Sichtbar bleiben die Leuchtpunkte: Ein Punkt hat keine Ausdehnung, sein Ort am linken Rand zeigt die Richtung, aus der sein Licht kommt, und er lässt sich dort nach oben und unten ziehen.</p>'+
 '<p>Im Auge selbst wird <b>immer</b> maßstäblich gerechnet und gezeichnet: Linse, Pupille, Augapfellänge, Bildweite und Lichtfleck stimmen in beiden Ansichten.</p></section>'+
@@ -1287,11 +1412,13 @@ $('hilfeBody').innerHTML=
 '<li><b>Zentralstrahl / Bündel:</b> Der Zentralstrahl geht durch die Pupillenmitte und zeigt, wohin ein Punkt abgebildet wird. Das Bündel nutzt die ganze Pupille und ist durchscheinend gefüllt – daran sieht man, wie viel Licht ins Auge kommt und wie groß der Lichtfleck auf der Netzhaut wird.</li>'+
 '<li><b>Akkommodation</b> macht die Linse dicker; „scharf" setzt gleich den passenden Wert.</li>'+
 '<li><b>Pupille</b> ändert Helligkeit und Schärfentiefe zugleich.</li>'+
+'<li><b>Bildhelligkeit</b> (Kasten „Szene"): Ist das Netzhautbild bei enger Pupille zu dunkel zum Erkennen, hellt der Regler es auf – unabhängig von der Pupille. <b>echte Helligkeit</b> stellt wieder den Wert ein, den die Pupillenöffnung wirklich durchlässt. Die Unschärfe ist absichtlich dreifach übertrieben gezeichnet.</li>'+
+'<li><b>Lupe über der Seitenansicht:</b> Mit zwei Fingern auf dem Bild (am Rechner mit dem Mausrad) oder mit <b>−</b> und <b>+</b> in der Überschrift lässt sich ein Detail vergrößern; ein Finger im Leeren schiebt das Bild, <b>1:1</b> zeigt wieder alles.</li>'+
 '<li><b>Alter</b> legt die Akkommodationsbreite fest (15 dpt minus 0,25 dpt je Lebensjahr).</li>'+
 '<li><b>Länge des Augapfels</b> erzeugt Kurz- und Weitsichtigkeit, <b>Brille</b> gleicht sie wieder aus („Passende Brille").</li>'+
 '<li><b>ohne Linse</b> zeigt dasselbe Auge als Lochkamera.</li>'+
 '<li><b>in Dioptrien / als Brennweite:</b> Dieselben Werte, einmal als Brechkraft D und einmal als Brennweite f = 1/D.</li>'+
-'<li><b>Kästen zuklappen:</b> Ein Tipp auf die Überschrift von <b>Gegenstände</b>, <b>Zwei Punkte</b>, <b>Einstellen</b>, <b>Auge und Brille</b> oder <b>Messwerte</b> klappt den Kasten zu und wieder auf – auf kleinen Bildschirmen bleibt so mehr Platz für die Zeichnung.</li>'+
+'<li><b>Kästen zuklappen:</b> Ein Tipp auf die Überschrift von <b>Gegenstände</b>, <b>Zwei Punkte</b>, <b>Einstellen</b>, <b>Auge und Brille</b>, <b>Messwerte</b> oder <b>Szene</b> klappt den Kasten zu und wieder auf – auf kleinen Bildschirmen bleibt so mehr Platz für die Zeichnung.</li>'+
 '<li><b>A− / A+</b> ändern die Schriftgröße, <b>Bild → Tafel</b> und <b>Kopieren</b> geben die Ansicht als Bild weiter, <b>⇪</b> die ganze Einstellung als QR-Code.</li></ul></section>'+
 '<section><h3>Was man ausprobieren sollte</h3><ul><li>Einen Gegenstand auf 25 cm stellen – das ist die deutliche Sehweite – und „scharf" drücken: Es braucht genau 4 dpt Akkommodation.</li>'+
 '<li>Alter auf 60 Jahre stellen und es noch einmal versuchen – das ist die Alterssichtigkeit.</li>'+
@@ -1311,10 +1438,12 @@ addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('wiss').hidden=true; $('
    Weitergegeben wird die ganze Einstellung; gerechnet wird auf dem Schuelergeraet neu. */
 function zustand(){ return Object.assign({v:3},D); }
 function uebernimm(d){ if(!d||typeof d!=='object') return;
-  ['akk','p','L','alter','brilleD','dPkt','zapfen','lam','fontSize','lupe'].forEach(k=>{ if(typeof d[k]==='number') D[k]=d[k]; });
+  ['akk','p','L','alter','brilleD','dPkt','zapfen','lam','fontSize','lupe','hellA',
+   'szoom','scx','scy'].forEach(k=>{ if(typeof d[k]==='number') D[k]=d[k]; });
+  D.szoom=Math.max(1,Math.min(SZ_MAX,D.szoom||1));
   D.lupe=Math.max(LUPE_MIN,Math.min(LUPE_MAX,D.lupe||1));
   D.A=breiteVonAlter(D.alter);
-  ['brille','linse','kopf','brenn','kurve'].forEach(k=>{ if(typeof d[k]==='boolean') D[k]=d[k]; });
+  ['brille','linse','kopf','brenn','kurve','hellEcht'].forEach(k=>{ if(typeof d[k]==='boolean') D[k]=d[k]; });
   if(d.zu&&typeof d.zu==='object'){ D.zu={}; Object.keys(d.zu).forEach(k=>{ D.zu[k]=!!d.zu[k]; }); }
   else if(typeof d.mwZu==='boolean') D.zu.mw=d.mwZu;                /* ältere Fassung */
   if(d.modus==='beug'||d.modus==='abb') D.modus=d.modus;
