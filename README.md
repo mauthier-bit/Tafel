@@ -4508,6 +4508,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     dann haben die beiden Bilder mehr Platz. Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
+  - **Bedienelemente ausblenden:** Der kleine Pfeil **▸** oben rechts schiebt die ganze Spalte
+    mit den Bedienelementen nach rechts weg – Seitenansicht und Netzhautbild bekommen die volle
+    Fläche (zum Zeigen an der Tafel). **◂** holt sie zurück; der Knopf bleibt dabei stehen.
   - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
     **Einstellen**, **Auge und Brille**, **Messwerte** oder **Szene** klappt den Kasten zu und wieder auf –
     auf kleinen Flächen bleibt so mehr Platz für die Zeichnung. Der Zustand wird mitgeteilt.
