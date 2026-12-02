@@ -4387,36 +4387,56 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   vorn am Augapfel (entspannt 41,7 dpt), dahinter die Netzhaut im Abstand **L** (normal 24 mm).
   Links die **Seitenansicht mit Strahlengang**, darunter **Gegenstand und Netzhautbild
   nebeneinander**, rechts die Regler, die Messwerte und eine Diagnose in Worten.
-  - **Abbildung und Schärfentiefe:** Es strahlen **drei Gegenstandspunkte** gleichzeitig –
-    eine Blume in 0,5 m, das Sehzeichen E in der eingestellten Entfernung und ein Baum in 10 m.
-    Deshalb ist im Netzhautbild zu sehen, dass immer nur *eine* Entfernung scharf ist und die
-    beiden anderen verschwimmen; bei kleiner Pupille werden alle drei schärfer (Schärfentiefe).
-    Das Bild steht auf dem Kopf, wie im echten Auge.
+  - **Drei Gegenstände:** **Blume, Baum und Haus** stehen gleichzeitig in verschiedener Entfernung.
+    Jeder hat einen eigenen Entfernungsregler (11 cm bis 60 m), lässt sich am Namen ein- und
+    ausblenden und mit **scharf** zum **Bezug** machen – Messwerte und Diagnose beziehen sich
+    dann auf ihn. Ein Gegenstand wird beim Annähern **nicht größer**; größer wird nur sein
+    **Bild auf der Netzhaut** (B = G · L / g).
+  - **Punkte auf dem Gegenstand:** **Punkt 1** und **Punkt 2** lassen sich einzeln einblenden und
+    am Gegenstand senkrecht verschieben. Jeder Punkt nimmt die **Farbe der Stelle** an, an der er
+    gerade sitzt – oben auf der Blüte rosa, in der Blütenmitte gelb, am Stängel grün.
+  - **Zentralstrahl oder Bündel:** je Gegenstand umschaltbar. Der Zentralstrahl durch die
+    Pupillenmitte zeigt, **wohin** ein Punkt abgebildet wird; das Bündel durch die ganze Pupille
+    zeigt, **wie viel Licht** ankommt und wie groß der Lichtfleck auf der Netzhaut wird.
+  - **anschaulich oder maßstäblich:** Maßstäblich stimmen Winkel und Größen – dann liegen die
+    Gegenstände allerdings weit außerhalb des Bildes und ein naher läuft oben und unten heraus.
+    **Anschaulich** holt alles näher heran: Die Entfernungen sind logarithmisch verkürzt, jede Art
+    hat eine feste Zeichenhöhe, und man sieht in der Seitenansicht, **welcher Gegenstand scharf
+    abgebildet wird** und wo der **Lichtfleck auf der (weiterhin krummen) Netzhaut** sitzt. Hier
+    lässt sich ein Gegenstand auch **mit dem Finger** näher heran oder weiter weg ziehen.
+    Im Auge selbst wird immer maßstäblich gerechnet und gezeichnet.
+  - **Schärfentiefe:** Weil drei Gegenstände gleichzeitig abgebildet werden, ist im Netzhautbild
+    zu sehen, dass immer nur *eine* Entfernung scharf ist; bei kleiner Pupille werden alle drei
+    schärfer. Das Bild steht auf dem Kopf, wie im echten Auge.
   - **Akkommodation:** Der Regler erhöht die Brechkraft; dabei wird die **Linse in der
     Seitenansicht sichtbar dicker und im Durchmesser kleiner**, und die **Zonulafasern**
-    erschlaffen – genau dadurch steigt die Brechkraft. „Scharf stellen" rechnet den nötigen Wert
-    aus, die **Akkommodationsbreite** (10 dpt beim Kind, wenige dpt im Alter) begrenzt ihn;
-    Fern- und Nahpunkt stehen bei den Messwerten.
-  - **Irisblende:** Die Pupille (1–8 mm) ändert **Helligkeit** (sie geht mit dem Quadrat des
-    Durchmessers, Anzeige in Prozent von 8 mm) und **Schärfentiefe** gegenläufig – das Netzhautbild
-    zeigt beides zugleich. **„ohne Linse"** schaltet die Linse ab: übrig bleibt die **Lochkamera**,
-    also mit kleiner Öffnung scharf, aber fast dunkel.
+    erschlaffen. „scharf" rechnet den nötigen Wert aus.
+  - **Alter und Alterssichtigkeit:** Statt der Akkommodationsbreite wird das **Alter** eingestellt;
+    die Breite folgt der Faustformel **15 dpt − 0,25 dpt je Lebensjahr** (20 Jahre 10 dpt,
+    45 Jahre knapp 4 dpt, 60 Jahre fast nichts). Die Knöpfe **junges Auge** und
+    **Alterssichtigkeit** springen dorthin, **Bezug auf s₀ = 25 cm** stellt die deutliche
+    Sehweite ein – dafür sind genau 4 dpt nötig.
+  - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet und
+    ändert **Helligkeit** (Quadrat des Durchmessers) und **Schärfentiefe** gegenläufig.
+    **„ohne Linse"** macht daraus die **Lochkamera**: scharf in jeder Entfernung, aber dunkel.
   - **Fehlsichtigkeit und Brille:** Die **Länge des Augapfels** (21–27,5 mm) ist einstellbar – der
-    Augapfel wird in der Seitenansicht wirklich länger bzw. kürzer, die Netzhaut rückt mit, und eine
-    gestrichelte **24-mm-Linie** zeigt, wo sie beim Normalauge läge. Zu lang = kurzsichtig,
-    zu kurz = weitsichtig; die Brille (−8 bis +8 dpt) gleicht es aus und wird als Zerstreuungs-
-    oder Sammellinse vor dem Auge gezeichnet.
+    Augapfel wird wirklich länger bzw. kürzer, die Netzhaut rückt mit, und eine gestrichelte
+    **24-mm-Linie** zeigt, wo sie beim Normalauge läge. Die Brille (−8 bis +8 dpt) gleicht es aus.
+  - **Dioptrien oder Brennweite:** ein Umschalter gibt alle Brechkräfte wahlweise als **D** oder
+    als **Brennweite f = 1/D** an (entspanntes Auge 41,7 dpt = 24 mm).
   - **Auflösung (Wellenaspekt):** Der zweite Reiter zeigt **zwei Punkte**, die über die Pupille
-    **gebeugt** werden. Zu sehen sind vier Streifen: das **Licht auf der Netzhaut** (echte
-    Airy-Scheibchen aus der Beugungsrechnung), **was die Sehzellen daraus melden**, der
-    **Helligkeitsverlauf** und ein **10-µm-Maßstab**. Einstellbar sind Punktabstand, **Abstand der
-    Sehzellen** (Sehzellendichte, Knopf „Zapfen wie in der Sehgrube: 2,5 µm") und Wellenlänge;
-    dazu die Pupille aus dem ersten Reiter. Das Urteil nennt beide Gründe getrennt: das
-    **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium** (reichen die
-    Sehzellen?) – so wird klar, dass die Sehgrube gerade so fein gerastert ist, wie es die Beugung
-    an der Pupille überhaupt zulässt.
-  - **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und Netzhautbild als Bild auf die Tafel bzw. in
-    die Zwischenablage, **⇪** gibt die ganze Einstellung als QR-Code an die Klasse.
+    **gebeugt** werden – Punktabstand und Entfernung lassen sich auch **direkt im Bild ziehen**.
+    Anschaulich wird dabei die **Netzhaut selbst in Sehzellen unterteilt** gezeichnet: Jede Zelle
+    ist ein Stück Netzhautbogen von der Länge eines Zapfenabstands, eingefärbt mit dem Licht, das
+    dort ankommt – die beiden **Beugungsscheibchen werden so zu Flecken auf der krummen
+    Netzhaut**. Der gezeigte Ausschnitt ist fest (±35 µm), damit sich beim Ändern des
+    Punktabstands wirklich nur der Abstand der Flecken ändert. Darunter dieselbe Sache als
+    gerader Streifen mit Helligkeitsverlauf und 10-µm-Maßstab. Das Urteil nennt beide Gründe
+    getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
+    (reichen die Sehzellen?).
+  - **A− / A+** ändern die Schriftgröße, **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und
+    Netzhautbild als Bild auf die Tafel bzw. in die Zwischenablage, **⇪** gibt die ganze
+    Einstellung als QR-Code an die Klasse.
 - **Bewegungsdiagramme** (Mathe & Physik): Eine Bewegung **mit dem Finger aufnehmen** und sofort als
   **t-x-, t-v- und t-a-Diagramm** sehen. Im Aufnahmefeld liegt ein **Lineal in echten Zentimetern**
   (Maßstab in den Einstellungen, iPad ca. 52 px/cm); solange der Finger aufliegt, wird aufgezeichnet,
