@@ -4387,17 +4387,27 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   vorn am Augapfel (entspannt 41,7 dpt), dahinter die Netzhaut im Abstand **L** (normal 24 mm).
   Links die **Seitenansicht mit Strahlengang**, darunter **Gegenstand und Netzhautbild
   nebeneinander**, rechts die Regler, die Messwerte und eine Diagnose in Worten.
-  - **Drei Gegenstände:** **Blume, Baum und Haus** stehen gleichzeitig in verschiedener Entfernung.
-    Jeder hat einen eigenen Entfernungsregler (11 cm bis 60 m), lässt sich am Namen ein- und
-    ausblenden und mit **scharf** zum **Bezug** machen – Messwerte und Diagnose beziehen sich
-    dann auf ihn. Ein Gegenstand wird beim Annähern **nicht größer**; größer wird nur sein
-    **Bild auf der Netzhaut** (B = G · L / g).
-  - **Punkte auf dem Gegenstand:** **Punkt 1** und **Punkt 2** lassen sich einzeln einblenden und
+  - **Sechs Gegenstände in Reitern:** **Blume, Baum und Haus** sowie drei einzelne
+    **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Ein Reiter
+    je Gegenstand; der gewählte Reiter ist zugleich der **Bezug** – Messwerte und Diagnose gelten
+    immer für ihn. Darunter stehen seine Entfernung (Regler, 11 cm bis 60 m) und seine Schalter,
+    **wird gezeigt / ausgeblendet** blendet ihn ein und aus. Der Farbpunkt im Reiter ist gefüllt,
+    solange der Gegenstand im Bild ist. Ein Gegenstand wird beim Annähern **nicht größer**;
+    größer wird nur sein **Bild auf der Netzhaut** (B = G · L / g).
+  - **Leuchtpunkte mit eigener Farbe:** Punkt A, B und C sind Gegenstände ohne Ausdehnung – ein
+    einzelner leuchtender Punkt in frei wählbarer Farbe (Farbfeld im Reiter). Ihr Bild auf der
+    Netzhaut ist genau der **Zerstreuungskreis**; daran sieht man Schärfe und Unschärfe am
+    klarsten, ohne dass die Form des Gegenstands ablenkt.
+  - **Punkte auf dem Gegenstand:** Bei Blume, Baum und Haus lassen sich **Punkt 1** und
+    **Punkt 2** einzeln einblenden und
     am Gegenstand senkrecht verschieben. Jeder Punkt nimmt die **Farbe der Stelle** an, an der er
     gerade sitzt – oben auf der Blüte rosa, in der Blütenmitte gelb, am Stängel grün.
   - **Zentralstrahl oder Bündel:** je Gegenstand umschaltbar. Der Zentralstrahl durch die
     Pupillenmitte zeigt, **wohin** ein Punkt abgebildet wird; das Bündel durch die ganze Pupille
-    zeigt, **wie viel Licht** ankommt und wie groß der Lichtfleck auf der Netzhaut wird.
+    zeigt, **wie viel Licht** ankommt und wie groß der Lichtfleck auf der Netzhaut wird. Das
+    Bündel ist **durchscheinend gefüllt** – vor dem Auge der Kegel, den die Pupille einsammelt,
+    dahinter der Kegel bis zur Netzhaut. So sieht man auf einen Blick, dass eine weite Pupille
+    ein dickes Bündel bedeutet und wo sich das Licht trifft.
   - **anschaulich oder maßstäblich:** Maßstäblich stimmen Winkel und Größen – dann liegen die
     Gegenstände allerdings weit außerhalb des Bildes und ein naher läuft oben und unten heraus.
     **Anschaulich** holt alles näher heran: Die Entfernungen sind logarithmisch verkürzt, jede Art
@@ -4405,9 +4415,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     abgebildet wird** und wo der **Lichtfleck auf der (weiterhin krummen) Netzhaut** sitzt. Hier
     lässt sich ein Gegenstand auch **mit dem Finger** näher heran oder weiter weg ziehen.
     Im Auge selbst wird immer maßstäblich gerechnet und gezeichnet.
-  - **Schärfentiefe:** Weil drei Gegenstände gleichzeitig abgebildet werden, ist im Netzhautbild
-    zu sehen, dass immer nur *eine* Entfernung scharf ist; bei kleiner Pupille werden alle drei
-    schärfer. Das Bild steht auf dem Kopf, wie im echten Auge.
+  - **Schärfentiefe:** Weil mehrere Gegenstände gleichzeitig abgebildet werden, ist im
+    Netzhautbild zu sehen, dass immer nur *eine* Entfernung scharf ist; bei kleiner Pupille
+    werden alle schärfer. Das Bild steht auf dem Kopf, wie im echten Auge.
   - **Akkommodation:** Der Regler erhöht die Brechkraft; dabei wird die **Linse in der
     Seitenansicht sichtbar dicker und im Durchmesser kleiner**, und die **Zonulafasern**
     erschlaffen. „scharf" rechnet den nötigen Wert aus.
@@ -4434,6 +4444,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     gerader Streifen mit Helligkeitsverlauf und 10-µm-Maßstab. Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
+  - **Messwerte zum Ausklappen:** Ein Tipp auf die Überschrift **Messwerte** klappt die Tabelle
+    zu und wieder auf – auf kleinen Flächen bleibt so mehr Platz für die Zeichnung.
   - **A− / A+** ändern die Schriftgröße, **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und
     Netzhautbild als Bild auf die Tafel bzw. in die Zwischenablage, **⇪** gibt die ganze
     Einstellung als QR-Code an die Klasse.
