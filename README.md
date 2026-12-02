@@ -4397,7 +4397,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Leuchtpunkte mit eigener Farbe:** Punkt A, B und C sind Gegenstände ohne Ausdehnung – ein
     einzelner leuchtender Punkt in frei wählbarer Farbe (Farbfeld im Reiter). Ihr Bild auf der
     Netzhaut ist genau der **Zerstreuungskreis**; daran sieht man Schärfe und Unschärfe am
-    klarsten, ohne dass die Form des Gegenstands ablenkt.
+    klarsten, ohne dass die Form des Gegenstands ablenkt. Ein Leuchtpunkt lässt sich **frei in
+    der Fläche ziehen**: waagerecht die Entfernung, senkrecht die **Höhe über der Achse**
+    (**auf die Achse** setzt ihn zurück); senkrecht geht das auch in der Ansicht *maßstäblich*.
+    Die Messwerte nennen dann die Höhe, den Winkel zur Achse und den Ort des Bildpunktes auf der
+    Netzhaut (tan α · L) – und in beiden unteren Bildern steht der Punkt an der richtigen Stelle,
+    im Netzhautbild also spiegelbildlich.
   - **Punkte auf dem Gegenstand:** Bei Blume, Baum und Haus lassen sich **Punkt 1** und
     **Punkt 2** einzeln einblenden und
     am Gegenstand senkrecht verschieben. Jeder Punkt nimmt die **Farbe der Stelle** an, an der er
@@ -4435,7 +4440,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Dioptrien oder Brennweite:** ein Umschalter gibt alle Brechkräfte wahlweise als **D** oder
     als **Brennweite f = 1/D** an (entspanntes Auge 41,7 dpt = 24 mm).
   - **Auflösung (Wellenaspekt):** Der zweite Reiter zeigt **zwei Punkte**, die über die Pupille
-    **gebeugt** werden – Punktabstand und Entfernung lassen sich auch **direkt im Bild ziehen**.
+    **gebeugt** werden. **Abstand** und **Entfernung** der Punkte haben je einen eigenen Regler
+    und lassen sich auch **direkt im Bild ziehen**. Entscheidend ist allein der **Winkel α
+    zwischen den beiden Zentralstrahlen**: **tan α = d / g**, auf der Netzhaut **s = α · L**.
+    Unter den Reglern steht diese Rechnung mit den aktuellen Werten und daneben die Grenze der
+    Beugung **α_min = 1,22 · λ / p** – beides als Winkel, deshalb ändert sich am Bild nichts,
+    wenn man Abstand *und* Entfernung verdoppelt.
     Anschaulich wird dabei die **Netzhaut selbst in Sehzellen unterteilt** gezeichnet: Jede Zelle
     ist ein Stück Netzhautbogen von der Länge eines Zapfenabstands, eingefärbt mit dem Licht, das
     dort ankommt – die beiden **Beugungsscheibchen werden so zu Flecken auf der krummen
