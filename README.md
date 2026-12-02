@@ -4389,10 +4389,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   nebeneinander**, rechts die Regler, die Messwerte und eine Diagnose in Worten.
   - **Sechs Gegenstände in Reitern:** **Blume, Baum und Haus** sowie drei einzelne
     **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Ein Reiter
-    je Gegenstand; der gewählte Reiter ist zugleich der **Bezug** – Messwerte und Diagnose gelten
-    immer für ihn. Darunter stehen seine Entfernung (Regler, 11 cm bis 60 m) und seine Schalter,
-    **wird gezeigt / ausgeblendet** blendet ihn ein und aus. Der Farbpunkt im Reiter ist gefüllt,
-    solange der Gegenstand im Bild ist. Ein Gegenstand wird beim Annähern **nicht größer**;
+    je Gegenstand in **einer Zeile** (die Leuchtpunkte nur als farbige Buchstaben **A**, **B**,
+    **C**); der gewählte Reiter ist zugleich der **Bezug** – Messwerte und Diagnose gelten
+    immer für ihn. Darunter stehen seine Entfernung (Regler, 11 cm bis 60 m) und seine Schalter;
+    ein **Schalter „sichtbar"** blendet ihn ein und aus. Der Farbpunkt im Reiter ist gefüllt
+    (beim Leuchtpunkt der Buchstabe farbig), solange der Gegenstand im Bild ist. Ein Gegenstand wird beim Annähern **nicht größer**;
     größer wird nur sein **Bild auf der Netzhaut** (B = G · L / g).
   - **Leuchtpunkte mit eigener Farbe:** Punkt A, B und C sind Gegenstände ohne Ausdehnung – ein
     einzelner leuchtender Punkt in frei wählbarer Farbe (Farbfeld im Reiter). Ihr Bild auf der
@@ -4415,6 +4416,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     ein dickes Bündel bedeutet und wo sich das Licht trifft.
   - **anschaulich oder maßstäblich:** Maßstäblich stimmen Winkel und Größen – dann liegen die
     Gegenstände allerdings weit außerhalb des Bildes und ein naher läuft oben und unten heraus.
+    Maßstäblich werden Blume, Baum und Haus deshalb **gar nicht gezeichnet** – nur ihr Licht
+    kommt von links herein; sichtbar bleiben die Leuchtpunkte, die dort nach oben und unten
+    gezogen werden können.
     **Anschaulich** holt alles näher heran: Die Entfernungen sind logarithmisch verkürzt, jede Art
     hat eine feste Zeichenhöhe, und man sieht in der Seitenansicht, **welcher Gegenstand scharf
     abgebildet wird** und wo der **Lichtfleck auf der (weiterhin krummen) Netzhaut** sitzt. Hier
@@ -4445,7 +4449,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     zwischen den beiden Zentralstrahlen**: **tan α = d / g**, auf der Netzhaut **s = α · L**.
     Unter den Reglern steht diese Rechnung mit den aktuellen Werten und daneben die Grenze der
     Beugung **α_min = 1,22 · λ / p** – beides als Winkel, deshalb ändert sich am Bild nichts,
-    wenn man Abstand *und* Entfernung verdoppelt.
+    wenn man Abstand *und* Entfernung verdoppelt. Beim Umschalten auf Auflösung werden die
+    Leuchtpunkte A, B und C ausgeblendet, damit die beiden Messpunkte für sich stehen.
+  - **Sehzellendichte:** Der Regler zeigt Abstand *und* Dichte (2,5 µm · 160 000/mm²). Darunter
+    steht, was das Licht überhaupt hergibt: Die Beugung liefert höchstens Einzelheiten im Abstand
+    des Scheibchenradius r, dafür genügen Zellen im Abstand **r/2** – bei 4 mm Pupille rund 2 µm
+    (etwa 250 000/mm²). Der Text urteilt mit: *zu grob*, *feiner als nötig* oder *gut zusammen*;
+    der Knopf **so fein, wie das Licht erlaubt** springt auf r/2. So wird sichtbar, dass eine
+    höhere Dichte als die vorhandene nichts mehr bringt – und warum das Auge gut abgestimmt ist.
+  - **Licht in der Farbe der Wellenlänge:** Das Beugungsbild, die Sehzellen und die
+    Helligkeitskurve werden in der Farbe gezeichnet, die zur eingestellten Wellenlänge gehört
+    (400 nm violett bis 700 nm rot).
     Anschaulich wird dabei die **Netzhaut selbst in Sehzellen unterteilt** gezeichnet: Jede Zelle
     ist ein Stück Netzhautbogen von der Länge eines Zapfenabstands, eingefärbt mit dem Licht, das
     dort ankommt – die beiden **Beugungsscheibchen werden so zu Flecken auf der krummen
@@ -4454,8 +4468,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     gerader Streifen mit Helligkeitsverlauf und 10-µm-Maßstab. Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
-  - **Messwerte zum Ausklappen:** Ein Tipp auf die Überschrift **Messwerte** klappt die Tabelle
-    zu und wieder auf – auf kleinen Flächen bleibt so mehr Platz für die Zeichnung.
+  - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
+    **Einstellen**, **Auge und Brille** oder **Messwerte** klappt den Kasten zu und wieder auf –
+    auf kleinen Flächen bleibt so mehr Platz für die Zeichnung. Der Zustand wird mitgeteilt.
   - **A− / A+** ändern die Schriftgröße, **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und
     Netzhautbild als Bild auf die Tafel bzw. in die Zwischenablage, **⇪** gibt die ganze
     Einstellung als QR-Code an die Klasse.
