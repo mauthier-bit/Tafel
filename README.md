@@ -4463,11 +4463,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     ist ein Stück Netzhautbogen von der Länge eines Zapfenabstands, eingefärbt mit dem Licht, das
     dort ankommt – die beiden **Beugungsscheibchen werden so zu Flecken auf der krummen
     Netzhaut**. Darunter dieselbe Sache als gerader Streifen mit Helligkeitsverlauf und
-    10-µm-Maßstab. **Beide zeigen denselben Ausschnitt der Netzhaut** (die Bildunterschrift
-    nennt ihn), also auch gleich viele und gleich große Sehzellen – sonst stünden im selben
-    Bild zwei verschiedene Netzhäute. Den Ausschnitt gibt das Beugungsscheibchen vor; erst wenn
-    die Punkte weiter auseinanderrücken, als das Bild breit ist, wird herausgezoomt. Beim
-    Einstellen des Punktabstands nahe der Auflösungsgrenze bleiben die Zellen deshalb gleich. Das Urteil nennt beide Gründe
+    10-µm-Maßstab. **Beide zeigen denselben, festen Ausschnitt der Netzhaut** (±35 µm, die
+    Bildunterschrift nennt ihn), also auch gleich viele und gleich große Sehzellen. Fest heißt:
+    Es wird nie automatisch gezoomt – die Sehzellen bleiben genau so lange gleich groß, wie ihr
+    eigener Regler nicht angefasst wird. Der Punktabstand verschiebt nur die Flecken, die
+    Pupille ändert nur die Scheibchen. Rücken die Punkte weiter auseinander als der Ausschnitt,
+    sagt das Bild das (sie sind dann längst getrennt). Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
   - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
