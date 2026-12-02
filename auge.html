@@ -91,7 +91,6 @@
   .karte h2.klapp .chev{display:inline-block;transition:transform .15s;}
   .karte h2.klapp.zu{margin-bottom:0;}
   .karte h2.klapp.zu .chev{transform:rotate(-90deg);}
-  .hinw{flex:1 1 100%;font-size:calc(var(--fs) - 2px);color:var(--mute);line-height:1.35;}
   #seite{touch-action:none;}
   .reihe{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
   table.mw{width:100%;border-collapse:collapse;font-size:calc(var(--fs) - 1px);}
@@ -366,14 +365,11 @@
         <input type="range" id="rG" min="0" max="1000" step="1" value="500"></div>
       <div class="reg"><div class="z"><b>Abstand der Punkte</b><span id="vD">1,0 mm</span></div>
         <input type="range" id="rD" min="1" max="200" step="1" value="10"></div>
-      <div class="reihe"><span class="hinw" id="vAlpha">tan α = d / g</span></div>
       <div class="reg"><div class="z"><b>Sehzellen: Abstand und Dichte</b><span id="vZ">2,5 µm</span></div>
         <input type="range" id="rZ" min="10" max="200" step="1" value="25"></div>
       <div class="reg"><div class="z"><b>Wellenlänge</b><span id="vW">550 nm</span></div>
         <input type="range" id="rW" min="400" max="700" step="10" value="550"></div>
-      <div class="reihe"><button class="knopf" id="bZapfen">Zapfen wie in der Sehgrube (2,5 µm)</button>
-        <button class="knopf" id="bFein" title="Den Zellabstand auf den halben Scheibchenradius setzen – feiner bringt nichts">so fein, wie das Licht erlaubt</button></div>
-      <div class="reihe"><span class="hinw" id="vZell"></span></div>
+      <div class="reihe"><button class="knopf weit" id="bZapfen">Zapfen wie in der Sehgrube (2,5 µm)</button></div>
       </div>
     </div>
     <div class="karte">
@@ -805,14 +801,16 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
   if(!(lupe&&an)) c.fillText('Netzhaut',w-8,ym-Ry-6);
   c.restore(); }
 
-/* Maßstab der Netzhaut-Lupe: So stark werden Scheibchen, Zellen und Punktabstand übertrieben. */
-/* Die Vergrößerung der Netzhaut ist FEST: Der gezeichnete Bogen zeigt immer denselben
-   Ausschnitt echter Netzhaut (NETZ_AUS). Nur so ändert sich mit dem Punktabstand wirklich
-   nur der Abstand der Flecken - und nicht nebenbei die Größe der Sehzellen. */
-const NETZ_AUS=35e-6;                              /* halber gezeigter Netzhautausschnitt (m) */
-function lupeMass(Ry,s){ const rA=airyR(), s2=punktAbstand();
-  const f=Math.max(1,Math.min(20000,Ry/(NETZ_AUS*s)));
-  return {f,rA,s2}; }
+/* Maßstab der Netzhaut-Lupe: So stark werden Scheibchen, Zellen und Punktabstand übertrieben.
+   WICHTIG: Die Netzhaut in der Seitenansicht und die beiden Streifen im Kasten darunter zeigen
+   GENAU denselben Ausschnitt echter Netzhaut - sonst stünden dort verschieden große Sehzellen
+   nebeneinander. Den Ausschnitt gibt das Beugungsscheibchen vor; erst wenn die beiden Punkte
+   weiter auseinanderrücken, als das Bild breit ist, wird herausgezoomt. Beim Einstellen des
+   Punktabstands in der Nähe der Auflösungsgrenze bleiben die Zellen deshalb gleich groß. */
+const netzHalb=()=>Math.max(airyR()*2.6, punktAbstand()*1.1, 3e-6);   /* halber Ausschnitt (m) */
+function lupeMass(Ry,s){ const rA=airyR(), s2=punktAbstand(), halb=netzHalb();
+  const f=Math.max(1,Math.min(20000,Ry/(halb*s)));
+  return {f,rA,s2,halb}; }
 /* Die Netzhaut selbst wird in Sehzellen unterteilt: Jede Zelle ist ein Stück des Netzhautbogens
    von der Länge eines Zapfenabstands (hier f-fach vergrößert). Eingefärbt wird sie mit dem Licht,
    das dort ankommt - so werden die beiden Beugungsscheibchen zu Flecken auf der krummen Netzhaut. */
@@ -827,7 +825,7 @@ function malNetzZellen(c,lupe,cx,ym,R,Ry,s){
     for(let n=0;n<3000;n++){
       const rb=Math.hypot(Rr*Math.sin(th),Ryr*Math.cos(th));   /* Bogenlänge je Winkel */
       const dth=Math.max(2e-4,apx/Math.max(1,rb));
-      const th2=th+dth; if(th2>thMax||u>NETZ_AUS*s*f) break;
+      const th2=th+dth; if(th2>thMax||u>lupe.halb*s*f) break;
       const um=vz*(u+apx/2)/(s*f);                  /* Mitte der Zelle in echten Metern */
       let I=airy(k*Math.abs(um-s2/2))+airy(k*Math.abs(um+s2/2));
       I=Math.min(1,Math.pow(I,0.45));
@@ -839,7 +837,7 @@ function malNetzZellen(c,lupe,cx,ym,R,Ry,s){
       c.stroke();
       th=th2; u+=apx; } });
   schrift(c,10); c.fillStyle='#5b6472'; c.textAlign='center';
-  c.fillText('Netzhaut in Sehzellen · Ausschnitt ±'+Math.round(NETZ_AUS*1e6)+' µm, '+
+  c.fillText('Netzhaut in Sehzellen · Ausschnitt ±'+nf(lupe.halb*1e6,1)+' µm, '+
              Math.round(f)+'-fach vergrößert',cx,ym+Ry+Math.max(16,Ry*0.22));
   c.restore(); }
 
@@ -955,7 +953,8 @@ const dichteText=(a)=>{ const z=1e6/Math.pow(a===undefined?D.zapfen:a,2);
 const cvB=$('beug'), cB=cvB.getContext('2d');
 function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
   const rA=airyR(), s2=punktAbstand(), LF=lichtFarbe();
-  const halb=Math.max(rA*2.6, s2*1.1, 3e-6);        /* halbe Bildbreite in Metern */
+  const halb=netzHalb();                            /* halbe Bildbreite - derselbe Ausschnitt
+                                                       wie auf der Netzhaut in der Seitenansicht */
   const px=w/(2*halb);                              /* Pixel je Meter */
   const yBild=Math.round(h*0.46), yZell=Math.round(h*0.20), yKurve=h-yBild-yZell-26;
   const mitte=w/2, k=Math.PI*(D.p/1000)/(lamM()*Lm());
@@ -1011,7 +1010,7 @@ function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
   aufschrift('Licht auf der Netzhaut',6,14);
   aufschrift('was die Sehzellen melden',6,y0+14);
   c.fillStyle='#5b6472'; c.textAlign='right';
-  c.fillText(nf(2*halb*1e6,0)+' µm Ausschnitt',w-6,yk+12);
+  c.fillText('Ausschnitt ±'+nf(halb*1e6,1)+' µm',w-6,yk+12);
   /* Maßstabsbalken: 10 µm */
   const b10=10e-6*px;
   if(b10<w*0.7){ c.strokeStyle='#94a3b8'; c.lineWidth=2;
@@ -1082,23 +1081,9 @@ function neu(){ reglerSetzen(); knoepfe(); objSetzen();
   $('vZ').textContent=nf(D.zapfen,1)+' µm · '+dichteText();
   $('vW').textContent=D.lam+' nm';
   $('vW').style.color=rgbText(lichtFarbe(),0.8);
-  { const rA=airyR()*1e6, nötig=rA/2, a=D.zapfen;
-    $('vZell').innerHTML='Feiner als das Licht erlaubt bringt nichts: Die Beugung liefert '+
-      'höchstens Einzelheiten im Abstand des Scheibchenradius r = '+nf(rA,2)+' µm. Dafür genügen '+
-      'Sehzellen im Abstand r/2 = '+nf(nötig,2)+' µm ('+dichteText(nötig)+'). '+
-      (a>nötig*1.4 ? 'Jetzt sind die Zellen <b>zu grob</b> – sie werfen weg, was das Licht liefert.'
-       : a<nötig*0.7 ? 'Jetzt sind die Zellen <b>feiner als nötig</b> – mehr Zellen bringen keine '+
-         'neue Einzelheit, nur mehr Sehnervenfasern.'
-       : 'Jetzt passen Zellen und Licht <b>gut zusammen</b> – genau so ist es im Auge.'); }
   $('vG').textContent=gText(gm());
   { const r=$('rG'), soll=String(reglerVonG(gm()));
     if(document.activeElement!==r&&r.value!==soll) r.value=soll; }
-  { const tan=D.dPkt/1000/gm(), gr=1.22*lamM()/(D.p/1000);
-    $('vAlpha').innerHTML='Es zählt nur der <b>Winkel α</b> zwischen den beiden Zentralstrahlen: '+
-      'tan α = d / g = '+nf(D.dPkt,1)+' mm / '+gText(gm())+' = '+nf(tan*1000,3)+' mrad = '+
-      nf(winkelMin(),2)+'′. Auf der Netzhaut sind das α · L = '+nf(punktAbstand()*1e6,2)+' µm. '+
-      'Die Beugung erlaubt höchstens α<sub>min</sub> = 1,22 · λ / p = '+nf(gr*1000,3)+' mrad ('+
-      nf(gr*3437.75,2)+'′)'+(tan>=gr?' – das reicht.':' – das ist zu wenig.'); }
   klappSetzen();
   if(beug){ beugWerte(); } else { if(!D.zu.mw) messwerte(); diagnose(); }
   $('lblA').textContent=D.brenn?'Akkommodation · f des Auges':'Akkommodation';
@@ -1138,8 +1123,6 @@ $('bModB').onclick=()=>{ D.modus='beug';
 $('bAnsA').onclick=()=>{ D.ansicht='an'; neu(); };
 $('bAnsB').onclick=()=>{ D.ansicht='mass'; neu(); };
 $('bZapfen').onclick=()=>{ D.zapfen=2.5; neu(); };
-$('bFein').onclick=()=>{ D.zapfen=Math.max(1,Math.min(20,Math.round(airyR()*1e6/2*10)/10)); neu();
-  toast('Zellabstand '+nf(D.zapfen,1)+' µm – der halbe Scheibchenradius. Feiner bringt nichts.'); };
 $('bObj25').onclick=()=>{ refObj().g=0.25; refObj().an=true; scharfStellen(); };
 $('bObjStd').onclick=()=>{ const std=OBJ_STD();
   D.obj.forEach((o,i)=>{ o.g=std[i].g; if(istPunkt(o)) o.h=std[i].h; }); neu(); };

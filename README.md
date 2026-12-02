@@ -4451,21 +4451,23 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Beugung **α_min = 1,22 · λ / p** – beides als Winkel, deshalb ändert sich am Bild nichts,
     wenn man Abstand *und* Entfernung verdoppelt. Beim Umschalten auf Auflösung werden die
     Leuchtpunkte A, B und C ausgeblendet, damit die beiden Messpunkte für sich stehen.
-  - **Sehzellendichte:** Der Regler zeigt Abstand *und* Dichte (2,5 µm · 160 000/mm²). Darunter
-    steht, was das Licht überhaupt hergibt: Die Beugung liefert höchstens Einzelheiten im Abstand
-    des Scheibchenradius r, dafür genügen Zellen im Abstand **r/2** – bei 4 mm Pupille rund 2 µm
-    (etwa 250 000/mm²). Der Text urteilt mit: *zu grob*, *feiner als nötig* oder *gut zusammen*;
-    der Knopf **so fein, wie das Licht erlaubt** springt auf r/2. So wird sichtbar, dass eine
-    höhere Dichte als die vorhandene nichts mehr bringt – und warum das Auge gut abgestimmt ist.
+  - **Sehzellendichte:** Der Regler zeigt Abstand *und* Dichte (2,5 µm · 160 000/mm²). Stellt man
+    die Zellen enger, ändert sich an dem, was sie melden, nichts mehr – die Beugung liefert
+    höchstens Einzelheiten im Abstand des Scheibchenradius, dafür genügen Zellen im Abstand r/2
+    (bei 4 mm Pupille rund 2 µm). Stellt man sie weiter, geht sichtbar Information verloren.
+    So wird klar, warum das Auge mit 2,5 µm gut abgestimmt ist.
   - **Licht in der Farbe der Wellenlänge:** Das Beugungsbild, die Sehzellen und die
     Helligkeitskurve werden in der Farbe gezeichnet, die zur eingestellten Wellenlänge gehört
     (400 nm violett bis 700 nm rot).
     Anschaulich wird dabei die **Netzhaut selbst in Sehzellen unterteilt** gezeichnet: Jede Zelle
     ist ein Stück Netzhautbogen von der Länge eines Zapfenabstands, eingefärbt mit dem Licht, das
     dort ankommt – die beiden **Beugungsscheibchen werden so zu Flecken auf der krummen
-    Netzhaut**. Der gezeigte Ausschnitt ist fest (±35 µm), damit sich beim Ändern des
-    Punktabstands wirklich nur der Abstand der Flecken ändert. Darunter dieselbe Sache als
-    gerader Streifen mit Helligkeitsverlauf und 10-µm-Maßstab. Das Urteil nennt beide Gründe
+    Netzhaut**. Darunter dieselbe Sache als gerader Streifen mit Helligkeitsverlauf und
+    10-µm-Maßstab. **Beide zeigen denselben Ausschnitt der Netzhaut** (die Bildunterschrift
+    nennt ihn), also auch gleich viele und gleich große Sehzellen – sonst stünden im selben
+    Bild zwei verschiedene Netzhäute. Den Ausschnitt gibt das Beugungsscheibchen vor; erst wenn
+    die Punkte weiter auseinanderrücken, als das Bild breit ist, wird herausgezoomt. Beim
+    Einstellen des Punktabstands nahe der Auflösungsgrenze bleiben die Zellen deshalb gleich. Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
   - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
