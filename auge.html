@@ -40,7 +40,14 @@
   #bilderKarte{flex:1 1 0;min-height:150px;display:flex;flex-direction:column;}
   #seite{flex:1;min-height:0;width:100%;}
   #beugKarte{flex:1 1 0;min-height:170px;display:flex;flex-direction:column;}
-  #beug{flex:1;min-height:0;width:100%;}
+  #beug{flex:1;min-height:0;width:100%;touch-action:none;}
+  /* Lupe fuer den Beugungskasten: zwei kleine Knoepfe in der Ueberschrift */
+  .karte h2 .zoomb{margin-left:auto;display:inline-flex;gap:4px;}
+  .zoomb button{width:26px;height:24px;border-radius:7px;border:1.5px solid var(--line);
+    background:#fff;color:var(--ink);font:700 14px inherit;line-height:1;cursor:pointer;padding:0;}
+  .zoomb button.weit{width:auto;padding:0 7px;font-weight:600;font-size:calc(var(--fs) - 3px);}
+  .zoomb button.an{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 15%,#fff);color:#1d4ed8;}
+  #beugKarte h2{display:flex;align-items:center;gap:6px;}
   .bilder{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .bild{min-width:0;min-height:0;display:flex;flex-direction:column;}
   .bild span{font-size:calc(var(--fs) - 3px);color:var(--mute);text-align:center;padding-top:3px;}
@@ -311,7 +318,13 @@
       <canvas id="seite"></canvas>
     </div>
     <div class="karte" id="beugKarte" hidden>
-      <h2>Beugung an der Pupille und die Sehzellen</h2>
+      <h2>Beugung an der Pupille und die Sehzellen
+        <span class="zoomb">
+          <button id="bZoomM" title="Ausschnitt vergrößern – herauszoomen (auch mit zwei Fingern)">−</button>
+          <button id="bZoomP" title="Ausschnitt verkleinern – hineinzoomen (auch mit zwei Fingern)">+</button>
+          <button id="bZoom0" class="weit" title="Zurück zum festen Ausschnitt von ±35 µm">±35 µm</button>
+          <button id="bKurve" class="weit" title="Das Intensitätsdiagramm zeigen oder ausblenden">Intensität</button>
+        </span></h2>
       <canvas id="beug"></canvas>
     </div>
     <div class="karte" id="bilderKarte">
@@ -486,7 +499,7 @@ const hText=h=>Math.abs(h)<5e-4?'auf der Achse'
   :(Math.abs(h)<1?nf(Math.abs(h)*100,0)+' cm':nf(Math.abs(h),2)+' m')+(h>0?' über':' unter')+' der Achse';
 
 let D={ akk:0, p:4, L:24, alter:20, A:10, brilleD:0, brille:false, linse:true, kopf:true, brenn:false,
-        modus:'abb', ansicht:'an', ref:0, obj:OBJ_STD(), fontSize:14, zu:{},
+        modus:'abb', ansicht:'an', ref:0, obj:OBJ_STD(), fontSize:14, zu:{}, lupe:1, kurve:false,
         dPkt:1.0, zapfen:2.5, lam:550 };
 
 const nObj=()=>D.obj.length;
@@ -537,6 +550,7 @@ function knoepfe(){ $('bModA').classList.toggle('an',D.modus!=='beug'); $('bModB
   $('bAnsA').classList.toggle('an',D.ansicht==='an'); $('bAnsB').classList.toggle('an',D.ansicht!=='an');
   $('bLinse').classList.toggle('an',D.linse); $('bLinse').textContent=D.linse?'Linse an':'ohne Linse';
   $('bBrille').classList.toggle('an',D.brille); $('bBrille').textContent=D.brille?'Brille auf':'Brille ab';
+  if($('bKurve')) $('bKurve').classList.toggle('an',!!D.kurve);
   $('bEinheit').classList.toggle('an',D.brenn); $('bEinheit').textContent=D.brenn?'als Brennweite':'in Dioptrien';
   $('bKopf').classList.toggle('an',D.kopf); }
 
@@ -811,7 +825,14 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
    2. Die Netzhaut in der Seitenansicht und die beiden Streifen im Kasten darunter zeigen
       denselben Ausschnitt - sonst stünden zwei verschieden feine Netzhäute nebeneinander. */
 const NETZ_AUS=35e-6;                              /* halber gezeigter Netzhautausschnitt (m) */
-const netzHalb=()=>NETZ_AUS;
+/* D.lupe ist die von Hand eingestellte Vergrößerung des Ausschnitts: 1 ist der feste
+   Ausschnitt, kleinere Werte zeigen mehr Netzhaut (herauszoomen), größere weniger.
+   Von selbst ändert sie sich nie - nur über die Knöpfe oder zwei Finger. */
+const LUPE_MIN=0.014, LUPE_MAX=12;
+const netzHalb=()=>NETZ_AUS/Math.max(LUPE_MIN,Math.min(LUPE_MAX,D.lupe||1));
+function lupeSetzen(v){ const alt=D.lupe||1;
+  D.lupe=Math.max(LUPE_MIN,Math.min(LUPE_MAX,v));
+  if(Math.abs(D.lupe-alt)>1e-6) neu(); }
 function lupeMass(Ry,s){ const rA=airyR(), s2=punktAbstand(), halb=netzHalb();
   const f=Math.max(1,Math.min(20000,Ry/(halb*s)));
   return {f,rA,s2,halb}; }
@@ -960,7 +981,11 @@ function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
   const halb=netzHalb();                            /* halbe Bildbreite - derselbe Ausschnitt
                                                        wie auf der Netzhaut in der Seitenansicht */
   const px=w/(2*halb);                              /* Pixel je Meter */
-  const yBild=Math.round(h*0.46), yZell=Math.round(h*0.20), yKurve=h-yBild-yZell-26;
+  /* Das Intensitätsdiagramm ist abschaltbar - ohne es bleibt mehr Platz für die beiden
+     Bilder, die man wirklich braucht. */
+  const kurve=!!D.kurve;
+  const yBild=Math.round(h*(kurve?0.46:0.60)), yZell=Math.round(h*(kurve?0.20:0.26));
+  const yKurve=kurve? Math.max(20,h-yBild-yZell-26) : 0;
   const mitte=w/2, k=Math.PI*(D.p/1000)/(lamM()*Lm());
   const inten=x=>{ const u=(x-mitte)/px;             /* Position auf der Netzhaut in m */
     return airy(k*Math.abs(u-s2/2))+airy(k*Math.abs(u+s2/2)); };
@@ -985,21 +1010,36 @@ function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
   /* 2. Streifen: was die Sehzellen melden */
   const y0=yBild+4;
   c.fillStyle='#0b1220'; c.fillRect(0,y0,w,yZell);
-  const n=Math.ceil(w/a)+1, x0=mitte-Math.round(mitte/a)*a-a/2;
-  for(let i=0;i<n+1;i++){ const xa=x0+i*a, xm=xa+a/2;
-    if(xa>w) break;
-    let sum=0, m=5; for(let j=0;j<m;j++) sum+=inten(xa+a*(j+0.5)/m);
-    let I=Math.min(1,Math.pow(sum/m,0.45));
-    c.fillStyle=rgbText(LF,I);
-    const pad=Math.min(1.5,a*0.12);
-    c.fillRect(xa+pad,y0+4,Math.max(1,a-2*pad),yZell-8); }
-  /* 3. Streifen: Helligkeitsverlauf */
+  if(a>=1.2){
+    const n=Math.ceil(w/a)+1, x0=mitte-Math.round(mitte/a)*a-a/2;
+    for(let i=0;i<n+1;i++){ const xa=x0+i*a;
+      if(xa>w) break;
+      let sum=0, m=5; for(let j=0;j<m;j++) sum+=inten(xa+a*(j+0.5)/m);
+      let I=Math.min(1,Math.pow(sum/m,0.45));
+      c.fillStyle=rgbText(LF,I);
+      const pad=Math.min(1.5,a*0.12);
+      c.fillRect(xa+pad,y0+4,Math.max(1,a-2*pad),yZell-8); } }
+  else { /* so weit herausgezoomt, dass eine Zelle schmaler als ein Bildpunkt wäre */
+    for(let x=0;x<w;x++){ const I=Math.min(1,Math.pow(inten(x+0.5),0.45));
+      c.fillStyle=rgbText(LF,I); c.fillRect(x,y0+4,1,yZell-8); } }
+  /* 3. Streifen: die Intensität als Diagramm. Die Fläche darunter wird in der Lichtfarbe
+     gefüllt, die Linie bleibt schwarz - auf hellem Grund sieht man die Farbe sonst kaum. */
   const yk=y0+yZell+4;
-  c.strokeStyle='#334155'; c.lineWidth=1; c.beginPath(); c.moveTo(0,yk+yKurve); c.lineTo(w,yk+yKurve); c.stroke();
-  c.strokeStyle=rgbText(LF); c.lineWidth=2; c.beginPath();
-  for(let x=0;x<=w;x+=1){ const I=Math.min(1,inten(x)/2+0.0);
-    const y=yk+yKurve-I*yKurve*0.92; x?c.lineTo(x,y):c.moveTo(x,y); }
-  c.stroke();
+  if(kurve){
+    const bahn=[];
+    for(let x=0;x<=w;x+=1){ const I=Math.min(1,inten(x)/2);
+      bahn.push([x,yk+yKurve-I*yKurve*0.92]); }
+    c.beginPath(); c.moveTo(0,yk+yKurve);
+    bahn.forEach(([x,y])=>c.lineTo(x,y));
+    c.lineTo(w,yk+yKurve); c.closePath();
+    c.fillStyle='rgba('+LF[0]+','+LF[1]+','+LF[2]+',.60)'; c.fill();
+    c.strokeStyle='#334155'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(0,yk+yKurve); c.lineTo(w,yk+yKurve); c.stroke();
+    c.strokeStyle='#111827'; c.lineWidth=1.8; c.beginPath();
+    bahn.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+    c.stroke();
+    schrift(c,11); c.fillStyle='#5b6472'; c.textAlign='left';
+    c.fillText('Intensität',6,yk+12); }
   /* Marken für die beiden Punkte */
   [-1,1].forEach(v=>{ const x=mitte+v*s2/2*px;
     c.strokeStyle='rgba(255,255,255,.5)'; c.setLineDash([3,3]); c.lineWidth=1;
@@ -1015,14 +1055,20 @@ function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
   aufschrift('was die Sehzellen melden',6,y0+14);
   c.fillStyle='#5b6472'; c.textAlign='right';
   c.fillText('Ausschnitt ±'+nf(halb*1e6,0)+' µm',w-6,yk+12);
-  if(s2/2>halb){ c.textAlign='center'; c.fillStyle='#b45309';
-    c.fillText('Die beiden Punkte liegen weiter auseinander als dieser Ausschnitt – sie sind '+
-               'längst getrennt.',w/2,yk+12); }
-  /* Maßstabsbalken: 10 µm */
-  const b10=10e-6*px;
-  if(b10<w*0.7){ c.strokeStyle='#94a3b8'; c.lineWidth=2;
-    c.beginPath(); c.moveTo(10,yk+yKurve+12); c.lineTo(10+b10,yk+yKurve+12); c.stroke();
-    c.fillStyle='#5b6472'; c.textAlign='left'; c.fillText('10 µm',12+b10,yk+yKurve+16); } }
+  if(s2/2>halb){ c.textAlign='center';
+    const t='Die beiden Punkte liegen außerhalb dieses Ausschnitts – mit − herauszoomen.';
+    const b=c.measureText(t).width+12;
+    c.fillStyle='rgba(8,12,20,.72)'; c.fillRect(w/2-b/2,yBild/2-11,b,16);
+    c.fillStyle='#fbbf24'; c.fillText(t,w/2,yBild/2); }
+  /* Maßstabsbalken: eine runde Länge, die etwa ein Viertel des Bildes einnimmt. */
+  let mb=10e-6;
+  for(const v of [0.5e-6,1e-6,2e-6,5e-6,10e-6,20e-6,50e-6,100e-6,200e-6,500e-6,1e-3,2e-3])
+    if(v*px<w*0.3) mb=v;
+  const bl=mb*px;
+  if(bl>12){ c.strokeStyle='#94a3b8'; c.lineWidth=2;
+    c.beginPath(); c.moveTo(10,yk+yKurve+12); c.lineTo(10+bl,yk+yKurve+12); c.stroke();
+    c.fillStyle='#5b6472'; c.textAlign='left';
+    c.fillText(mb>=1e-3?nf(mb*1000,1)+' mm':nf(mb*1e6,mb<1e-6?1:0)+' µm',12+bl,yk+yKurve+16); } }
 
 function beugWerte(){ const rA=airyR()*1e6, s2=punktAbstand()*1e6, a=D.zapfen;
   const tan=D.dPkt/1000/gm();                       /* tan α = d / g */
@@ -1130,6 +1176,24 @@ $('bModB').onclick=()=>{ D.modus='beug';
 $('bAnsA').onclick=()=>{ D.ansicht='an'; neu(); };
 $('bAnsB').onclick=()=>{ D.ansicht='mass'; neu(); };
 $('bZapfen').onclick=()=>{ D.zapfen=2.5; neu(); };
+/* Lupe im Beugungskasten: Knöpfe, zwei Finger und Mausrad. */
+$('bZoomP').onclick=()=>lupeSetzen((D.lupe||1)*1.4);
+$('bZoomM').onclick=()=>lupeSetzen((D.lupe||1)/1.4);
+$('bZoom0').onclick=()=>lupeSetzen(1);
+$('bKurve').onclick=()=>{ D.kurve=!D.kurve; neu(); };
+cvB.addEventListener('wheel',e=>{ e.preventDefault();
+  lupeSetzen((D.lupe||1)*Math.pow(0.9988,e.deltaY)); },{passive:false});
+{ const zeiger=new Map(); let kniff=null;
+  const weite=()=>{ const a=[...zeiger.values()]; return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); };
+  cvB.addEventListener('pointerdown',e=>{ zeiger.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(zeiger.size===2) kniff={w:weite(),l:D.lupe||1};
+    try{ cvB.setPointerCapture(e.pointerId); }catch(x){} });
+  cvB.addEventListener('pointermove',e=>{ if(!zeiger.has(e.pointerId)) return;
+    zeiger.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(zeiger.size===2&&kniff&&kniff.w>12){ lupeSetzen(kniff.l*weite()/kniff.w); e.preventDefault(); } },
+    {passive:false});
+  const weg=e=>{ zeiger.delete(e.pointerId); if(zeiger.size<2) kniff=null; };
+  cvB.addEventListener('pointerup',weg); cvB.addEventListener('pointercancel',weg); }
 $('bObj25').onclick=()=>{ refObj().g=0.25; refObj().an=true; scharfStellen(); };
 $('bObjStd').onclick=()=>{ const std=OBJ_STD();
   D.obj.forEach((o,i)=>{ o.g=std[i].g; if(istPunkt(o)) o.h=std[i].h; }); neu(); };
@@ -1245,9 +1309,10 @@ addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('wiss').hidden=true; $('
    Weitergegeben wird die ganze Einstellung; gerechnet wird auf dem Schuelergeraet neu. */
 function zustand(){ return Object.assign({v:3},D); }
 function uebernimm(d){ if(!d||typeof d!=='object') return;
-  ['akk','p','L','alter','brilleD','dPkt','zapfen','lam','fontSize'].forEach(k=>{ if(typeof d[k]==='number') D[k]=d[k]; });
+  ['akk','p','L','alter','brilleD','dPkt','zapfen','lam','fontSize','lupe'].forEach(k=>{ if(typeof d[k]==='number') D[k]=d[k]; });
+  D.lupe=Math.max(LUPE_MIN,Math.min(LUPE_MAX,D.lupe||1));
   D.A=breiteVonAlter(D.alter);
-  ['brille','linse','kopf','brenn'].forEach(k=>{ if(typeof d[k]==='boolean') D[k]=d[k]; });
+  ['brille','linse','kopf','brenn','kurve'].forEach(k=>{ if(typeof d[k]==='boolean') D[k]=d[k]; });
   if(d.zu&&typeof d.zu==='object'){ D.zu={}; Object.keys(d.zu).forEach(k=>{ D.zu[k]=!!d.zu[k]; }); }
   else if(typeof d.mwZu==='boolean') D.zu.mw=d.mwZu;                /* ältere Fassung */
   if(d.modus==='beug'||d.modus==='abb') D.modus=d.modus;

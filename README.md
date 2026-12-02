@@ -4462,13 +4462,21 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Anschaulich wird dabei die **Netzhaut selbst in Sehzellen unterteilt** gezeichnet: Jede Zelle
     ist ein Stück Netzhautbogen von der Länge eines Zapfenabstands, eingefärbt mit dem Licht, das
     dort ankommt – die beiden **Beugungsscheibchen werden so zu Flecken auf der krummen
-    Netzhaut**. Darunter dieselbe Sache als gerader Streifen mit Helligkeitsverlauf und
-    10-µm-Maßstab. **Beide zeigen denselben, festen Ausschnitt der Netzhaut** (±35 µm, die
-    Bildunterschrift nennt ihn), also auch gleich viele und gleich große Sehzellen. Fest heißt:
-    Es wird nie automatisch gezoomt – die Sehzellen bleiben genau so lange gleich groß, wie ihr
-    eigener Regler nicht angefasst wird. Der Punktabstand verschiebt nur die Flecken, die
-    Pupille ändert nur die Scheibchen. Rücken die Punkte weiter auseinander als der Ausschnitt,
-    sagt das Bild das (sie sind dann längst getrennt). Das Urteil nennt beide Gründe
+    Netzhaut**. Darunter dieselbe Sache als gerader Streifen mit Maßstabsbalken.
+    **Beide zeigen denselben, festen Ausschnitt der Netzhaut** (±35 µm, die Bildunterschrift
+    nennt ihn), also auch gleich viele und gleich große Sehzellen. Fest heißt: Es wird nie
+    *von selbst* gezoomt – die Sehzellen bleiben genau so lange gleich groß, wie ihr eigener
+    Regler nicht angefasst wird. Der Punktabstand verschiebt nur die Flecken, die Pupille
+    ändert nur die Scheibchen.
+  - **Lupe von Hand:** Wandern die Flecken aus dem Bild (weit auseinander stehende Punkte), sagt
+    das Bild das, und mit **−** und **+** in der Überschrift des Kastens – oder **mit zwei
+    Fingern** auf dem Bild, am Rechner mit dem Mausrad – lässt sich der Ausschnitt ändern
+    (±2,5 mm bis ±3 µm). **±35 µm** stellt ihn wieder auf den festen Wert. Seitenansicht und
+    Streifen zoomen dabei gemeinsam, bleiben also weiter vergleichbar; der Maßstabsbalken
+    sucht sich eine passende runde Länge.
+  - **Intensitätsdiagramm:** Der Knopf **Intensität** blendet darunter den Verlauf ein –
+    schwarze Linie, Fläche darunter in der Farbe des Lichts. Normalerweise bleibt er aus,
+    dann haben die beiden Bilder mehr Platz. Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
   - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
