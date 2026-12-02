@@ -4389,10 +4389,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   nebeneinander**, rechts die Regler, die Messwerte und eine Diagnose in Worten.
   - **Sechs Gegenstände in Reitern:** **Blume, Baum und Haus** sowie drei einzelne
     **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Ein Reiter
-    je Gegenstand in **einer Zeile** (die Leuchtpunkte nur als farbige Buchstaben **A**, **B**,
-    **C**); der gewählte Reiter ist zugleich der **Bezug** – Messwerte und Diagnose gelten
+    je Gegenstand in **einer Zeile**, die die ganze Breite des Kastens ausnutzt (die Leuchtpunkte
+    nur als farbige Buchstaben **A**, **B**, **C**); der gewählte Reiter ist zugleich der **Bezug** – Messwerte und Diagnose gelten
     immer für ihn. Darunter stehen seine Entfernung (Regler, 11 cm bis 60 m) und seine Schalter;
-    ein **Schalter „sichtbar"** blendet ihn ein und aus. Der Farbpunkt im Reiter ist gefüllt
+    ein **Schalter „sichtbar"** blendet ihn ein und aus, der runde Pfeil **↺** setzt alle
+    Gegenstände wieder auf ihre Entfernung und Höhe zurück. Der Farbpunkt im Reiter ist gefüllt
     (beim Leuchtpunkt der Buchstabe farbig), solange der Gegenstand im Bild ist. Ein Gegenstand wird beim Annähern **nicht größer**;
     größer wird nur sein **Bild auf der Netzhaut** (B = G · L / g).
   - **Leuchtpunkte mit eigener Farbe:** Punkt A, B und C sind Gegenstände ohne Ausdehnung – ein
@@ -4433,8 +4434,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Alter und Alterssichtigkeit:** Statt der Akkommodationsbreite wird das **Alter** eingestellt;
     die Breite folgt der Faustformel **15 dpt − 0,25 dpt je Lebensjahr** (20 Jahre 10 dpt,
     45 Jahre knapp 4 dpt, 60 Jahre fast nichts). Die Knöpfe **junges Auge** und
-    **Alterssichtigkeit** springen dorthin, **Bezug auf s₀ = 25 cm** stellt die deutliche
-    Sehweite ein – dafür sind genau 4 dpt nötig.
+    **Alterssichtigkeit** springen dorthin. Für die deutliche Sehweite den Gegenstand auf
+    25 cm stellen: Dafür sind genau 4 dpt nötig – die Messwerte führen die Zeile
+    „für s₀ = 25 cm nötig" dauerhaft mit.
   - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet und
     ändert **Helligkeit** (Quadrat des Durchmessers) und **Schärfentiefe** gegenläufig.
     **„ohne Linse"** macht daraus die **Lochkamera**: scharf in jeder Entfernung, aber dunkel.
