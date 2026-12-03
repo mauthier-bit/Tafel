@@ -4442,11 +4442,20 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     hervorgehoben, solange vergrößert wird.
   - **Schärfentiefe:** Weil mehrere Gegenstände gleichzeitig abgebildet werden, ist im
     Netzhautbild zu sehen, dass immer nur *eine* Entfernung scharf ist; bei kleiner Pupille
-    werden alle schärfer. Das Bild steht auf dem Kopf, wie im echten Auge. Die **Unschärfe wird
-    zehnfach übertrieben** gezeichnet – sonst wäre an den kleinen Zerstreuungskreisen nichts
-    abzulesen; das Bild sagt es unten rechts. **Ohne Linse** wird dagegen nichts übertrieben:
-    Dort ist der Fleck schon in Wirklichkeit so groß wie die Pupille, und gerade daran soll man
-    sehen, dass eine enge Blende ein brauchbares Bild liefert.
+    werden alle schärfer. Das Bild steht auf dem Kopf, wie im echten Auge.
+  - **Zwei verschiedene Unschärfen, zwei verschiedene Darstellungen:** Beim Auge **mit Linse**
+    kommt die Unschärfe allein von der falschen Akkommodation. Ihre Zerstreuungskreise sind
+    winzig gegen das Bild (2 dpt daneben: 0,2 mm auf 24 mm Netzhaut) – ohne Übertreibung bliebe
+    ausgerechnet ein großer, naher Gegenstand wie die Blume scheinbar scharf. Sie wird deshalb
+    **stark übertrieben** gezeichnet (16-fach), aber **sanft gedeckelt**: Sie läuft gegen den
+    Fleck, den dasselbe Auge **ganz ohne Linse** hätte, und wird nie größer. Schlechter als gar
+    keine Linse kann eine bloß falsch eingestellte Linse auch in Wirklichkeit nicht sein, und so
+    bleibt die Reihenfolge beim Umschalten stimmig (Blume in 50 cm, 4 mm Pupille, gezeichneter
+    Fleck: 1 dpt daneben 1,5 mm, 2 dpt 2,6 mm, 8 dpt 4,2 mm – ohne Linse 4,2 mm).
+    **Ohne Linse** wird dagegen **maßstäblich** gezeichnet: Der Fleck ist schon in Wirklichkeit
+    so groß wie die Pupille (1 mm Blende: 1,0 mm, 8 mm Blende: 8,4 mm), und gerade daran soll man
+    sehen, dass eine enge Blende ein brauchbares – wenn auch dunkles – Bild liefert. Welche der
+    beiden Darstellungen gerade gilt, sagt das Bild unten rechts.
   - **„Scharf" heißt überall scharf:** Die Linsengleichung liefert eine *ebene* Bildfläche, die
     Netzhaut ist aber gewölbt – ein Punkt weit neben der Achse läge dann hinter ihr und wäre
     unscharf, obwohl scharf gestellt ist. Deshalb wird der Bildpunkt **längs des Zentralstrahls
@@ -4471,6 +4480,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **Alterssichtigkeit** springen dorthin. Für die deutliche Sehweite den Gegenstand auf
     25 cm stellen: Dafür sind genau 4 dpt nötig – die Messwerte führen die Zeile
     „für s₀ = 25 cm nötig" dauerhaft mit.
+  - **„anschaulich" und „maßstäblich" sind entkoppelt:** Maßstäblich stimmt jede Länge, gerechnet
+    wird mit der wirklichen Höhe über der Achse. Anschaulich bekommt jede Art eine **feste
+    Zeichenhöhe** (sonst wäre die Blume ein Krümel neben dem Haus) und der Raum davor ist
+    **logarithmisch gestaucht** – der gezeichnete Punkt liegt dann nicht dort, wo der wirkliche
+    Strahl herkommt. Gerechnet wird in dieser Ansicht deshalb mit der Richtung, die man im Bild
+    **sieht**: Sonst bekäme der **Zentralstrahl an der Linse einen Knick**, obwohl er durch die
+    Linsenmitte läuft und dort gar nicht gebrochen wird. (Beim **Bündelrand** bleibt ein Rest:
+    Die Pupille wird maßstäblich gezeichnet, die Entfernung nicht – der gezeichnete
+    Öffnungswinkel ist deshalb größer als der wirkliche. Das ließe sich nur durch echten Maßstab
+    beheben: Schon für 50 cm bräuchte das Bild die 21-fache Augenlänge an Platz.) Am
+    Auflösungsmodus ändert das nichts, dort stehen die Punkte ohnehin auf ihrem Sehwinkel.
   - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet – und
     weil sie eine Öffnung ist, **bricht die Kontur des Augapfels dort ab**, statt quer vor der
     Linse durchzulaufen. Sie

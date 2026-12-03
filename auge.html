@@ -890,6 +890,15 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
   quellen.forEach(q=>{
     const d=1/q.g;
     const yQ=q.hpx!==undefined ? ym+q.hpx : ym+q.hcan/q.g*(xL-q.xo);
+    /* „maßstäblich“ und „anschaulich“ sind hier entkoppelt:
+       Maßstäblich stimmt jede Länge, gerechnet wird mit der wirklichen Höhe über der Achse.
+       Anschaulich wird jeder Gegenstand in fester Höhe gezeichnet (sonst wäre die Blume ein
+       Krümel neben dem Haus) und der Raum davor gestaucht - der gezeichnete Punkt liegt dann
+       woanders als der wirkliche. Gerechnet wird deshalb mit der Richtung, die man im Bild
+       SIEHT: Sonst bekäme der Zentralstrahl an der Linse einen Knick, obwohl er durch die
+       Linsenmitte läuft und dort gar nicht gebrochen wird. Die Zeichnung ist damit in sich
+       stimmig; maßstäblich bleibt sie unverändert, ebenso der Auflösungsmodus. */
+    const hcan=(an&&q.hpx!==undefined)? q.hpx*q.g/Math.max(8,xL-q.xo) : q.hcan;
     const hps=q.buendel?[-D.p/2000,0,D.p/2000]:[0];
     const tr=[], str=[];
     /* WO liegt der Bildpunkt? Die Linsengleichung liefert eine FLACHE Bildebene im Abstand b.
@@ -900,12 +909,12 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
        Bildpunkt genau auf der Netzhaut - gleich, wie weit neben der Achse er steht -, sonst um
        b - L davor oder dahinter. „Scharf“ heißt damit wirklich überall scharf. */
     let F=null;
-    if(D.linse){ const miZ=-q.hcan*d, bm0=bild(d), t0=netzTreffer(ym,miZ,xL,R,Ry,ym);
+    if(D.linse){ const miZ=-hcan*d, bm0=bild(d), t0=netzTreffer(ym,miZ,xL,R,Ry,ym);
       if(t0&&isFinite(bm0)){ const dl=(bm0-Lm())*s, nn=Math.hypot(1,miZ);
         F={x:t0.x+dl/nn, y:t0.y+dl*miZ/nn}; } }
     hps.forEach(hpm=>{
       const yP=ym+hpm*s;
-      const mi=(hpm-q.hcan)*d;                       /* Steigung außen (nach unten positiv) */
+      const mi=(hpm-hcan)*d;                         /* Steigung außen (nach unten positiv) */
       const mo=F? (Math.abs(F.x-xL)>1e-6? (F.y-yP)/(F.x-xL) : mi)
                : (D.linse? mi-hpm*dGes() : mi);      /* Steigung hinter der Linse */
       const t2=netzTreffer(yP,mo,xL,R,Ry,ym);
@@ -937,7 +946,7 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
       c.globalAlpha=1; });
     /* Bildpunkt: dort treffen sich die Strahlen wirklich */
     const bm=bild(d);
-    if(D.linse&&isFinite(bm)&&bm>0){ const bx=F?F.x:xL+bm*s, by=F?F.y:ym-q.hcan*d*bm*s;
+    if(D.linse&&isFinite(bm)&&bm>0){ const bx=F?F.x:xL+bm*s, by=F?F.y:ym-hcan*d*bm*s;
       if(bx>xL&&bx<xR+Ry*0.45){ c.fillStyle=q.farbe; c.globalAlpha=.9;
         c.beginPath(); c.arc(bx,by,3,0,7); c.fill(); c.globalAlpha=1; } }
     /* Lichtfleck auf der Netzhaut */
@@ -1080,13 +1089,23 @@ function malNetzZellen(c,lupe,cx,ym,R,Ry,s){
 
 /* ---------- Zeichnen: Gegenstand und Netzhautbild ---------- */
 const NETZ_MM=24;                                   /* so hoch ist der gezeigte Netzhautausschnitt */
-/* Die Zerstreuungskreise des Auges MIT Linse sind in Wirklichkeit klein gegen das Bild. Damit
-   man an der Unschärfe überhaupt etwas ablesen kann, wird sie hier bewusst übertrieben
-   gezeichnet - in der Seitenansicht dagegen nicht, dort muss der Lichtfleck zu den gezeichneten
-   Strahlen passen. Ohne Linse (Lochkamera) ist der Fleck schon in Wirklichkeit so groß wie die
-   Pupille: Dort wird nichts übertrieben, sonst bliebe nur noch Matsch übrig und man sähe
-   gerade nicht mehr, dass eine enge Blende ein brauchbares Bild liefert. */
-const UNSCHARF=10;
+/* Zwei ganz verschiedene Unschärfen - deshalb werden sie auch verschieden gezeichnet:
+   - MIT Linse kommt sie allein von der falschen Akkommodation. Ihre Zerstreuungskreise sind in
+     Wirklichkeit winzig gegen das Bild (bei 2 dpt daneben 0,2 mm auf 24 mm Netzhaut); ohne
+     Übertreibung wäre an einem großen, nahen Gegenstand wie der Blume gar nichts zu sehen.
+   - OHNE Linse (Lochkamera) ist der Fleck schon in Wirklichkeit so groß wie die Pupille. Hier
+     wird maßstäblich gezeichnet, sonst bliebe nur Matsch und man sähe gerade nicht mehr, dass
+     eine enge Blende ein brauchbares (wenn auch dunkles) Bild liefert.
+   Die Übertreibung läuft sanft gegen den Fleck, den dasselbe Auge GANZ OHNE Linse hätte:
+   Schlechter als gar keine Linse kann eine bloß falsch eingestellte Linse nicht sein - das
+   gilt auch in Wirklichkeit -, und so bleibt die Reihenfolge beim Umschalten stimmig.
+   In der Seitenansicht wird dagegen nichts übertrieben, dort muss der Lichtfleck zu den
+   gezeichneten Strahlen passen. */
+const UNSCHARF=16;
+function fleck(d){                                  /* gezeichneter Zerstreuungskreis in mm */
+  const u=kreis(d)*1000, loch=D.p*(1+Lm()*d);       /* wirklich bzw. ganz ohne Linse */
+  if(!D.linse||loch<1e-6) return u;
+  return loch*Math.tanh(UNSCHARF*u/loch); }
 function malSzene(cv,scharf){ const {c,w,h}=groesse(cv); if(!w||!h) return;
   const s=h/NETZ_MM;                                /* Pixel je Millimeter Netzhaut */
   c.fillStyle='#111827'; c.fillRect(0,0,w,h);
@@ -1095,7 +1114,7 @@ function malSzene(cv,scharf){ const {c,w,h}=groesse(cv); if(!w||!h) return;
   c.save(); c.translate(w/2,h/2); if(umdrehen) c.rotate(Math.PI);
   objekte.forEach((o,i)=>{ const d=1/o.g;
     const Bmm=Math.abs(bildHoehe(ARTEN[o.art].G,d))*1000;    /* Bildhöhe in mm */
-    const r=scharf?0:Math.min(h,kreis(d)*1000/2*s*(D.linse?UNSCHARF:1)); /* Radius des Zerstreuungskreises in px */
+    const r=scharf?0:Math.min(h,fleck(d)/2*s);               /* Radius des Zerstreuungskreises in px */
     const x=objekte.length<2?0:(i/(objekte.length-1)-0.5)*0.64*w;
     /* Ein Leuchtpunkt steht nicht unbedingt auf der Achse: Sein Bild landet um tan α · L
        neben der Mitte der Netzhaut (im Netzhautbild dreht die Drehung das mit um). */
@@ -1111,7 +1130,7 @@ function malSzene(cv,scharf){ const {c,w,h}=groesse(cv); if(!w||!h) return;
     :(Math.round(zeigHell()*100)+' % Helligkeit'+(D.hellEcht?'':' (echt '+Math.round(hell()*100)+' %)'));
   c.fillText(links,8,h-8);
   /* Rechts der Hinweis auf die übertriebene Unschärfe - aber nur, wenn er noch danebenpasst. */
-  const rechts=D.linse?'Unschärfe '+UNSCHARF+'-fach übertrieben':'Lochkamera: Unschärfe maßstäblich';
+  const rechts=D.linse?'Unschärfe stark übertrieben':'Lochkamera: Unschärfe maßstäblich';
   if(!scharf&&objekte.length&&c.measureText(links).width+c.measureText(rechts).width+30<w){
     c.textAlign='right'; c.fillStyle='rgba(255,255,255,.45)'; c.fillText(rechts,w-8,h-8); } }
 
@@ -1624,7 +1643,7 @@ $('hilfeBody').innerHTML=
 '<li><b>Sehzellen: Abstand und Dichte</b> rastet bei 2,5 µm ein – so fein ist die Netzhaut in der Sehgrube wirklich; nur dann steht der Hinweis darunter. Welchen Zellabstand die Beugung verlangt, sagen die Messwerte.</li>'+
 '<li><b>Intensität</b> blendet unter den beiden Streifen den Helligkeitsverlauf ein. Der Knopf daneben schaltet zwischen <b>Summe</b> (was wirklich auf die Netzhaut fällt) und <b>einzeln</b> (jedes Beugungsscheibchen für sich, in den Farben der beiden Punkte) um. Einzeln ist das Rayleigh-Kriterium abzulesen: Liegt das Maximum der einen Kurve im ersten Minimum der anderen, sind die Punkte gerade noch zu trennen. Der Maßstab bleibt derselbe, die beiden Kurven addieren sich also sichtbar zur Summe.</li>'+
 '<li><b>Auflösungswinkel</b> zeichnet den Sehwinkel α und die Grenze in die Seitenansicht: den Abstand d, die Entfernung g, den Winkel α dazwischen (tan α = d/g ≈ α) und als gestrichelten Keil die Auflösungsgrenze. Liegen die Punkte außerhalb des Keils, sind sie zu trennen.</li>'+
-'<li><b>Verstärkung</b> (Regler in der Überschrift über den beiden Bildern): Ist das Netzhautbild bei enger Pupille zu dunkel zum Erkennen, hellt der Regler es auf – unabhängig von der Pupille. <b>echte Helligkeit</b> stellt wieder den Wert ein, den die Pupillenöffnung wirklich durchlässt, <b>Bild umdrehen</b> dreht das Netzhautbild aufrecht. Die Unschärfe ist beim Auge mit Linse absichtlich zehnfach übertrieben gezeichnet; ohne Linse (Lochkamera) ist sie maßstäblich, dort ist der Fleck schon in Wirklichkeit so groß wie die Pupille.</li>'+
+'<li><b>Verstärkung</b> (Regler in der Überschrift über den beiden Bildern): Ist das Netzhautbild bei enger Pupille zu dunkel zum Erkennen, hellt der Regler es auf – unabhängig von der Pupille. <b>echte Helligkeit</b> stellt wieder den Wert ein, den die Pupillenöffnung wirklich durchlässt, <b>Bild umdrehen</b> dreht das Netzhautbild aufrecht. Die Unschärfe aus falscher Akkommodation ist absichtlich stark übertrieben gezeichnet, sonst wäre an einem großen, nahen Gegenstand nichts davon zu sehen; schlechter als ganz ohne Linse wird sie dabei nie. Ohne Linse (Lochkamera) wird maßstäblich gezeichnet: Dort ist der Fleck schon in Wirklichkeit so groß wie die Pupille.</li>'+
 '<li><b>Lupe über der Seitenansicht:</b> Mit zwei Fingern auf dem Bild (am Rechner mit dem Mausrad) oder mit <b>−</b> und <b>+</b> in der Überschrift lässt sich ein Detail vergrößern; ein Finger im Leeren schiebt das Bild, <b>1:1</b> zeigt wieder alles.</li>'+
 '<li><b>Alter</b> legt die Akkommodationsbreite fest (15 dpt minus 0,25 dpt je Lebensjahr).</li>'+
 '<li><b>Länge des Augapfels</b> erzeugt Kurz- und Weitsichtigkeit, <b>Brille</b> gleicht sie wieder aus („Passende Brille").</li>'+
