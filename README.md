@@ -5468,16 +5468,31 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       ihre Koordinaten bleiben unverändert – gemessen wird ja die Differenz. Genau das ist der Punkt:
       Ein Vektor ist eine Verschiebung und hängt nicht am Koordinatensystem; das braucht man nur, um
       ihn mit Zahlen zu beschreiben.
-  - **Reiter „Kräfte": fünf Vorlagen** mit Reglern, maßstäblichen Kraftpfeilen und Messwerten:
+  - **Reiter „Kräfte": sechs Vorlagen** mit Reglern, maßstäblichen Kraftpfeilen und Messwerten:
     **Schiefe Ebene** (Zerlegung in Hangabtriebs- und Normalkraft), **Slackline** (warum ein fast
     waagerechtes Band ein Vielfaches der Gewichtskraft aushalten muss), **Motorrad in der Kurve**
     (Schräglage, Zentripetalkraft, nötige Haftreibungszahl), **Kettenkarussell** (der Winkel stellt
-    sich selbst ein: tan φ = ω²·r/g, iterativ gelöst, weil r vom Winkel abhängt) und **Fadenpendel**
-    (Rückstellkraft F_G · sin φ).
+    sich selbst ein: tan φ = ω²·r/g, iterativ gelöst, weil r vom Winkel abhängt), **Fadenpendel**
+    (Rückstellkraft F_G · sin φ) und **Coulombkraft auf eine Probeladung**.
     - **Zerlegung** zeigt, in welche zwei Richtungen die gegebene Kraft zerlegt wird,
       **Resultierende** die Summe der gegebenen Kräfte, **Parallelogramm** die Hilfslinien dazu,
       **Werte am Pfeil** die Beträge. **Pfeillänge** (40–220 %) skaliert alle Pfeile gemeinsam.
-    - Bei **schiefer Ebene, Slackline und Fadenpendel** lässt sich die Figur direkt **im Bild ziehen**.
+    - **Coulombkraft:** Zwei feste Punktladungen Q₁ und Q₂ (je −6 … +6 µC, rot positiv, blau negativ)
+      im Abstand d (10–60 cm) wirken auf eine positive Probeladung q (0,1–3 µC), die sich **im Bild
+      verschieben** lässt. Gezeichnet werden die beiden Einzelkräfte F₁ und F₂ (abstoßend nach außen,
+      anziehend zur Ladung hin) und ihre Summe F_ges; die Zeile darunter nennt r₁, r₂, beide Kräfte,
+      die Gesamtkraft, die Feldstärke E = F/q am Ort der Probeladung und k = 8,99 · 10⁹ N·m²/C².
+      Gerechnet wird in Mikrocoulomb und Zentimetern, damit die Kräfte im Bereich einiger Newton
+      liegen. Die Probeladung hält 3 cm Abstand zu den Ladungen – direkt darauf wüchse die Kraft
+      über alle Grenzen.
+    - **Kräftemaßstab oben rechts:** Alle Pfeile eines Bildes haben denselben Maßstab, und damit die
+      größte Kraft hineinpasst, ändert er sich mit den Kräften. Der Balken zeigt eine runde Kraft in
+      genau diesem Maßstab. Ohne ihn sah es bei der Slackline so aus, als würde die **Gewichtskraft**
+      kleiner, wenn man das Band flacher spannt – kleiner wird aber nur der Maßstab, gewachsen ist
+      die Kraft im Band.
+    - Bei **schiefer Ebene, Slackline, Fadenpendel und Coulombkraft** lässt sich die Figur direkt
+      **im Bild ziehen**. Der **Angriffspunkt** der Kräfte liegt dabei im Körper selbst (bei der
+      schiefen Ebene in der Mitte des Klotzes, nicht in der Bahn darunter).
   - **Reiter „Bewegung" (Physik 8–11): fünf Vorlagen, in denen sich zwei Bewegungen überlagern** –
     **Flussüberquerung** (Boot quer zur Strömung, Abtrift und Überfahrtszeit; der Bug lässt sich
     gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs; ein Knopf neben der
