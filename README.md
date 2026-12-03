@@ -4443,8 +4443,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Schärfentiefe:** Weil mehrere Gegenstände gleichzeitig abgebildet werden, ist im
     Netzhautbild zu sehen, dass immer nur *eine* Entfernung scharf ist; bei kleiner Pupille
     werden alle schärfer. Das Bild steht auf dem Kopf, wie im echten Auge. Die **Unschärfe wird
-    dreifach übertrieben** gezeichnet – sonst wäre an den kleinen Zerstreuungskreisen nichts
-    abzulesen; das Bild sagt es unten rechts.
+    zehnfach übertrieben** gezeichnet – sonst wäre an den kleinen Zerstreuungskreisen nichts
+    abzulesen; das Bild sagt es unten rechts. **Ohne Linse** wird dagegen nichts übertrieben:
+    Dort ist der Fleck schon in Wirklichkeit so groß wie die Pupille, und gerade daran soll man
+    sehen, dass eine enge Blende ein brauchbares Bild liefert.
+  - **„Scharf" heißt überall scharf:** Die Linsengleichung liefert eine *ebene* Bildfläche, die
+    Netzhaut ist aber gewölbt – ein Punkt weit neben der Achse läge dann hinter ihr und wäre
+    unscharf, obwohl scharf gestellt ist. Deshalb wird der Bildpunkt **längs des Zentralstrahls
+    von der Netzhaut aus** gemessen: Scharf gestellt liegt er genau auf der Netzhaut, sonst um
+    b − L davor oder dahinter. Das Auge behält so seine runde Form, und trotzdem sind nach
+    „Scharf stellen" alle Punkte derselben Entfernung scharf – auch die Leuchtpunkte A, B und C
+    weit oben oder unten.
   - **Bildhelligkeit (in der Überschrift über den beiden Bildern):** Eine enge Pupille macht das
     Netzhautbild schnell so dunkel, dass im Unterricht nichts mehr zu erkennen ist. Regler,
     **echte Helligkeit** und **Bild umdrehen** stehen deshalb gleich neben den beiden Bildern,
@@ -4466,11 +4475,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     weil sie eine Öffnung ist, **bricht die Kontur des Augapfels dort ab**, statt quer vor der
     Linse durchzulaufen. Sie
     ändert **Helligkeit** (Quadrat des Durchmessers) und **Schärfentiefe** gegenläufig.
-    **„ohne Linse"** macht daraus die **Lochkamera**: scharf in jeder Entfernung, aber dunkel.
-    An der Blende wird nichts gebrochen – die Strahlen laufen deshalb auch im Bild **ohne Knick**
-    durch die Pupille. (Anschaulich sind die Entfernungen verkürzt, die Pupille aber maßstäblich;
-    das Bündel läuft dort folglich nicht im gezeichneten Abstand zusammen, sondern erst im
-    wahren – weit außerhalb des Bildes.)
+    **„ohne Linse"** macht daraus die **Lochkamera**: in jeder Entfernung gleich scharf, aber
+    nur so scharf, wie die Blende eng ist – und dann sehr dunkel (1 mm: 2 % Licht und fast
+    scharf, 8 mm: volles Licht und Matsch). Mehr Helligkeit gibt es nur gegen Schärfe; die Linse
+    macht beides zugleich möglich, dafür nur in *einer* Entfernung. Das Bündel **startet auch
+    ohne Linse im Gegenstandspunkt** und läuft von dort auseinander – Licht geht von jedem Punkt
+    nach allen Seiten weg, und die Blende schneidet daraus ein schmales Büschel heraus.
+    (Anschaulich sind die Entfernungen verkürzt, die Pupille aber maßstäblich: Der gezeichnete
+    Öffnungswinkel ist deshalb größer als der wirkliche. Im Auge selbst, wo der Maßstab stimmt,
+    laufen die Strahlen mit der wirklichen Steigung weiter.)
   - **Fehlsichtigkeit und Brille:** Die **Länge des Augapfels** (21–27,5 mm) ist einstellbar – der
     Augapfel wird wirklich länger bzw. kürzer, die Netzhaut rückt mit, und eine gestrichelte
     **24-mm-Linie** zeigt, wo sie beim Normalauge läge. Die Brille (−8 bis +8 dpt) gleicht es aus.
@@ -4480,9 +4493,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **gebeugt** werden. **Abstand** und **Entfernung** der Punkte haben je einen eigenen Regler
     und lassen sich auch **direkt im Bild ziehen**: Ein Punkt folgt dem Finger **waagerecht in
     der Entfernung und senkrecht im Abstand**, beides unabhängig voneinander. Weil der Winkel
-    hier stark übertrieben gezeichnet wird, wird der **Bildpunkt vom Zentralstrahl aus gemessen**:
-    Scharf gestellt liegt er genau **auf der (krummen) Netzhaut** und nicht dahinter, sonst um
-    b − L davor oder dahinter – so wie das wirkliche Auge auf seine gewölbte Netzhaut abbildet. Entscheidend ist allein der **Winkel α
+    hier stark übertrieben gezeichnet wird, wäre das besonders auffällig: Der Bildpunkt wird
+    deshalb **vom Zentralstrahl aus gemessen** (siehe „Scharf heißt überall scharf" oben).
+    Entscheidend ist allein der **Winkel α
     zwischen den beiden Zentralstrahlen**: **tan α = d / g**, auf der Netzhaut **s = α · L**.
     Unter den Reglern steht diese Rechnung mit den aktuellen Werten und daneben die Grenze der
     Beugung **α_min = 1,22 · λ / p** – beides als Winkel, deshalb ändert sich am Bild nichts,
