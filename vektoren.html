@@ -397,7 +397,11 @@
   <h3>Reiter „Bewegung“</h3>
   <ul>
     <li>Fünf Vorlagen, in denen sich zwei Bewegungen überlagern: Flussüberquerung, Flussfahrt mit dem
-      Boot (mit und gegen die Strömung), Rolltreppe, waagrechter und schiefer Wurf.</li>
+      Boot (flussabwärts und flussaufwärts), Rolltreppe, waagrechter und schiefer Wurf.</li>
+    <li><b>Richtung umschalten:</b> Bei der Flussfahrt und der Rolltreppe steht gleich neben der
+      Vorlagenwahl ein Knopf, der die Fahrt- bzw. Gehrichtung umdreht
+      (<i>flussabwärts ↔ flussaufwärts</i>, <i>mit der Treppe ↔ gegen die Treppe</i>).
+      Er zeigt immer, in welche Richtung es gerade geht.</li>
     <li><b>▶ Start</b> lässt die Bewegung ablaufen, der <b>Zeit</b>-Regler fährt sie von Hand ab.</li>
     <li>Die <b>Teilbewegungen</b> werden wie im Reiter „Mathematik“ <i>aneinandergelegt</i>, die
       <b>Resultierende</b> läuft vom Fuß des ersten zur Spitze des letzten Pfeils – es ist dieselbe
@@ -1517,7 +1521,8 @@ flussfahrt:{ name:'Flussfahrt mit dem Boot', tempo:2,
   regler:[{k:'vB',t:'Boot v',min:1,max:8,step:0.1,e:'m/s'},
           {k:'vF',t:'Strömung v',min:0,max:5,step:0.1,e:'m/s'},
           {k:'s',t:'Strecke s',min:50,max:1500,step:10,e:'m'},
-          {k:'gegen',t:'Fahrtrichtung',typ:'schalter',aus:'mit der Strömung',an:'gegen die Strömung'}],
+          {k:'gegen',t:'Fahrtrichtung - umschalten zwischen flussabwärts und flussaufwärts',
+           typ:'schalter',aus:'flussabwärts',an:'flussaufwärts'}],
   std:{vB:4,vF:1.5,s:300,gegen:false},
   rech(p){ const ri=p.gegen?-1:1, vb=ri*p.vB, vx=vb+p.vF, ziel=ri*p.s;
     const kommt=vx*ri>0.01;
@@ -1561,7 +1566,8 @@ rolltreppe:{ name:'Rolltreppe', tempo:1,
           {k:'vP',t:'Gehen v',min:0,max:2,step:0.05,e:'m/s'},
           {k:'L',t:'Länge L',min:5,max:40,step:1,e:'m'},
           {k:'alpha',t:'Neigung α',min:20,max:40,step:1,e:'°'},
-          {k:'gegen',t:'Gehrichtung',typ:'schalter',aus:'mit der Treppe',an:'gegen die Treppe'}],
+          {k:'gegen',t:'Gehrichtung - umschalten zwischen mitgehen und dagegen gehen',
+           typ:'schalter',aus:'mit der Treppe',an:'gegen die Treppe'}],
   std:{vT:0.5,vP:0.8,L:15,alpha:30,gegen:false},
   rech(p){ const a=p.alpha*RAD, vp=(p.gegen?-1:1)*p.vP, v=p.vT+vp;
     return {a,vp,v,ux:Math.cos(a),uy:Math.sin(a), tm:v>0.01?p.L/v:120}; },
@@ -1715,23 +1721,27 @@ function bAltSicht(bw,werk){
   return pf; }
 
 function bP(){ const b=B(), v=BEW[b.vorlage];
-  b.werk[b.vorlage]=Object.assign({},v.std,b.werk[b.vorlage]||{});
-  return b.werk[b.vorlage]; }
+  /* Immer DASSELBE Objekt zurückgeben - wer hineinschreibt, schreibt in den Zustand. */
+  const p=b.werk[b.vorlage]||(b.werk[b.vorlage]={});
+  Object.keys(v.std).forEach(k=>{ if(p[k]===undefined) p[k]=v.std[k]; });
+  return p; }
 
 function bReglerBauen(){
   const b=B(), v=BEW[b.vorlage], p=bP(), box=$('bRegler');
   box.innerHTML='';
-  v.regler.forEach(rg=>{
+  const sortiert=v.regler.filter(r=>r.typ==='schalter')
+    .concat(v.regler.filter(r=>r.typ!=='schalter'));
+  sortiert.forEach(rg=>{
     if(rg.typ==='schalter'){
       const kn=document.createElement('button');
       kn.className='sw'; kn.id='bs-'+rg.k; kn.title=rg.t;
-      kn.onclick=()=>{ bP()[rg.k]=!bP()[rg.k]; bZeit(0); bMalen(); sync(); };
+      kn.onclick=()=>{ const q=bP(); q[rg.k]=!q[rg.k]; bZeit(0); bMalen(); sync(); };
       box.appendChild(kn); return; }
     const d=document.createElement('div'); d.className='reg';
     const t=document.createElement('b'); t.innerHTML=rg.t+' <i id="bv-'+rg.k+'"></i>';
     const i=document.createElement('input');
     i.type='range'; i.min=rg.min; i.max=rg.max; i.step=rg.step; i.value=p[rg.k]; i.id='br-'+rg.k;
-    i.addEventListener('input',()=>{ bP()[rg.k]=+i.value; bMalen(); sync(); });
+    i.addEventListener('input',()=>{ const q=bP(); q[rg.k]=+i.value; bMalen(); sync(); });
     d.appendChild(t); d.appendChild(i); box.appendChild(d);
   }); }
 

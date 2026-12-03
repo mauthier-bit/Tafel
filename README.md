@@ -5480,7 +5480,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     - Bei **schiefer Ebene, Slackline und Fadenpendel** lässt sich die Figur direkt **im Bild ziehen**.
   - **Reiter „Bewegung" (Physik 8–11): fünf Vorlagen, in denen sich zwei Bewegungen überlagern** –
     **Flussüberquerung** (Boot quer zur Strömung, Abtrift und Überfahrtszeit; der Bug lässt sich
-    gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs, mit und gegen die Strömung),
+    gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs; ein Knopf neben der
+    Vorlagenwahl schaltet zwischen **flussabwärts** und **flussaufwärts** um),
     **Rolltreppe** (Gehen auf der fahrenden Treppe, Geschwindigkeit über dem Boden und Höhengewinn),
     **waagrechter Wurf** und **schiefer Wurf**.
     - **▶ Start** lässt die Bewegung ablaufen, der **Zeit**-Regler fährt sie von Hand ab,
