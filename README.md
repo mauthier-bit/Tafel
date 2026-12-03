@@ -4480,6 +4480,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Beugung **α_min = 1,22 · λ / p** – beides als Winkel, deshalb ändert sich am Bild nichts,
     wenn man Abstand *und* Entfernung verdoppelt. Beim Umschalten auf Auflösung werden die
     Leuchtpunkte A, B und C ausgeblendet, damit die beiden Messpunkte für sich stehen.
+    Mit **Bündel / Zentralstrahl** lassen sich auch hier beide Punkte zugleich umschalten – der
+    Zentralstrahl allein hält die Zeichnung frei, wenn es nur um den Winkel α geht.
     In diesem Modus steht die Abbildung nicht zur Debatte: Es wird **immer mit Linse gerechnet
     und von selbst scharf gestellt** (Akkommodationsregler, „scharf" und „ohne Linse" sind
     ausgeblendet), damit keine Unschärfe das verwischt, worum es geht. Einstellbar bleiben
@@ -4516,7 +4518,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Netzhaut**. Darunter dieselbe Sache als gerader Streifen mit Maßstabsbalken.
     **Beide zeigen denselben, festen Ausschnitt der Netzhaut** (±35 µm, die Bildunterschrift
     nennt ihn, solange die Lupe des Kastens nicht angefasst wird), also auch gleich viele und
-    gleich große Sehzellen; die senkrechten Striche im
+    gleich große Sehzellen **an denselben Stellen**: In beiden Bildern liegt eine Zelle **mittig
+    auf der optischen Achse** (in der Seitenansicht bekommt jede Seite dazu zuerst eine halbe
+    Zelle, beide Hälften zusammen sind die mittlere). Nur so passt die Grenze α ≥ 2a/L zu beiden
+    Bildern: Steht ein Punkt auf einer Zellmitte, liegt bei doppeltem Zellabstand zwischen den
+    Punkten eine ganze dunklere Zelle. Die senkrechten Striche im
     Lichtbild sind die **Grenzen zwischen den Sehzellen** und stehen genau über den Fugen des
     Streifens darunter. Fest heißt: Es wird nie
     *von selbst* gezoomt – die Sehzellen bleiben genau so lange gleich groß, wie ihr eigener
@@ -4531,7 +4537,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     sich eine passende runde Länge. (Für ein Detail der Seitenansicht ist die Lupe über ihr da.)
   - **Intensitätsdiagramm:** Der Knopf **Intensität** blendet darunter den Verlauf ein –
     schwarze Linie, Fläche darunter in der Farbe des Lichts. Normalerweise bleibt er aus,
-    dann haben die beiden Bilder mehr Platz. Das Urteil nennt beide Gründe
+    dann haben die beiden Bilder mehr Platz. Ist er an, erscheint daneben ein Umschalter
+    **Summe / einzeln**: *Summe* zeigt, was wirklich auf die Netzhaut fällt, *einzeln* jedes
+    Beugungsscheibchen für sich – in den Farben der beiden Punkte aus der Seitenansicht.
+    Einzeln ist das **Rayleigh-Kriterium** unmittelbar abzulesen (Maximum der einen Kurve im
+    ersten Minimum der anderen); der Maßstab bleibt derselbe, die beiden Kurven addieren sich
+    also sichtbar zur Summe. Das Urteil nennt beide Gründe
     getrennt: das **Rayleigh-Kriterium** (reicht die Beugung?) und das **Abtast-Kriterium**
     (reichen die Sehzellen?).
   - **Bedienelemente ausblenden:** Der kleine Pfeil **▸** oben rechts schiebt die ganze Spalte

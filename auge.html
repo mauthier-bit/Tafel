@@ -61,6 +61,7 @@
   .zoomb button.weit{width:auto;padding:0 7px;font-weight:600;font-size:calc(var(--fs) - 3px);}
   .zoomb button.an{border-color:var(--akz);background:color-mix(in srgb,var(--akz) 15%,#fff);color:#1d4ed8;}
   #beugKarte h2,#seitenKarte h2{display:flex;align-items:center;gap:6px;}
+  #beugTitel,#seitenTitel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .bilder{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .bild{min-width:0;min-height:0;display:flex;flex-direction:column;}
   .bild span{font-size:calc(var(--fs) - 3px);color:var(--mute);text-align:center;padding-top:3px;}
@@ -367,6 +368,7 @@
           <button id="bZoomP" title="Ausschnitt verkleinern – hineinzoomen (auch mit zwei Fingern)">+</button>
           <button id="bZoom0" class="weit" title="Zurück zum festen Ausschnitt von ±35 µm">±35 µm</button>
           <button id="bKurve" class="weit" title="Das Intensitätsdiagramm zeigen oder ausblenden">Intensität</button>
+          <button id="bEinzeln" class="weit" title="Die Summe beider Scheibchen oder jedes einzeln zeigen">Summe</button>
         </span></h2>
       <canvas id="beug"></canvas>
     </div>
@@ -418,6 +420,7 @@
       <div class="reihe">
         <button class="knopf" id="bBeugAn" title="Die Beugung an der Pupille mitrechnen oder weglassen – ohne sie wäre das Bild eines Punktes wieder ein Punkt">Beugung an</button>
         <button class="knopf" id="bWinkel" title="Den Sehwinkel α und die Auflösungsgrenze in die Seitenansicht einzeichnen">Auflösungswinkel</button>
+        <button class="knopf" id="bPBuendel" title="Nur der Strahl durch die Pupillenmitte oder das ganze Bündel durch die Pupille">Bündel</button>
       </div>
       <div class="reihe"><button class="knopf weit" id="bZapfen">Zapfen wie in der Sehgrube (2,5 µm)</button></div>
       </div>
@@ -543,7 +546,7 @@ const hText=h=>Math.abs(h)<5e-4?'auf der Achse'
 let D={ akk:0, p:4, L:24, alter:20, A:10, brilleD:0, brille:false, linse:true, kopf:true, brenn:false,
         modus:'abb', ansicht:'an', ref:0, obj:OBJ_STD(), fontSize:14, zu:{}, lupe:1, kurve:false,
         dPkt:1.0, zapfen:2.5, lam:550, hellA:0.25, hellEcht:true, szoom:1, scx:0.5, scy:0.5,
-        panZu:false, beugAn:true, winkel:false };
+        panZu:false, beugAn:true, winkel:false, pBuendel:true, einzeln:false };
 
 const nObj=()=>D.obj.length;
 const refObj=()=>D.obj[Math.max(0,Math.min(nObj()-1,D.ref))];
@@ -603,8 +606,13 @@ function knoepfe(){ $('bModA').classList.toggle('an',D.modus!=='beug'); $('bModB
   $('bBeugAn').classList.toggle('an',beugEin());
   $('bBeugAn').textContent=beugEin()?'Beugung an':'ohne Beugung';
   $('bWinkel').classList.toggle('an',!!D.winkel);
+  $('bPBuendel').classList.toggle('an',D.pBuendel!==false);
+  $('bPBuendel').textContent=D.pBuendel!==false?'Bündel':'Zentralstrahl';
   $('bBrille').classList.toggle('an',D.brille); $('bBrille').textContent=D.brille?'Brille auf':'Brille ab';
   if($('bKurve')) $('bKurve').classList.toggle('an',!!D.kurve);
+  if($('bEinzeln')){ $('bEinzeln').hidden=!D.kurve;
+    $('bEinzeln').classList.toggle('an',!!D.einzeln);
+    $('bEinzeln').textContent=D.einzeln?'einzeln':'Summe'; }
   $('bHellEcht').classList.toggle('an',D.hellEcht);
   $('bSz0').classList.toggle('an',(D.szoom||1)>1.001);
   document.querySelector('main').classList.toggle('zu',!!D.panZu);
@@ -798,8 +806,9 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
     lupe=lupeMass(Ry,s); uebert=lupe.f;
     const o=refObj(), hh=D.dPkt/2000, xo=an?xVonG(o.g,xL,A):xLinks;
     GEO.uebert=uebert;
-    quellen.push({xo, g:o.g, hcan:-hh*uebert, farbe:'#f59e0b', buendel:true, marke:true, bk:0, kruemm:true});
-    quellen.push({xo, g:o.g, hcan: hh*uebert, farbe:'#2563eb', buendel:true, marke:true, bk:1, kruemm:true});
+    const bue=D.pBuendel!==false;                 /* ganzes Bündel oder nur der Zentralstrahl */
+    quellen.push({xo, g:o.g, hcan:-hh*uebert, farbe:'#f59e0b', buendel:bue, marke:true, bk:0, kruemm:true});
+    quellen.push({xo, g:o.g, hcan: hh*uebert, farbe:'#2563eb', buendel:bue, marke:true, bk:1, kruemm:true});
     /* Beide Punkte lassen sich senkrecht ziehen (Abstand), der Ort waagerecht (Entfernung). */
     GEO.griffe.push({typ:'obj',i:D.ref,x:xo,y:ym,hp:Math.max(44,2*hh*uebert/o.g*(xL-xo))});
   } else {
@@ -898,7 +907,7 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
         c.beginPath(); c.arc(bx,by,3,0,7); c.fill(); c.globalAlpha=1; } }
     /* Lichtfleck auf der Netzhaut */
     c.strokeStyle=q.farbe; c.lineCap='round'; c.globalAlpha=.85;
-    if(lupe&&an){ /* die Sehzellen zeigen den Fleck schon - hier nur ein feiner Strich */
+    if(lupe&&an&&tr.length>1){ /* die Sehzellen zeigen den Fleck schon - hier nur ein feiner Strich */
       c.lineWidth=1.5; netzStrich(tr[0],tr[tr.length-1]); }
     else if(tr.length>1){ c.lineWidth=Math.max(3.5,Ry*0.055); netzStrich(tr[0],tr[2]); }
     else { c.fillStyle=q.farbe; c.beginPath(); c.arc(tr[0].x,tr[0].y,Math.max(2.4,Ry*0.028),0,7); c.fill(); }
@@ -1008,20 +1017,26 @@ function malNetzZellen(c,lupe,cx,ym,R,Ry,s){
   const dick=Math.max(5,Ry*0.14), Rr=R-dick/2, Ryr=Ry-dick/2, thMax=Math.PI*0.44;
   const luecke=apx>3.2?0.13:0;                      /* kleine Fuge zwischen den Zellen */
   c.save(); c.lineWidth=dick; c.lineCap='butt';
+  /* Eine Zelle liegt MITTIG auf der optischen Achse – genau wie im Streifen „Licht auf der
+     Netzhaut“ darunter. Beide Bilder zeigen damit dieselben Zellen an denselben Stellen, und die
+     Auflösungsgrenze α ≥ 2a/L passt zu beiden: Steht ein Punkt genau auf einer Zellmitte, liegt
+     bei doppeltem Zellabstand zwischen beiden Punkten eine ganze dunklere Zelle. Darum bekommt
+     jede Seite zuerst nur eine HALBE Zelle; die beiden Hälften zusammen sind die mittlere. */
   [1,-1].forEach(vz=>{ let th=0, u=0;
     for(let n=0;n<3000;n++){
       const rb=Math.hypot(Rr*Math.sin(th),Ryr*Math.cos(th));   /* Bogenlänge je Winkel */
-      const dth=Math.max(2e-4,apx/Math.max(1,rb));
+      const laenge=n?apx:apx/2;                     /* die mittlere Zelle wird geteilt */
+      const dth=Math.max(2e-4,laenge/Math.max(1,rb)), fuge=luecke*apx/Math.max(1,rb);
       const th2=th+dth; if(th2>thMax||u>lupe.halb*s*f) break;
-      const um=vz*(u+apx/2)/(s*f);                  /* Mitte der Zelle in echten Metern */
+      const um=n? vz*(u+apx/2)/(s*f) : 0;           /* Mitte dieser Zelle in echten Metern */
       let I=Math.min(1,Math.pow(zellLicht(um,apx/(s*f)),0.45));
       /* unbeleuchtet bleibt die Netzhaut dunkelrot, beleuchtet wird die Zelle hell */
       c.strokeStyle='rgb('+Math.round(92+(LF[0]-92)*I)+','+Math.round(44+(LF[1]-44)*I)+','+
         Math.round(44+(LF[2]-44)*I)+')';
       c.beginPath();
-      c.ellipse(cx,ym,Rr,Ryr,0,vz*(th+dth*luecke),vz*(th2-dth*luecke),vz<0);
+      c.ellipse(cx,ym,Rr,Ryr,0,vz*(th+(n?fuge:0)),vz*(th2-fuge),vz<0);
       c.stroke();
-      th=th2; u+=apx; } });
+      th=th2; u+=laenge; } });
   schrift(c,10); c.fillStyle='#5b6472'; c.textAlign='center';
   c.fillText('Netzhaut in Sehzellen · Ausschnitt ±'+nf(lupe.halb*1e6,0)+' µm, '+
              Math.round(f)+'-fach vergrößert',cx,ym+Ry+Math.max(16,Ry*0.22));
@@ -1159,11 +1174,11 @@ const zellSoll=()=>airyR()/2*1e6;                   /* dieser Zellabstand (µm) 
 /* Licht auf der Netzhaut, u neben der Mitte und dy quer dazu (Meter). Mit Beugung sind es zwei
    Airy-Scheibchen; ohne Beugung bleibt jeder Punkt ein Punkt - gezeichnet mit dem kleinen
    Radius r0, sonst wäre er auf dem Bildschirm nicht zu sehen. */
-function lichtAuf(u,dy,r0){ const s2=punktAbstand();
-  if(beugEin()){ const k=Math.PI*(D.p/1000)/(lamM()*Lm());
-    return airy(k*Math.hypot(u-s2/2,dy))+airy(k*Math.hypot(u+s2/2,dy)); }
-  const pk=r=>r<=r0?1:0;
-  return Math.min(1,pk(Math.hypot(u-s2/2,dy))+pk(Math.hypot(u+s2/2,dy))); }
+function lichtAuf(u,dy,r0,nur){ const s2=punktAbstand();
+  const k=beugEin()? Math.PI*(D.p/1000)/(lamM()*Lm()) : 0;
+  const bei=v=>{ const r=Math.hypot(u-v*s2/2,dy); return beugEin()? airy(k*r) : (r<=r0?1:0); };
+  if(nur) return bei(nur);                          /* nur der eine Punkt (−1 oder +1) */
+  return beugEin()? bei(-1)+bei(1) : Math.min(1,bei(-1)+bei(1)); }
 /* Was eine Sehzelle der Breite aM (m) mit der Mitte bei um meldet. Ohne Beugung zählt nur,
    ob einer der beiden Punkte in diese Zelle fällt. */
 function zellLicht(um,aM){ const s2=punktAbstand();
@@ -1227,20 +1242,28 @@ function malBeugung(){ const {c,w,h}=groesse(cvB); if(!w||!h) return;
      gefüllt, die Linie bleibt schwarz - auf hellem Grund sieht man die Farbe sonst kaum. */
   const yk=y0+yZell+4;
   if(kurve){
-    const bahn=[];
-    for(let x=0;x<=w;x+=1){ const I=Math.min(1,inten(x)/2);
-      bahn.push([x,yk+yKurve-I*yKurve*0.92]); }
-    c.beginPath(); c.moveTo(0,yk+yKurve);
-    bahn.forEach(([x,y])=>c.lineTo(x,y));
-    c.lineTo(w,yk+yKurve); c.closePath();
-    c.fillStyle='rgba('+LF[0]+','+LF[1]+','+LF[2]+',.60)'; c.fill();
+    /* Entweder die Summe, die wirklich auf die Netzhaut fällt, oder beide Scheibchen einzeln.
+       Einzeln ist das Rayleigh-Kriterium unmittelbar abzulesen: Liegt das Maximum des einen im
+       ersten Minimum des anderen, sind die Punkte gerade noch zu trennen. Der Maßstab bleibt
+       in beiden Fällen derselbe (ein Scheibchen allein kommt also auf halbe Höhe), damit man
+       sieht, wie sich die beiden Kurven zur Summe addieren. */
+    const kurven=D.einzeln?[-1,1]:[0];
+    kurven.forEach(v=>{
+      const bahn=[];
+      for(let x=0;x<=w;x+=1){ const I=Math.min(1,(v?lichtAuf((x-mitte)/px,0,r0,v):inten(x))/2);
+        bahn.push([x,yk+yKurve-I*yKurve*0.92]); }
+      c.beginPath(); c.moveTo(0,yk+yKurve);
+      bahn.forEach(([x,y])=>c.lineTo(x,y));
+      c.lineTo(w,yk+yKurve); c.closePath();
+      c.fillStyle='rgba('+LF[0]+','+LF[1]+','+LF[2]+','+(v?.42:.60)+')'; c.fill();
+      /* Einzeln bekommt jede Kurve die Farbe ihres Punktes aus der Seitenansicht. */
+      c.strokeStyle=v?(v<0?'#f59e0b':'#2563eb'):'#111827'; c.lineWidth=1.8; c.beginPath();
+      bahn.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+      c.stroke(); });
     c.strokeStyle='#334155'; c.lineWidth=1;
     c.beginPath(); c.moveTo(0,yk+yKurve); c.lineTo(w,yk+yKurve); c.stroke();
-    c.strokeStyle='#111827'; c.lineWidth=1.8; c.beginPath();
-    bahn.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
-    c.stroke();
     schrift(c,11); c.fillStyle='#5b6472'; c.textAlign='left';
-    c.fillText('Intensität',6,yk+12); }
+    c.fillText(D.einzeln?'Intensität – jedes Scheibchen für sich':'Intensität – Summe beider Scheibchen',6,yk+12); }
   /* Marken für die beiden Punkte */
   [-1,1].forEach(v=>{ const x=mitte+v*s2/2*px;
     c.strokeStyle='rgba(255,255,255,.5)'; c.setLineDash([3,3]); c.lineWidth=1;
@@ -1411,6 +1434,8 @@ $('bAnsB').onclick=()=>{ D.ansicht='mass'; neu(); };
 $('bZapfen').onclick=()=>{ D.zapfen=ZAPF_ECHT; neu(); };
 $('bBeugAn').onclick=()=>{ D.beugAn=!beugEin(); neu(); };
 $('bWinkel').onclick=()=>{ D.winkel=!D.winkel; neu(); };
+$('bPBuendel').onclick=()=>{ D.pBuendel=!(D.pBuendel!==false); neu(); };
+$('bEinzeln').onclick=()=>{ D.einzeln=!D.einzeln; neu(); };
 /* Lupe über der Seitenansicht: Knöpfe, zwei Finger und Mausrad. */
 $('bSzP').onclick=()=>seiteZoom((D.szoom||1)*1.4);
 $('bSzM').onclick=()=>seiteZoom((D.szoom||1)/1.4);
@@ -1553,11 +1578,12 @@ $('hilfeBody').innerHTML=
 '<section><h3>So bedienst du es</h3><ul><li><b>Gegenstände:</b> Sechs Reiter – <b>Blume</b>, <b>Baum</b>, <b>Haus</b> und drei einzelne <b>Leuchtpunkte</b>. Der gewählte Reiter ist zugleich der Bezug: Messwerte und Diagnose gelten immer für ihn. Darunter stehen seine Entfernung und seine Schalter; der Schalter <b>sichtbar</b> blendet ihn ein und aus. Der Farbpunkt im Reiter ist gefüllt, solange der Gegenstand im Bild ist.</li>'+
 '<li><b>Punkt A, B, C</b> sind Gegenstände ohne Ausdehnung: ein einzelner leuchtender Punkt in frei wählbarer <b>Farbe</b>. Sein Bild auf der Netzhaut ist genau der Zerstreuungskreis – daran sieht man Schärfe und Unschärfe am klarsten. Ein Leuchtpunkt lässt sich <b>frei in der Fläche ziehen</b>: waagerecht ändert sich die Entfernung, senkrecht die Höhe über der Achse (<b>auf die Achse</b> setzt ihn zurück). In der Ansicht <i>maßstäblich</i> geht das Ziehen nach oben und unten ebenfalls.</li>'+
 '<li><b>Punkt 1</b> und <b>Punkt 2</b> setzen bei Blume, Baum und Haus einzeln einen leuchtenden Punkt auf den Gegenstand. Er lässt sich senkrecht verschieben und bekommt dabei die Farbe der Stelle, an der er sitzt.</li>'+
-'<li><b>Zentralstrahl / Bündel:</b> Der Zentralstrahl geht durch die Pupillenmitte und zeigt, wohin ein Punkt abgebildet wird. Das Bündel nutzt die ganze Pupille und ist durchscheinend gefüllt – daran sieht man, wie viel Licht ins Auge kommt und wie groß der Lichtfleck auf der Netzhaut wird.</li>'+
+'<li><b>Zentralstrahl / Bündel:</b> Der Zentralstrahl geht durch die Pupillenmitte und zeigt, wohin ein Punkt abgebildet wird. Das Bündel nutzt die ganze Pupille und ist durchscheinend gefüllt – daran sieht man, wie viel Licht ins Auge kommt und wie groß der Lichtfleck auf der Netzhaut wird. Im Modus „Auflösung“ schaltet derselbe Knopf im Kasten <b>Zwei Punkte</b> beide Punkte zugleich um: Mit dem Zentralstrahl allein bleibt die Zeichnung aufgeräumt, wenn es nur um den Winkel α geht.</li>'+
 '<li><b>Akkommodation</b> macht die Linse dicker; „scharf" setzt gleich den passenden Wert.</li>'+
 '<li><b>Pupille</b> ändert Helligkeit und Schärfentiefe zugleich – und im Modus „Auflösung“ die Größe der Beugungsscheibchen.</li>'+
 '<li><b>Beugung an / ohne Beugung</b> (Modus „Auflösung“): Ohne Beugung bleibt das Bild eines Punktes ein Punkt. Dann begrenzt allein das Raster der Sehzellen, und eine feinere Netzhaut löst immer weiter auf. Mit Beugung ist bei 1,22·λ/p Schluss, auch bei noch so dichten Zellen – der stärkere von beiden setzt die Grenze.</li>'+
 '<li><b>Sehzellen: Abstand und Dichte</b> rastet bei 2,5 µm ein – so fein ist die Netzhaut in der Sehgrube wirklich. Unter dem Regler steht, welchen Zellabstand die Beugung verlangt: Feiner bringt keine neue Einzelheit.</li>'+
+'<li><b>Intensität</b> blendet unter den beiden Streifen den Helligkeitsverlauf ein. Der Knopf daneben schaltet zwischen <b>Summe</b> (was wirklich auf die Netzhaut fällt) und <b>einzeln</b> (jedes Beugungsscheibchen für sich, in den Farben der beiden Punkte) um. Einzeln ist das Rayleigh-Kriterium abzulesen: Liegt das Maximum der einen Kurve im ersten Minimum der anderen, sind die Punkte gerade noch zu trennen. Der Maßstab bleibt derselbe, die beiden Kurven addieren sich also sichtbar zur Summe.</li>'+
 '<li><b>Auflösungswinkel</b> zeichnet den Sehwinkel α und die Grenze in die Seitenansicht: den Abstand d, die Entfernung g, den Winkel α dazwischen (tan α = d/g ≈ α) und als gestrichelten Keil die Auflösungsgrenze. Liegen die Punkte außerhalb des Keils, sind sie zu trennen.</li>'+
 '<li><b>Bildhelligkeit</b> (Kasten „Szene"): Ist das Netzhautbild bei enger Pupille zu dunkel zum Erkennen, hellt der Regler es auf – unabhängig von der Pupille. <b>echte Helligkeit</b> stellt wieder den Wert ein, den die Pupillenöffnung wirklich durchlässt. Die Unschärfe ist absichtlich dreifach übertrieben gezeichnet.</li>'+
 '<li><b>Lupe über der Seitenansicht:</b> Mit zwei Fingern auf dem Bild (am Rechner mit dem Mausrad) oder mit <b>−</b> und <b>+</b> in der Überschrift lässt sich ein Detail vergrößern; ein Finger im Leeren schiebt das Bild, <b>1:1</b> zeigt wieder alles.</li>'+
@@ -1593,7 +1619,7 @@ function uebernimm(d){ if(!d||typeof d!=='object') return;
   D.szoom=Math.max(1,Math.min(SZ_MAX,D.szoom||1));
   D.lupe=Math.max(LUPE_MIN,Math.min(LUPE_MAX,D.lupe||1));
   D.A=breiteVonAlter(D.alter);
-  ['brille','linse','kopf','brenn','kurve','hellEcht','panZu','beugAn','winkel']
+  ['brille','linse','kopf','brenn','kurve','hellEcht','panZu','beugAn','winkel','pBuendel','einzeln']
     .forEach(k=>{ if(typeof d[k]==='boolean') D[k]=d[k]; });
   if(d.zu&&typeof d.zu==='object'){ D.zu={}; Object.keys(d.zu).forEach(k=>{ D.zu[k]=!!d.zu[k]; }); }
   else if(typeof d.mwZu==='boolean') D.zu.mw=d.mwZu;                /* ältere Fassung */
