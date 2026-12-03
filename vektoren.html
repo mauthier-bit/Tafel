@@ -34,6 +34,13 @@
   .sw{border:1px solid #cfd6e0;background:#f8fafc;border-radius:999px;padding:5px 11px;font:700 12px inherit;cursor:pointer;color:#334155;white-space:nowrap;}
   .sw.on{background:#3b82f6;border-color:#3b82f6;color:#fff;}
   .sw:disabled{opacity:.4;cursor:default;}
+  /* Pfeilschalter tragen die Farbe ihres Pfeils, damit klar ist, welcher gemeint ist. */
+  .sw.farb.on{background:var(--pf);border-color:var(--pf);color:#fff;}
+  .sw.farb sub{font-size:9px;}
+  .grp{display:flex;flex-direction:column;gap:3px;align-items:flex-start;}
+  .grp .ch{display:flex;gap:5px;}
+  .gl{font:700 11px inherit;color:#53617a;background:none;border:none;padding:0 2px;cursor:pointer;white-space:nowrap;}
+  .gl:hover{color:#1d4ed8;}
   .go{font-weight:800;font-size:calc(var(--fs) - 1px);font-family:inherit;padding:7px 12px;border:none;border-radius:11px;background:#3b82f6;color:#fff;cursor:pointer;}
   .go.ghost{background:#eef2f7;color:#334155;}
   select{font-size:14px;padding:4px 6px;border:1px solid #cfd6e0;border-radius:8px;font-family:inherit;background:#fff;font-weight:700;color:#1f2430;}
@@ -330,14 +337,19 @@
       <div class="reg"><b>Zeit <i id="bTv">0,0 s</i></b>
         <input type="range" id="bT" min="0" max="1000" step="1" value="0"></div>
       <span class="trenn"></span>
-      <button class="sw on" id="bTeil" title="Die Teilbewegungen als Pfeile zeigen (aneinandergelegt)">Teilbewegungen</button>
-      <button class="sw on" id="bRes" title="Die überlagerte Bewegung als einen Pfeil zeigen">Resultierende</button>
       <button class="sw on" id="bBahn" title="Die Bahn zeichnen">Bahn</button>
-      <button class="sw" id="bBesch" title="Die Beschleunigung als Pfeil zeigen (nur beim Wurf)">Beschleunigung</button>
-      <button class="sw on" id="bWerte" title="Beträge an den Pfeilen anschreiben">Werte am Pfeil</button>
+      <span class="trenn"></span>
+      <span class="grp"><button class="gl" id="bPfeileAlle"
+          title="Alle Pfeile auf einmal ein- oder ausblenden">Pfeile</button>
+        <span class="ch" id="bPfeile"></span></span>
+      <span class="grp"><button class="gl" id="bWerteAlle"
+          title="Alle Zahlenwerte auf einmal ein- oder ausblenden">Werte</button>
+        <span class="ch" id="bWerte"></span></span>
       <span class="trenn"></span>
       <div class="reg"><b>Pfeillänge <i id="bSkalaV">100 %</i></b>
         <input type="range" id="bSkala" min="40" max="220" step="5" value="100"></div>
+      <div class="reg" id="bSkalaABox"><b>Beschleunigung <i id="bSkalaAV">100 %</i></b>
+        <input type="range" id="bSkalaA" min="20" max="300" step="5" value="100"></div>
     </div>
     <div id="bBuehne"><canvas id="bCv"></canvas></div>
     <div class="info" id="bInfo"></div>
@@ -381,8 +393,16 @@
     <li>Die <b>Teilbewegungen</b> werden wie im Reiter „Mathematik“ <i>aneinandergelegt</i>, die
       <b>Resultierende</b> läuft vom Fuß des ersten zur Spitze des letzten Pfeils – es ist dieselbe
       Vektoraddition, nur mit Geschwindigkeiten statt mit reinen Pfeilen.</li>
+    <li><b>Jeder Pfeil einzeln:</b> In der Reihe <b>Pfeile</b> steht für jeden Pfeil ein Schalter in
+      seiner Farbe, in der Reihe <b>Werte</b> einer für seinen Zahlenwert. Ein Tipp auf die kleine
+      Aufschrift „Pfeile“ bzw. „Werte“ schaltet alle auf einmal – so lässt sich eine Aufgabe
+      stellen und erst danach aufdecken. Ein ausgeblendeter Teilpfeil behält seinen Platz in der
+      Kette, die übrigen rutschen also nicht nach.</li>
+    <li><b>Pfeillänge</b> ändert den Maßstab aller Geschwindigkeitspfeile gemeinsam – gemeinsam
+      deshalb, weil die Pfeile sonst nicht mehr zur Addition passen würden. Die
+      <b>Beschleunigung</b> ist eine andere Größe und hat einen eigenen Regler.</li>
     <li>Beim Wurf zeigen die gestrichelten Linien die beiden Teilbewegungen getrennt: gleichförmig
-      waagerecht und freier Fall. <b>Beschleunigung</b> blendet den Pfeil für g ein.</li>
+      waagerecht und freier Fall. Der Pfeil für <b>g</b> ist anfangs ausgeblendet.</li>
   </ul>
 </div></div>
 
@@ -413,8 +433,7 @@ let data={ tab:'mathe',
           viewL:null, viewR:null },
   kraft:{ vorlage:'ebene', zerl:true, res:true, par:false, werte:true, skala:100,
           werk:{} },
-  bew:{ vorlage:'fluss', teil:true, res:true, bahn:true, besch:false, werte:true,
-        skala:100, t:0, werk:{} },
+  bew:{ vorlage:'fluss', bahn:true, skala:100, skalaA:100, t:0, werk:{}, pf:{} },
   fontSize:15, fontBold:false, fontItalic:false };
 
 function schriftSetzen(){ const r=document.documentElement.style;
@@ -1280,7 +1299,14 @@ function wertPfeil(c,x,y,dx,dy,farbe,basis,index,txt,dick,seitlich,weg,abst,qvor
   let qx=-uy, qy=ux;
   if(weg&&(qx*weg.x+qy*weg.y)>0){ qx=-qx; qy=-qy; }
   if(qvor&&(qx*qvor.x+qy*qvor.y)<0){ qx=-qx; qy=-qy; }
-  const ab=(abst===undefined?16:abst);
+  let ab=(abst===undefined?16:abst);
+  if(seitlich){
+    /* Steht die Aufschrift seitlich und ist die Seite eher waagerecht, muss sie um ihre
+       halbe Breite weiter weg, sonst liegt sie auf dem Pfeil. */
+    schrift(c,14,true); let bre=c.measureText(basis).width;
+    schrift(c,14*0.72,true); if(index) bre+=c.measureText(index).width;
+    if(txt){ schrift(c,12,true); bre=Math.max(bre,c.measureText(txt).width); }
+    ab+=Math.sign(ab||1)*Math.abs(qx)*bre/2; }
   const bx=seitlich? x+dx/2+qx*ab : x+dx+ux*14;
   const by=(seitlich? y+dy/2+qy*ab : y+dy+uy*14)+4;
   const br=formel(c,bx,by,basis,index,farbe,14,true);
@@ -1583,6 +1609,19 @@ schiefwurf:{ name:'Schiefer Wurf', tempo:0.4,
       ['Geschwindigkeit jetzt',Z(Math.hypot(r.vx,vy),1)+' m/s']]; } }
 };
 
+/* Die ersten Fassungen kannten nur Gruppenschalter (Teilbewegungen, Resultierende,
+   Beschleunigung, Werte am Pfeil). Alte Zustände werden darauf abgebildet. */
+function bAltSicht(bw,werk){
+  if(bw.teil===undefined&&bw.res===undefined&&bw.besch===undefined&&bw.werte===undefined) return {};
+  const w=bw.werte!==false, pf={};
+  Object.keys(BEW).forEach(nm=>{ const V=BEW[nm];
+    const p=Object.assign({},V.std,werk[nm]||{}), o={};
+    V.teile(p,0).forEach((T,i)=>{ o['p'+i]={an:bw.teil!==false, wert:w}; });
+    o.res={an:bw.res!==false, wert:w};
+    if(V.besch) o.a={an:!!bw.besch, wert:w};
+    pf[nm]=o; });
+  return pf; }
+
 function bP(){ const b=B(), v=BEW[b.vorlage];
   b.werk[b.vorlage]=Object.assign({},v.std,b.werk[b.vorlage]||{});
   return b.werk[b.vorlage]; }
@@ -1613,6 +1652,55 @@ function bReglerSetzen(){
     const i=$('br-'+rg.k), a=$('bv-'+rg.k);
     if(i&&document.activeElement!==i&&+i.value!==p[rg.k]) i.value=p[rg.k];
     if(a) a.textContent=Z(p[rg.k],rg.step<0.5?2:(Number.isInteger(rg.step)?0:1))+' '+rg.e; }); }
+
+/* Welche Pfeile hat die laufende Vorlage? Die Schlüssel p0, p1 … (Teilbewegungen),
+   res (Resultierende) und a (Beschleunigung) sind fest - an ihnen hängt, was
+   eingeblendet ist. Formelzeichen und Farbe kommen aus der Vorlage selbst. */
+function bPfeilListe(){
+  const V=BEW[B().vorlage], p=bP();
+  const l=V.teile(p,0).map((T,i)=>({k:'p'+i, basis:T.basis, index:T.index, farbe:T.farbe}));
+  const r=V.res(p,0);
+  l.push({k:'res', basis:r.basis, index:r.index||'res', farbe:'#059669'});
+  if(V.besch){ const a=V.besch(p,0); l.push({k:'a', basis:a.basis, index:a.index, farbe:a.farbe}); }
+  return l; }
+
+/* Sichtbarkeit je Vorlage und Pfeil: {an, wert}. Der Beschleunigungspfeil ist
+   anfangs aus, alles andere an. */
+function bS(){ const b=B();
+  b.pf=b.pf||{};
+  const st=b.pf[b.vorlage]=b.pf[b.vorlage]||{};
+  bPfeilListe().forEach(e=>{ if(!st[e.k]||typeof st[e.k]!=='object')
+    st[e.k]={an:e.k!=='a', wert:true}; });
+  return st; }
+
+const fHtml=(basis,index)=>basis+(index?'<sub>'+index+'</sub>':'');
+
+function bPfeileBauen(){
+  const bx=$('bPfeile'), wx=$('bWerte');
+  bx.innerHTML=''; wx.innerHTML='';
+  bS();
+  bPfeilListe().forEach(e=>{
+    const mach=(host,feld,titel)=>{
+      const kn=document.createElement('button');
+      kn.className='sw farb'; kn.style.setProperty('--pf',e.farbe);
+      kn.innerHTML=fHtml(e.basis,e.index);
+      kn.title=titel; kn.dataset.k=e.k; kn.dataset.f=feld;
+      kn.onclick=()=>{ const st=bS()[e.k]; st[feld]=!st[feld]; bMalen(); sync(); };
+      host.appendChild(kn); };
+    mach(bx,'an','Diesen Pfeil ein- und ausblenden');
+    mach(wx,'wert','Den Zahlenwert an diesem Pfeil ein- und ausblenden'); }); }
+
+function bPfeileSetzen(){ const st=bS();
+  ['bPfeile','bWerte'].forEach(id=>$(id).querySelectorAll('button').forEach(kn=>{
+    const e=st[kn.dataset.k]; if(!e) return;
+    kn.classList.toggle('on',!!e[kn.dataset.f]);
+    if(kn.dataset.f==='wert') kn.disabled=!e.an; })); }
+
+/* Die kleine Aufschrift über der Reihe schaltet alle auf einmal. */
+function bAlle(feld){ const st=bS(), schl=bPfeilListe().map(e=>e.k);
+  const an=schl.some(k=>st[k][feld]);
+  schl.forEach(k=>{ st[k][feld]=!an; });
+  bMalen(); sync(); }
 
 /* Zeit setzen (0 = Anfang) und Regler nachziehen. */
 function bZeit(t){ const v=BEW[B().vorlage], tm=bTmax();
@@ -1647,7 +1735,11 @@ function bMalen(){
   const q=V.pos(p,t), X=A.X(q.x), Y=A.Y(q.y);
   if(V.koerper) V.koerper(c,A,p,t,X,Y);
   else { c.save(); c.fillStyle='#1f2937'; c.beginPath(); c.arc(X,Y,7,0,7); c.fill(); c.restore(); }
-  /* Pfeile: Teilbewegungen aneinandergelegt, Resultierende vom Anfang zum Ende */
+  /* Pfeile: Teilbewegungen aneinandergelegt, Resultierende vom Anfang zum Ende.
+     Jeder Pfeil und jeder Zahlenwert lässt sich einzeln ein- und ausblenden; ein
+     ausgeblendeter Teilpfeil behält seinen Platz in der Kette, damit die
+     übrigen Pfeile dort bleiben, wo sie hingehören. */
+  const st=bS();
   const sp=(95*(b.skala/100))/Math.max(1e-6,V.vmax(p));
   const teile=V.teile(p,t), res=V.res(p,t);
   /* Liegen alle Teilpfeile auf einer Geraden (Flussfahrt, Rolltreppe), dann liegen auch
@@ -1664,32 +1756,36 @@ function bMalen(){
   const p10=teile.length?{x:teile[0].vx*sp, y:-teile[0].vy*sp}:{x:0,y:0};
   const si=(rx0*p10.y-ry0*p10.x)>=0?1:-1;
   const qKette={x:-si*ry0, y:si*rx0};
-  if(b.teil){ let cx=X, cy=Y;
-    teile.forEach((T,i)=>{ const dx=T.vx*sp, dy=-T.vy*sp;
+  let cx=X, cy=Y, teilAn=0;
+  teile.forEach((T,i)=>{ const dx=T.vx*sp, dy=-T.vy*sp, e=st['p'+i]||{};
+    if(e.an){ teilAn++;
       wertPfeil(c,cx,cy,dx,dy,T.farbe,T.basis,T.index,
-        b.werte?Z(Math.hypot(T.vx,T.vy),2)+' m/s':'',3,true,null,
-        einGerade?22+30*i:18, einGerade?qSeite:qKette);
-      cx+=dx; cy+=dy; }); }
-  if(b.res){ const rx=res.vx*sp, ry=-res.vy*sp, rtxt=b.werte?Z(Math.hypot(res.vx,res.vy),2)+' m/s':'';
+        e.wert?Z(Math.hypot(T.vx,T.vy),2)+' m/s':'',3,true,null,
+        einGerade?22+30*i:18, einGerade?qSeite:qKette); }
+    cx+=dx; cy+=dy; });
+  if(st.res.an){ const rx=res.vx*sp, ry=-res.vy*sp;
+    const rtxt=st.res.wert?Z(Math.hypot(res.vx,res.vy),2)+' m/s':'';
     if(einGerade)
       wertPfeil(c,X,Y,rx,ry,'#059669',res.basis,res.index||'res',rtxt,4,true,null,-26,qSeite);
-    else if(b.teil&&teile.length>1)
+    else if(teilAn>1)
       wertPfeil(c,X,Y,rx,ry,'#059669',res.basis,res.index||'res',rtxt,4,true,null,20,
         {x:-qKette.x, y:-qKette.y});
     else wertPfeil(c,X,Y,rx,ry,'#059669',res.basis,res.index||'res',rtxt,4); }
-  if(b.besch&&V.besch){ const a=V.besch(p,t);
-    const sa=(70*(b.skala/100))/Math.max(1e-6,V.amax(p));
-    /* Der Beschleunigungspfeil zeigt oft in dieselbe Richtung wie eine Teilgeschwindigkeit
-       (beim Wurf nach unten). Er startet deshalb ein Stück daneben. */
+  if(V.besch&&st.a&&st.a.an){ const a=V.besch(p,t);
+    /* Die Beschleunigung hat eine andere Einheit als die Geschwindigkeiten; ihr Pfeil
+       hängt deshalb an einem eigenen Regler. */
+    const sa=(70*(b.skala/100)*(b.skalaA/100))/Math.max(1e-6,V.amax(p));
+    /* Er zeigt oft in dieselbe Richtung wie eine Teilgeschwindigkeit (beim Wurf nach
+       unten) und startet deshalb ein Stück daneben. */
     const ax=a.ax*sa, ay=-a.ay*sa, L=Math.hypot(ax,ay)||1;
     wertPfeil(c,X-ay/L*20,Y+ax/L*20,ax,ay,a.farbe,a.basis,a.index,
-      b.werte?Z(Math.hypot(a.ax,a.ay),2)+' m/s²':'',3); }
-  bReglerSetzen();
+      st.a.wert?Z(Math.hypot(a.ax,a.ay),2)+' m/s²':'',3); }
+  bReglerSetzen(); bPfeileSetzen();
   $('bTv').textContent=Z(t,1)+' s';
   $('bSkalaV').textContent=b.skala+' %';
-  ['bTeil','bRes','bBahn','bBesch','bWerte'].forEach((id,i)=>
-    $(id).classList.toggle('on',[b.teil,b.res,b.bahn,b.besch,b.werte][i]));
-  $('bBesch').disabled=!V.besch; $('bBesch').style.opacity=V.besch?1:.45;
+  $('bSkalaAV').textContent=b.skalaA+' %';
+  $('bSkalaABox').hidden=!V.besch;
+  $('bBahn').classList.toggle('on',b.bahn);
   $('bInfo').innerHTML=V.werte(p,t).map(z=>z[0]+' = <b>'+z[1]+'</b>').join(' · '); }
 
 function bAn(){
@@ -1705,14 +1801,17 @@ function bStart(){ if(bLauf) return;
   bLauf=true; bLetzte=0; $('bGo').textContent='❚❚ Pause'; requestAnimationFrame(bAn); }
 function bHalt(){ bLauf=false; $('bGo').textContent='▶ Start'; }
 
-$('bVorlage').onchange=()=>{ bHalt(); B().vorlage=$('bVorlage').value; bReglerBauen(); bZeit(0); bMalen(); sync(); };
+$('bVorlage').onchange=()=>{ bHalt(); B().vorlage=$('bVorlage').value;
+  bReglerBauen(); bPfeileBauen(); bZeit(0); bMalen(); sync(); };
 $('bGo').onclick=()=>{ if(bLauf){ bHalt(); sync(); } else bStart(); bMalen(); };
 $('bReset').onclick=()=>{ bHalt(); bZeit(0); bMalen(); sync(); };
 $('bT').addEventListener('input',()=>{ bHalt(); bZeit(bTmax()*(+$('bT').value)/1000); bMalen(); });
 $('bT').addEventListener('change',()=>sync());
-['bTeil','bRes','bBahn','bBesch','bWerte'].forEach((id,i)=>$(id).onclick=()=>{
-  const b=B(), feld=['teil','res','bahn','besch','werte'][i]; b[feld]=!b[feld]; bMalen(); sync(); });
+$('bBahn').onclick=()=>{ const b=B(); b.bahn=!b.bahn; bMalen(); sync(); };
+$('bPfeileAlle').onclick=()=>bAlle('an');
+$('bWerteAlle').onclick=()=>bAlle('wert');
 $('bSkala').addEventListener('input',()=>{ B().skala=+$('bSkala').value; bMalen(); sync(); });
+$('bSkalaA').addEventListener('input',()=>{ B().skalaA=+$('bSkalaA').value; bMalen(); sync(); });
 
 /* =================== Hilfe, Schrift, Reiter =================== */
 $('hBtn').onclick=()=>$('hilfe').hidden=false;
@@ -1739,7 +1838,7 @@ function sync(){ if(window.parent===window) return;     /* allein geöffnet: nic
 
 function uebernehmen(d){
   if(!d||typeof d!=='object') return;
-  data.tab=(d.tab==='kraft')?'kraft':'mathe';
+  data.tab=['kraft','bew'].includes(d.tab)?d.tab:'mathe';
   const m=(d.mathe&&typeof d.mathe==='object')?d.mathe:{};
   const vek=Array.isArray(m.vek)?m.vek.filter(v=>v&&isFinite(v.x1)).slice(0,8).map(v=>({
     id:v.id|0||1, x1:+v.x1||0, y1:+v.y1||0, x2:+v.x2||0, y2:+v.y2||0 })):vekStd();
@@ -1759,18 +1858,20 @@ function uebernehmen(d){
     skala:Math.max(40,Math.min(220,k.skala||100)),
     werk:(k.werk&&typeof k.werk==='object')?JSON.parse(JSON.stringify(k.werk)):{} };
   const bw=(d.bew&&typeof d.bew==='object')?d.bew:{};
+  const werk=(bw.werk&&typeof bw.werk==='object')?JSON.parse(JSON.stringify(bw.werk)):{};
   data.bew={ vorlage:BEW[bw.vorlage]?bw.vorlage:'fluss',
-    teil:bw.teil!==false, res:bw.res!==false, bahn:bw.bahn!==false,
-    besch:!!bw.besch, werte:bw.werte!==false,
-    skala:Math.max(40,Math.min(220,bw.skala||100)), t:0,
-    werk:(bw.werk&&typeof bw.werk==='object')?JSON.parse(JSON.stringify(bw.werk)):{} };
+    bahn:bw.bahn!==false,
+    skala:Math.max(40,Math.min(220,bw.skala||100)),
+    skalaA:Math.max(20,Math.min(300,bw.skalaA||100)), t:0, werk:werk,
+    pf:(bw.pf&&typeof bw.pf==='object')?JSON.parse(JSON.stringify(bw.pf)):bAltSicht(bw,werk) };
   data.fontSize=Math.max(9,Math.min(30,d.fontSize||15));
   data.fontBold=!!d.fontBold; data.fontItalic=!!d.fontItalic;
   mAuswahl=null; bHalt();
   schriftSetzen();
   $('kVorlage').value=data.kraft.vorlage; $('kSkala').value=data.kraft.skala;
   $('bVorlage').value=data.bew.vorlage; $('bSkala').value=data.bew.skala;
-  kReglerBauen(); bReglerBauen(); bZeit(0);
+  $('bSkalaA').value=data.bew.skalaA;
+  kReglerBauen(); bReglerBauen(); bPfeileBauen(); bZeit(0);
   setTab(data.tab,true); }
 
 addEventListener('message',e=>{ if(window.parent===window||e.source!==window.parent) return;
@@ -1799,7 +1900,8 @@ window.addEventListener('load',()=>{
   schriftSetzen();
   $('kVorlage').value=data.kraft.vorlage; $('kSkala').value=data.kraft.skala;
   $('bVorlage').value=data.bew.vorlage; $('bSkala').value=data.bew.skala;
-  kReglerBauen(); bReglerBauen(); bZeit(data.bew.t||0);
+  $('bSkalaA').value=data.bew.skalaA;
+  kReglerBauen(); bReglerBauen(); bPfeileBauen(); bZeit(data.bew.t||0);
   setTab(data.tab,true);
   if(window.ResizeObserver){
     new ResizeObserver(()=>{ if(data.tab==='mathe') mMalen(); }).observe($('mBuehne'));

@@ -5479,9 +5479,18 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       **Resultierende** läuft vom Fuß des ersten zur Spitze des letzten Pfeils – dieselbe
       Vektoraddition, nur mit Geschwindigkeiten. Liegen alle Pfeile auf einer Geraden (Flussfahrt,
       Rolltreppe), bekommt jede Aufschrift eine eigene Zeile, sonst liegen die der Teilpfeile außen
-      am Dreieck und die der Resultierenden auf der Gegenseite.
-    - Weitere Schalter: **Bahn** (gelaufener Teil kräftig, Rest blass), **Beschleunigung** (Pfeil für
-      g, nur beim Wurf), **Werte am Pfeil**, **Pfeillänge** (40–220 %).
+      am Dreieck und die der Resultierenden auf der Gegenseite; seitliche Aufschriften rücken um
+      ihre halbe Breite weg, damit sie nicht auf dem Pfeil liegen.
+    - **Jeder Pfeil und jeder Zahlenwert einzeln:** Die Reihe **Pfeile** hat für jeden Pfeil der
+      Vorlage einen Schalter **in dessen Farbe** (v_Boot, v_Fluss, v_res, g …), die Reihe **Werte**
+      einen für seinen Zahlenwert; ein Tipp auf die kleine Aufschrift „Pfeile" bzw. „Werte"
+      schaltet alle auf einmal (Aufgabe stellen, danach aufdecken). Ein ausgeblendeter Teilpfeil
+      **behält seinen Platz in der Kette**, die übrigen rutschen also nicht nach. Die Einstellung
+      gehört zur Vorlage und wird je Vorlage gemerkt.
+    - Weitere Schalter: **Bahn** (gelaufener Teil kräftig, Rest blass). **Pfeillänge** (40–220 %)
+      skaliert alle **Geschwindigkeitspfeile gemeinsam** – einzeln skaliert würden sie nicht mehr
+      zur Addition passen. Die **Beschleunigung** ist eine andere Größe und hat deshalb einen
+      eigenen Regler (20–300 %), der nur bei den Würfen erscheint.
     - Beim Wurf zeigen gestrichelte Linien die beiden Teilbewegungen getrennt: **gleichförmig**
       waagerecht und **freier Fall** senkrecht.
   - Zustand (Vektoren, Kopien, Koordinatensystem, Vorlage, Reglerstände) liegt im Tafelobjekt und geht
