@@ -4606,6 +4606,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
     **Einstellen**, **Auge und Brille** oder **Messwerte** klappt den Kasten zu und wieder auf –
     auf kleinen Flächen bleibt so mehr Platz für die Zeichnung. Der Zustand wird mitgeteilt.
+  - **Auch die Angaben in der Seitenansicht klappen zu:** Der Text links oben (im Modus
+    „Abbildung" die Entfernungen, im Modus „Auflösung" Punkte, Sehwinkel und Grenze) verdeckt
+    an der Tafel leicht den Gegenstand – und oft soll die Klasse erst das Bild sehen und die
+    Zahlen danach. Ein Tipp darauf klappt ihn zu, übrig bleibt **„▸ Entfernungen"** bzw.
+    **„▸ Punkte und Winkel"**; ein Tipp darauf holt ihn zurück. Ein Griff (Gegenstand,
+    Leuchtpunkt) hat Vorrang, damit ein Punkt, der gerade dort oben steht, ziehbar bleibt.
   - **A− / A+** ändern die Schriftgröße, **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und
     Netzhautbild als Bild auf die Tafel bzw. in die Zwischenablage, **⇪** gibt die ganze
     Einstellung als QR-Code an die Klasse.

@@ -571,7 +571,7 @@ const hText=h=>Math.abs(h)<5e-4?'auf der Achse'
 let D={ akk:0, p:4, L:24, alter:20, A:10, brilleD:0, brille:false, linse:true, kopf:true, brenn:false,
         modus:'abb', ansicht:'an', ref:0, obj:OBJ_STD(), fontSize:14, zu:{}, lupe:1, kurve:false,
         dPkt:1.0, zapfen:2.5, lam:550, hellA:0.25, hellEcht:true, szoom:1, scx:0.5, scy:0.5,
-        panZu:false, beugAn:true, winkel:false, pBuendel:true, einzeln:false };
+        panZu:false, beugAn:true, winkel:false, pBuendel:true, einzeln:false, infoZu:false };
 
 const nObj=()=>D.obj.length;
 const refObj=()=>D.obj[Math.max(0,Math.min(nObj()-1,D.ref))];
@@ -1010,20 +1010,35 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
   /* Sehzellen und Beugungsscheibchen auf der Netzhaut selbst (nur anschaulich) */
   if(lupe&&an) malNetzZellen(c,lupe,cx,ym,R,Ry,s);
 
-  /* ---- Beschriftung ---- */
-  schrift(c,12); c.textAlign='left'; let ly=Math.round(16*KS());
-  const zeile=(t,f)=>{ c.fillStyle=f; c.fillText(t,10,ly); ly+=Math.round(17*KS()); };
+  /* ---- Beschriftung ----
+     Die Angaben lassen sich zuklappen: An der Tafel verdecken sie sonst den Gegenstand, und
+     oft soll die Klasse erst das Bild sehen und die Zahlen danach. Ein Tipp auf den Block
+     klappt ihn zu und wieder auf; zugeklappt bleibt nur das Dreieck mit der Überschrift. */
+  const zeilen=[];
+  const zeile=(t,f,px)=>zeilen.push({t,f,px:px||12});
   if(D.modus==='beug'){ zeile('zwei Punkte, '+nf(D.dPkt,1)+' mm auseinander in '+gText(gm()),'#f59e0b');
-    schrift(c,11);
-    zeile('Sehwinkel α = '+bogen(winkelRad())+'   (tan α = d/g ≈ α)','#5b6472');
+    zeile('Sehwinkel α = '+bogen(winkelRad())+'   (tan α = d/g ≈ α)','#5b6472',11);
     const trenn=winkelRad()>=grenzWinkel();
     zeile('Grenze '+bogen(grenzWinkel())+' – gesetzt von der '+(grenzGrund()==='Beugung'?'Beugung':'Sehzellendichte')+
           ': α ist '+(trenn?'größer, die Punkte sind zu trennen':'kleiner, die Punkte verschmelzen'),
-          trenn?'#15803d':'#b91c1c');
-    if(akkSoll()>D.A+0.05) zeile('näher als der Nahpunkt: das Auge kann nicht scharf stellen','#b91c1c');
-    zeile('Winkel '+Math.round(uebert)+'-fach übertrieben gezeichnet','#5b6472'); schrift(c,12); }
+          trenn?'#15803d':'#b91c1c',11);
+    if(akkSoll()>D.A+0.05) zeile('näher als der Nahpunkt: das Auge kann nicht scharf stellen','#b91c1c',11);
+    zeile('Winkel '+Math.round(uebert)+'-fach übertrieben gezeichnet','#5b6472',11); }
   else { D.obj.forEach((o,i)=>{ if(!o.an) return;
       zeile(objName(o)+' in '+gText(o.g)+(i===D.ref?'  (Bezug)':''),objFarbe(o)); }); }
+  if(D.infoZu) zeilen.length=0;
+  if(D.infoZu) zeilen.push({t:D.modus==='beug'?'Punkte und Winkel':'Entfernungen',f:'#5b6472',px:12});
+  c.textAlign='left';
+  const zh=Math.round(17*KS()), ein=Math.round(14*KS());
+  let ly=Math.round(16*KS()), br=0;
+  zeilen.forEach(z=>{ schrift(c,z.px); c.fillStyle=z.f; c.fillText(z.t,10+ein,ly);
+    br=Math.max(br,c.measureText(z.t).width); ly+=zh; });
+  /* Das Dreieck zeigt, dass hier etwas auf- und zugeht */
+  schrift(c,12); c.fillStyle=zeilen.length?zeilen[0].f:'#5b6472';
+  c.fillText(D.infoZu?'▸':'▾',10,Math.round(16*KS()));
+  GEO.infoBox={x:4,y:Math.round(16*KS())-Math.round(13*KS()),
+               w:ein+br+10,h:zeilen.length*zh+Math.round(5*KS())};
+  schrift(c,12);
   schrift(c,11); c.fillStyle='#5b6472';
   c.fillText(D.linse?'Hornhaut und Linse als eine Linse':'ohne Linse: nur die Blende (Lochkamera)',10,h-8);
   c.textAlign='right';
@@ -1588,6 +1603,11 @@ function griffBei(x,y){ let best=null, bd=1e9;
   return best; }
 cvS.addEventListener('pointerdown',e=>{
   const o=ortVon(e), g=griffBei(o.x,o.y);
+  /* Tipp auf die Angaben links oben: auf- oder zuklappen. Ein Griff hat Vorrang, sonst ließe
+     sich ein Leuchtpunkt, der gerade dort oben steht, nicht mehr ziehen. */
+  const ib=GEO.infoBox;
+  if(!g&&ib&&o.x>=ib.x&&o.x<=ib.x+ib.w&&o.y>=ib.y&&o.y<=ib.y+ib.h){
+    D.infoZu=!D.infoZu; e.preventDefault(); neu(); return; }
   /* Ins Detail gezoomt lässt sich das Bild mit einem Finger im Leeren verschieben. */
   if(!g){ if((D.szoom||1)>1.001){ zieh={typ:'schieb',cx:e.clientX,cy:e.clientY};
       try{ cvS.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); }
@@ -1682,6 +1702,7 @@ $('hilfeBody').innerHTML=
 '<li><b>Einstellungen</b> (Zahnrad oben): Dort steht der Umschalter <b>in Dioptrien / als Brennweite</b> – dieselben Werte, einmal als Brechkraft D und einmal als Brennweite f = 1/D.</li>'+
 '<li><b>Bedienelemente ausblenden:</b> Der kleine Pfeil oben rechts schiebt die ganze Spalte mit den Bedienelementen nach rechts weg – die Zeichnung bekommt dann die volle Fläche. Derselbe Pfeil holt sie wieder zurück.</li>'+
 '<li><b>Kästen zuklappen:</b> Ein Tipp auf die Überschrift von <b>Gegenstände</b>, <b>Zwei Punkte</b>, <b>Einstellen</b>, <b>Auge und Brille</b> oder <b>Messwerte</b> klappt den Kasten zu und wieder auf – auf kleinen Bildschirmen bleibt so mehr Platz für die Zeichnung.</li>'+
+'<li><b>Angaben in der Seitenansicht zuklappen:</b> Ein Tipp auf den Text links oben (Entfernungen bzw. Punkte und Winkel) klappt ihn zu – übrig bleibt das Dreieck mit der Überschrift. So sieht die Klasse erst das Bild und die Zahlen erst, wenn sie drankommen.</li>'+
 '<li><b>A− / A+</b> ändern die Schriftgröße, <b>Bild → Tafel</b> und <b>Kopieren</b> geben die Ansicht als Bild weiter, <b>⇪</b> die ganze Einstellung als QR-Code.</li></ul></section>'+
 '<section><h3>Was man ausprobieren sollte</h3><ul><li>Einen Gegenstand auf 25 cm stellen – das ist die deutliche Sehweite – und „scharf" drücken: Es braucht genau 4 dpt Akkommodation.</li>'+
 '<li>Alter auf 60 Jahre stellen und es noch einmal versuchen – das ist die Alterssichtigkeit.</li>'+
@@ -1709,7 +1730,7 @@ function uebernimm(d){ if(!d||typeof d!=='object') return;
   D.szoom=Math.max(1,Math.min(SZ_MAX,D.szoom||1));
   D.lupe=Math.max(LUPE_MIN,Math.min(LUPE_MAX,D.lupe||1));
   D.A=breiteVonAlter(D.alter);
-  ['brille','linse','kopf','brenn','kurve','hellEcht','panZu','beugAn','winkel','pBuendel','einzeln']
+  ['brille','linse','kopf','brenn','kurve','hellEcht','panZu','beugAn','winkel','pBuendel','einzeln','infoZu']
     .forEach(k=>{ if(typeof d[k]==='boolean') D[k]=d[k]; });
   if(d.zu&&typeof d.zu==='object'){ D.zu={}; Object.keys(d.zu).forEach(k=>{ D.zu[k]=!!d.zu[k]; }); }
   else if(typeof d.mwZu==='boolean') D.zu.mw=d.mwZu;                /* ältere Fassung */
