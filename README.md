@@ -4394,8 +4394,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Wird die Fläche schmal (Tafel-Objekt, iPad hochkant), rutschen sie in eine zweite Kopfzeile.
     Daneben liegt das **Zahnrad**: Dahinter steckt das Fenster **Einstellungen**, derzeit mit dem
     Umschalter **in Dioptrien / als Brennweite**.
-  - **Sechs Gegenstände in Reitern:** **Blume, Baum und Haus** sowie drei einzelne
-    **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Ein Reiter
+  - **Sechs Gegenstände in Reitern:** **Blume (0,30 m), Mensch (1,5 m) und Haus (7 m)** sowie drei einzelne
+    **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Der Mensch
+    hat den früheren Baum (6 m) abgelöst: Mit 1,5 m liegt er der Größe nach genau zwischen Blume
+    und Haus, und jeder schätzt die Entfernung zu ihm aus eigener Erfahrung. Ältere Tafelobjekte und
+    Teilen-Links, die noch einen Baum führen, werden beim Laden auf den Menschen umgesetzt und
+    behalten dabei Entfernung und Schalter. Ein Reiter
     je Gegenstand in **einer Zeile**, die die ganze Breite des Kastens ausnutzt (die Leuchtpunkte
     nur als farbige Buchstaben **A**, **B**, **C**); der gewählte Reiter ist zugleich der **Bezug** – Messwerte und Diagnose gelten
     immer für ihn. Darunter stehen seine Entfernung (Regler, 11 cm bis 60 m) und seine Schalter;
@@ -4412,7 +4416,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Die Messwerte nennen dann die Höhe, den Winkel zur Achse und den Ort des Bildpunktes auf der
     Netzhaut (tan α · L) – und in beiden unteren Bildern steht der Punkt an der richtigen Stelle,
     im Netzhautbild also spiegelbildlich.
-  - **Punkte auf dem Gegenstand:** Bei Blume, Baum und Haus lassen sich **Punkt 1** und
+  - **Punkte auf dem Gegenstand:** Bei Blume, Mensch und Haus lassen sich **Punkt 1** und
     **Punkt 2** einzeln einblenden und
     am Gegenstand senkrecht verschieben. Jeder Punkt nimmt die **Farbe der Stelle** an, an der er
     gerade sitzt – oben auf der Blüte rosa, in der Blütenmitte gelb, am Stängel grün.
@@ -4426,7 +4430,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Auftreffpunkten, nicht die Sehne dazwischen.
   - **anschaulich oder maßstäblich:** Maßstäblich stimmen Winkel und Größen – dann liegen die
     Gegenstände allerdings weit außerhalb des Bildes und ein naher läuft oben und unten heraus.
-    Maßstäblich werden Blume, Baum und Haus deshalb **gar nicht gezeichnet** – nur ihr Licht
+    Maßstäblich werden Blume, Mensch und Haus deshalb **gar nicht gezeichnet** – nur ihr Licht
     kommt von links herein; sichtbar bleiben die Leuchtpunkte, die dort nach oben und unten
     gezogen werden können.
     **Anschaulich** holt alles näher heran: Die Entfernungen sind logarithmisch verkürzt, jede Art
