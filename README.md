@@ -5428,6 +5428,38 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   lassen sich einzeln **als Bild auf die Tafel legen** oder **in die Zwischenablage kopieren**.
   **Figur, Einheit, eingetragene Größen, gesuchte Werte, Hilfslinien, Stützdreiecke, Blickwinkel und
   Darstellung werden mit dem Tafel-Projekt gespeichert.**
+- **Rechnen mit Vektoren** (Mathe 11, Physik 8–10): eigene Seite `vektoren.html`, Knopf **↗ Vektoren**
+  in der Mathe-/Physik-Gruppe. Zwei Reiter, oben die gewohnten Knöpfe **? · Teilen (QR) · 🖼 Tafel ·
+  📋 Kopieren · A−/A+**. Ins Bild kommt immer nur der offene Reiter ohne Bedienzeilen.
+  - **Reiter „Mathematik": zwei Zeichenflächen nebeneinander** (hochkant untereinander), beide mit
+    Gitter, Achsen und Zahlen, beide einzeln zoom- und verschiebbar (Mausrad, zwei Finger;
+    Doppeltipp stellt zurück, **1:1** stellt beide passend ein).
+    - **Links „Vektoren festlegen":** Auf die freie Fläche **ziehen** legt einen Vektor an – Aufsetzen
+      ist der Anfangspunkt, Abheben die Spitze. **Anfangs- und Endpunkt lassen sich ziehen**, am
+      Schaft ziehen verschiebt den ganzen Pfeil. **Fangen** rastet auf ganzen Zahlen ein,
+      **Koordinaten** schreibt die Spalte an die Spitze. Bis zu acht Vektoren **a** … **h**, jeder in
+      eigener Farbe.
+    - **Rechts „Rechnen":** Ein **kurzer Tipp** auf einen Pfeil links legt eine Kopie nach rechts; sie
+      hängt sich hinten an die Kette an. Kopien lassen sich **nur parallel verschieben** – Richtung
+      und Länge bleiben, und kommt ein Fuß nahe an eine Spitze, **rastet er dort ein**. So entsteht
+      die Addition durch Aneinanderhängen; **± umkehren** macht aus dem Pfeil seinen Gegenvektor und
+      damit aus der Addition eine Subtraktion. Der **Ergebnispfeil** läuft vom Fuß des ersten zur
+      Spitze des letzten Pfeils, darunter steht die Rechnung in Koordinaten samt Länge.
+    - **Die Kopien hängen am Original:** Wird ein Vektor links geändert, ändern sich alle Kopien
+      rechts und das Ergebnis mit. Löscht man ihn, verschwinden auch seine Kopien.
+  - **Reiter „Kräfte": fünf Vorlagen** mit Reglern, maßstäblichen Kraftpfeilen und Messwerten:
+    **Schiefe Ebene** (Zerlegung in Hangabtriebs- und Normalkraft), **Slackline** (warum ein fast
+    waagerechtes Band ein Vielfaches der Gewichtskraft aushalten muss), **Motorrad in der Kurve**
+    (Schräglage, Zentripetalkraft, nötige Haftreibungszahl), **Kettenkarussell** (der Winkel stellt
+    sich selbst ein: tan φ = ω²·r/g, iterativ gelöst, weil r vom Winkel abhängt) und **Fadenpendel**
+    (Rückstellkraft F_G · sin φ).
+    - **Zerlegung** zeigt, in welche zwei Richtungen die gegebene Kraft zerlegt wird,
+      **Resultierende** die Summe der gegebenen Kräfte, **Parallelogramm** die Hilfslinien dazu,
+      **Werte am Pfeil** die Beträge. **Pfeillänge** (40–220 %) skaliert alle Pfeile gemeinsam.
+    - Bei **schiefer Ebene, Slackline und Fadenpendel** lässt sich die Figur direkt **im Bild ziehen**.
+  - Zustand (Vektoren, Kopien, Vorlage, Reglerstände) liegt im Tafelobjekt und geht beim Teilen mit;
+    der Bildausschnitt bleibt dabei draußen, damit der QR-Code nicht unnötig dicht wird.
+
 - **3D-Koordinatensystem** (Mathe & Physik): räumliches Koordinatensystem im **Schrägbild** wie im
   Heft (x₁ schräg nach vorne, x₂ nach rechts, x₃ nach oben); Achsen **x₁ x₂ x₃ oder x y z** umschaltbar.
   Schriftgröße mit **A−/A+** oben in der Zeichenfläche oder im **Kontextmenü** (＋/−, fett, kursiv). Bedienen über
