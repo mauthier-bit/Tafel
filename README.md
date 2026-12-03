@@ -4558,7 +4558,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Sehzellendichte:** Der Regler zeigt Abstand *und* Dichte (2,5 µm · 160 000/mm²) und
     **rastet bei 2,5 µm ein** – so fein ist die Netzhaut in der Sehgrube wirklich. Nur bei
     dieser Einrastung steht der blaue Hinweis unter dem Regler, sonst bleibt die Zeile weg;
-    was die Beugung verlangt, sagen die Messwerte. Stellt man
+    was die Beugung verlangt, sagen die Messwerte. Der Bereich ist 1 bis 20 µm, der Regler
+    aber **logarithmisch** geteilt (wie der für die Entfernung): Jede Halbierung des Abstands
+    bekommt gleich viel Weg. Entscheidend ist das am feinen Ende – dort, wo dichtere Zellen
+    nichts mehr bringen, weil die Beugung die Grenze setzt. Dieser Bereich (bei 4 mm Pupille
+    unter 2,0 µm) lag linear auf 5 % des Reglerwegs und war kaum zu treffen, jetzt sind es
+    rund 23 %; die Einrastung auf 2,5 µm sitzt bei 31 %. Stellt man
     die Zellen enger, ändert sich an dem, was sie melden, nichts mehr – die Beugung liefert
     höchstens Einzelheiten im Abstand des Scheibchenradius, dafür genügen Zellen im Abstand r/2
     (bei 4 mm Pupille rund 2 µm). Stellt man sie weiter, geht sichtbar Information verloren.

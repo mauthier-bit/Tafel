@@ -441,7 +441,7 @@
       <div class="reg"><div class="z"><b>Abstand der Punkte</b><span id="vD">1,0 mm</span></div>
         <input type="range" id="rD" min="1" max="200" step="1" value="10"></div>
       <div class="reg"><div class="z"><b>Sehzellen: Abstand und Dichte</b><span id="vZ">2,5 µm</span></div>
-        <input type="range" id="rZ" min="10" max="200" step="1" value="25">
+        <input type="range" id="rZ" min="0" max="1000" step="1" value="306">
         <div class="note" id="zNote"></div></div>
       <div class="reg"><div class="z"><b>Wellenlänge</b><span id="vW">550 nm</span></div>
         <input type="range" id="rW" min="400" max="700" step="10" value="550"></div>
@@ -613,17 +613,27 @@ function dText(Dw,plus){ if(D.brenn) return fText(Dw);
 /* So weit stehen die Zapfen in der Sehgrube wirklich auseinander. Der Regler rastet hier
    ein, damit sich die tatsächliche Sehzellendichte sicher treffen lässt. */
 const ZAPF_ECHT=2.5, ZAPF_RAST=0.15;
+/* Der Sehzellen-Regler hängt logarithmisch an seiner Stellung: Jede Verdopplung des Abstands
+   bekommt gleich viel Weg. Der ganze Bereich bleibt 1 bis 20 µm, aber das feine Ende wird
+   gestreckt - und genau dort liegt die Frage, ob dichtere Zellen überhaupt noch etwas bringen
+   (unter airyR/2 nicht mehr). Linear waren das bei 4 mm Pupille gerade 5 % des Reglerwegs,
+   jetzt sind es rund 23 %. Gerundet wird auf 0,1 µm, wie die Anzeige es zeigt. */
+const ZAPF_MIN=1, ZAPF_MAX=20;
+const zapfVonRegler=v=>{ const a=Math.round(ZAPF_MIN*Math.pow(ZAPF_MAX/ZAPF_MIN,v/1000)*10)/10;
+  return Math.abs(a-ZAPF_ECHT)<=ZAPF_RAST ? ZAPF_ECHT : a; };   /* Einrastung auf die Sehgrube */
+const reglerVonZapf=a=>Math.round(1000*Math.log(a/ZAPF_MIN)/Math.log(ZAPF_MAX/ZAPF_MIN));
 const REG=[['rA','akk',10],['rP','p',10],['rL','L',10],['rAk','alter',1],
-           ['rB','brilleD',10],['rD','dPkt',10],['rZ','zapfen',10],['rW','lam',1]];
+           ['rB','brilleD',10],['rD','dPkt',10],['rW','lam',1]];
 /* Akkommodationsbreite aus dem Alter (Hofstetter, untere Grenze): A = 15 dpt − 0,25 dpt je Jahr.
    Das trifft die Schulwerte gut: 20 Jahre 10 dpt, 45 Jahre knapp 4 dpt, 60 Jahre fast nichts. */
 const breiteVonAlter=j=>Math.max(0.5,Math.round((15-0.25*j)*10)/10);
 function reglerLesen(){ REG.forEach(([id,k,f])=>{ const e=$(id); if(e) D[k]=(+e.value)/f; });
-  if(Math.abs(D.zapfen-ZAPF_ECHT)<=ZAPF_RAST) D.zapfen=ZAPF_ECHT;     /* Einrastung */
   D.A=breiteVonAlter(D.alter);
   D.akk=Math.max(0,Math.min(D.A,D.akk)); }
 function reglerSetzen(){ REG.forEach(([id,k,f])=>{ const e=$(id);
     if(e&&document.activeElement!==e) e.value=String(Math.round(D[k]*f)); });
+  { const r=$('rZ'), soll=String(reglerVonZapf(D.zapfen));
+    if(r&&document.activeElement!==r&&r.value!==soll) r.value=soll; }
   $('rA').max=String(Math.round(D.A*10)); }
 function knoepfe(){ $('bModA').classList.toggle('an',D.modus!=='beug'); $('bModB').classList.toggle('an',D.modus==='beug');
   $('bAnsA').classList.toggle('an',D.ansicht==='an'); $('bAnsB').classList.toggle('an',D.ansicht!=='an');
@@ -1513,6 +1523,7 @@ function scharfStellen(){ const soll=akkSoll();
   else if(soll<-0.05) toast('Schon entspannt ist die Brechkraft zu groß – hier hilft nur eine Brille.'); }
 
 REG.forEach(([id])=>{ const e=$(id); if(e) e.addEventListener('input',()=>{ reglerLesen(); neu(); }); });
+$('rZ').addEventListener('input',()=>{ D.zapfen=zapfVonRegler(+$('rZ').value); neu(); });
 $('bScharf').onclick=scharfStellen;
 $('bPassend').onclick=()=>{ D.brilleD=Math.round((1/Lm()-D0)*10)/10; D.brille=true; neu(); };
 $('bNormal').onclick=()=>{ D.L=24; D.brilleD=0; D.brille=false; D.akk=0; neu(); };
@@ -1691,7 +1702,7 @@ $('hilfeBody').innerHTML=
 '<li><b>Akkommodation</b> macht die Linse dicker; „scharf" setzt gleich den passenden Wert.</li>'+
 '<li><b>Pupille</b> ändert Helligkeit und Schärfentiefe zugleich – und im Modus „Auflösung“ die Größe der Beugungsscheibchen.</li>'+
 '<li><b>Beugung an / ohne Beugung</b> (Modus „Auflösung“): Ohne Beugung bleibt das Bild eines Punktes ein Punkt. Dann begrenzt allein das Raster der Sehzellen, und eine feinere Netzhaut löst immer weiter auf. Mit Beugung ist bei 1,22·λ/p Schluss, auch bei noch so dichten Zellen – der stärkere von beiden setzt die Grenze.</li>'+
-'<li><b>Sehzellen: Abstand und Dichte</b> rastet bei 2,5 µm ein – so fein ist die Netzhaut in der Sehgrube wirklich; nur dann steht der Hinweis darunter. Welchen Zellabstand die Beugung verlangt, sagen die Messwerte.</li>'+
+'<li><b>Sehzellen: Abstand und Dichte</b> geht von 1 bis 20 µm, und zwar <b>logarithmisch</b>: Jede Halbierung des Abstands bekommt gleich viel Reglerweg. Das feine Ende – wo dichtere Zellen nichts mehr bringen, weil die Beugung die Grenze setzt – ist dadurch breit genug zum Einstellen. Bei 2,5 µm rastet der Regler ein, so fein ist die Netzhaut in der Sehgrube wirklich; nur dann steht der Hinweis darunter. Welchen Zellabstand die Beugung verlangt, sagen die Messwerte.</li>'+
 '<li><b>Intensität</b> blendet unter den beiden Streifen den Helligkeitsverlauf ein. Der Knopf daneben schaltet zwischen <b>Summe</b> (was wirklich auf die Netzhaut fällt) und <b>einzeln</b> (jedes Beugungsscheibchen für sich, in den Farben der beiden Punkte) um. Einzeln ist das Rayleigh-Kriterium abzulesen: Liegt das Maximum der einen Kurve im ersten Minimum der anderen, sind die Punkte gerade noch zu trennen. Der Maßstab bleibt derselbe, die beiden Kurven addieren sich also sichtbar zur Summe.</li>'+
 '<li><b>Auflösungswinkel</b> zeichnet den Sehwinkel α und die Grenze in die Seitenansicht: den Abstand d, die Entfernung g, den Winkel α dazwischen (tan α = d/g ≈ α) und als gestrichelten Keil die Auflösungsgrenze. Liegen die Punkte außerhalb des Keils, sind sie zu trennen.</li>'+
 '<li><b>Verstärkung</b> (Regler in der Überschrift über den beiden Bildern): Ist das Netzhautbild bei enger Pupille zu dunkel zum Erkennen, hellt der Regler es auf – unabhängig von der Pupille. <b>echte Helligkeit</b> stellt wieder den Wert ein, den die Pupillenöffnung wirklich durchlässt, <b>Bild umdrehen</b> dreht das Netzhautbild aufrecht. Die Unschärfe aus falscher Akkommodation ist absichtlich stark übertrieben gezeichnet, sonst wäre an einem großen, nahen Gegenstand nichts davon zu sehen; schlechter als ganz ohne Linse wird sie dabei nie. Ohne Linse (Lochkamera) wird maßstäblich gezeichnet: Dort ist der Fleck schon in Wirklichkeit so groß wie die Pupille.</li>'+
