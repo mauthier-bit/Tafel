@@ -4387,6 +4387,10 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   vorn am Augapfel (entspannt 41,7 dpt), dahinter die Netzhaut im Abstand **L** (normal 24 mm).
   Links die **Seitenansicht mit Strahlengang**, darunter **Gegenstand und Netzhautbild
   nebeneinander**, rechts die Regler, die Messwerte und eine Diagnose in Worten.
+  - **Die Wahl steht in der Kopfzeile:** Neben dem Titel „Das Auge" stehen in *einer* Zeile die
+    vier Knöpfe **Abbildung / Auflösung** und **anschaulich / maßstäblich**. Sie gehören zu keinem
+    einzelnen Kasten und bleiben so auch bei ausgeblendeten Bedienelementen erreichbar. Wird die
+    Fläche schmal (Tafel-Objekt, iPad hochkant), rutschen sie in eine zweite Kopfzeile.
   - **Sechs Gegenstände in Reitern:** **Blume, Baum und Haus** sowie drei einzelne
     **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Ein Reiter
     je Gegenstand in **einer Zeile**, die die ganze Breite des Kastens ausnutzt (die Leuchtpunkte
@@ -4476,7 +4480,29 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Beugung **α_min = 1,22 · λ / p** – beides als Winkel, deshalb ändert sich am Bild nichts,
     wenn man Abstand *und* Entfernung verdoppelt. Beim Umschalten auf Auflösung werden die
     Leuchtpunkte A, B und C ausgeblendet, damit die beiden Messpunkte für sich stehen.
-  - **Sehzellendichte:** Der Regler zeigt Abstand *und* Dichte (2,5 µm · 160 000/mm²). Stellt man
+    In diesem Modus steht die Abbildung nicht zur Debatte: Es wird **immer mit Linse gerechnet
+    und von selbst scharf gestellt** (Akkommodationsregler, „scharf" und „ohne Linse" sind
+    ausgeblendet), damit keine Unschärfe das verwischt, worum es geht. Einstellbar bleiben
+    **Pupille** und **Wellenlänge** – beide ändern die Beugungsscheibchen.
+  - **Zwei Grenzen, die stärkere zählt:** Das Auflösungsvermögen hängt an zwei ganz
+    verschiedenen Dingen, beide reine Winkel: die **Beugung** (α ≥ 1,22·λ/p) und das **Raster der
+    Sehzellen** (α ≥ 2a/L, sonst liegt zwischen den Maxima keine dunklere Zelle). Messwerte und
+    Beschriftung nennen beide einzeln und sagen, welche gerade die Grenze setzt. Der Knopf
+    **Beugung an / ohne Beugung** schaltet die erste ab: Ohne sie bleibt jeder Punkt ein Punkt,
+    es zählt allein das Raster, und eine feinere Netzhaut löst **immer weiter** auf. Mit Beugung
+    ist bei 1,22·λ/p Schluss, auch bei noch so dichten Zellen – **so legt die Beugung fest, wie
+    fein die Sehzellen überhaupt stehen müssen**.
+  - **Auflösungswinkel zeichnen:** Der Knopf **Auflösungswinkel** legt die Geometrie in die
+    Seitenansicht: den Abstand **d** als Maßpfeil, die Entfernung **g** als Maßlinie, den Winkel
+    **α** als Bogen an der Pupille (tan α = d/g ≈ α) und die **Auflösungsgrenze als gestrichelten
+    Keil** aus der Pupillenmitte. Beides ist gleich stark übertrieben gezeichnet, der Vergleich
+    stimmt also: Liegen die Punkte außerhalb des Keils, sind sie zu trennen (grün), innerhalb
+    verschmelzen sie (rot). Maßstäblich entfällt die Bemaßung von d und g – dort liegen die
+    Punkte weit außerhalb des Bildes –, Keil und Winkelbogen bleiben.
+  - **Sehzellendichte:** Der Regler zeigt Abstand *und* Dichte (2,5 µm · 160 000/mm²) und
+    **rastet bei 2,5 µm ein** – so fein ist die Netzhaut in der Sehgrube wirklich; der Hinweis
+    unter dem Regler sagt das und nennt daneben den Zellabstand, den die Beugung gerade verlangt
+    (bei 4 mm Pupille rund 2 µm). Stellt man
     die Zellen enger, ändert sich an dem, was sie melden, nichts mehr – die Beugung liefert
     höchstens Einzelheiten im Abstand des Scheibchenradius, dafür genügen Zellen im Abstand r/2
     (bei 4 mm Pupille rund 2 µm). Stellt man sie weiter, geht sichtbar Information verloren.
