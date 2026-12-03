@@ -4388,9 +4388,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   Links die **Seitenansicht mit Strahlengang**, darunter **Gegenstand und Netzhautbild
   nebeneinander**, rechts die Regler, die Messwerte und eine Diagnose in Worten.
   - **Die Wahl steht in der Kopfzeile:** Neben dem Titel „Das Auge" stehen in *einer* Zeile die
-    vier Knöpfe **Abbildung / Auflösung** und **anschaulich / maßstäblich**. Sie gehören zu keinem
-    einzelnen Kasten und bleiben so auch bei ausgeblendeten Bedienelementen erreichbar. Wird die
-    Fläche schmal (Tafel-Objekt, iPad hochkant), rutschen sie in eine zweite Kopfzeile.
+    beiden Knopfpaare **Abbildung / Auflösung** und **anschaulich / maßstäblich** – je zwei
+    Knöpfe als ein zusammenhängender Block, damit man sieht, was zusammengehört. Sie gehören zu
+    keinem einzelnen Kasten und bleiben so auch bei ausgeblendeten Bedienelementen erreichbar.
+    Wird die Fläche schmal (Tafel-Objekt, iPad hochkant), rutschen sie in eine zweite Kopfzeile.
+    Daneben liegt das **Zahnrad**: Dahinter steckt das Fenster **Einstellungen**, derzeit mit dem
+    Umschalter **in Dioptrien / als Brennweite**.
   - **Sechs Gegenstände in Reitern:** **Blume, Baum und Haus** sowie drei einzelne
     **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Ein Reiter
     je Gegenstand in **einer Zeile**, die die ganze Breite des Kastens ausnutzt (die Leuchtpunkte
@@ -4442,8 +4445,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     werden alle schärfer. Das Bild steht auf dem Kopf, wie im echten Auge. Die **Unschärfe wird
     dreifach übertrieben** gezeichnet – sonst wäre an den kleinen Zerstreuungskreisen nichts
     abzulesen; das Bild sagt es unten rechts.
-  - **Bildhelligkeit (Kasten „Szene"):** Eine enge Pupille macht das Netzhautbild schnell so
-    dunkel, dass im Unterricht nichts mehr zu erkennen ist. Der Regler **Bildhelligkeit** hellt
+  - **Bildhelligkeit (in der Überschrift über den beiden Bildern):** Eine enge Pupille macht das
+    Netzhautbild schnell so dunkel, dass im Unterricht nichts mehr zu erkennen ist. Regler,
+    **echte Helligkeit** und **Bild umdrehen** stehen deshalb gleich neben den beiden Bildern,
+    auf die sie wirken – im Modus „Auflösung“, wo es diese Bilder nicht gibt, sind sie weg.
+    Der Regler hellt
     es deshalb **unabhängig von der Pupille** auf; **echte Helligkeit** stellt wieder auf den
     Wert, den die Pupillenöffnung wirklich durchlässt (Quadrat des Durchmessers). Unter dem Bild
     steht beides: der gezeigte Wert und, wenn aufgehellt wurde, der echte dahinter.
@@ -4456,7 +4462,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **Alterssichtigkeit** springen dorthin. Für die deutliche Sehweite den Gegenstand auf
     25 cm stellen: Dafür sind genau 4 dpt nötig – die Messwerte führen die Zeile
     „für s₀ = 25 cm nötig" dauerhaft mit.
-  - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet und
+  - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet – und
+    weil sie eine Öffnung ist, **bricht die Kontur des Augapfels dort ab**, statt quer vor der
+    Linse durchzulaufen. Sie
     ändert **Helligkeit** (Quadrat des Durchmessers) und **Schärfentiefe** gegenläufig.
     **„ohne Linse"** macht daraus die **Lochkamera**: scharf in jeder Entfernung, aber dunkel.
     An der Blende wird nichts gebrochen – die Strahlen laufen deshalb auch im Bild **ohne Knick**
@@ -4502,9 +4510,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     verschmelzen sie (rot). Maßstäblich entfällt die Bemaßung von d und g – dort liegen die
     Punkte weit außerhalb des Bildes –, Keil und Winkelbogen bleiben.
   - **Sehzellendichte:** Der Regler zeigt Abstand *und* Dichte (2,5 µm · 160 000/mm²) und
-    **rastet bei 2,5 µm ein** – so fein ist die Netzhaut in der Sehgrube wirklich; der Hinweis
-    unter dem Regler sagt das und nennt daneben den Zellabstand, den die Beugung gerade verlangt
-    (bei 4 mm Pupille rund 2 µm). Stellt man
+    **rastet bei 2,5 µm ein** – so fein ist die Netzhaut in der Sehgrube wirklich. Nur bei
+    dieser Einrastung steht der blaue Hinweis unter dem Regler, sonst bleibt die Zeile weg;
+    was die Beugung verlangt, sagen die Messwerte. Stellt man
     die Zellen enger, ändert sich an dem, was sie melden, nichts mehr – die Beugung liefert
     höchstens Einzelheiten im Abstand des Scheibchenradius, dafür genügen Zellen im Abstand r/2
     (bei 4 mm Pupille rund 2 µm). Stellt man sie weiter, geht sichtbar Information verloren.
@@ -4518,11 +4526,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Netzhaut**. Darunter dieselbe Sache als gerader Streifen mit Maßstabsbalken.
     **Beide zeigen denselben, festen Ausschnitt der Netzhaut** (±35 µm, die Bildunterschrift
     nennt ihn, solange die Lupe des Kastens nicht angefasst wird), also auch gleich viele und
-    gleich große Sehzellen **an denselben Stellen**: In beiden Bildern liegt eine Zelle **mittig
-    auf der optischen Achse** (in der Seitenansicht bekommt jede Seite dazu zuerst eine halbe
-    Zelle, beide Hälften zusammen sind die mittlere). Nur so passt die Grenze α ≥ 2a/L zu beiden
-    Bildern: Steht ein Punkt auf einer Zellmitte, liegt bei doppeltem Zellabstand zwischen den
-    Punkten eine ganze dunklere Zelle. Die senkrechten Striche im
+    gleich große Sehzellen **an denselben Stellen**: Die Zellen liegen **symmetrisch zur
+    optischen Achse**, auf der Achse selbst liegt also die **Fuge** zwischen zwei Zellen. Nur
+    diese Lage passt zur Grenze α ≥ 2a/L – die beiden Punkte stehen symmetrisch zur Achse und
+    verlassen deshalb genau bei diesem Winkel gemeinsam die beiden mittleren Zellen. (Läge eine
+    Zelle mittig auf der Achse, bliebe schon bei α = a/L eine Zelle dazwischen dunkel, und das
+    Bild widerspräche dem Grenzwinkel.) Die senkrechten Striche im
     Lichtbild sind die **Grenzen zwischen den Sehzellen** und stehen genau über den Fugen des
     Streifens darunter. Fest heißt: Es wird nie
     *von selbst* gezoomt – die Sehzellen bleiben genau so lange gleich groß, wie ihr eigener
@@ -4549,7 +4558,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     mit den Bedienelementen nach rechts weg – Seitenansicht und Netzhautbild bekommen die volle
     Fläche (zum Zeigen an der Tafel). **◂** holt sie zurück; der Knopf bleibt dabei stehen.
   - **Kästen zum Ausklappen:** Ein Tipp auf die Überschrift von **Gegenstände**, **Zwei Punkte**,
-    **Einstellen**, **Auge und Brille**, **Messwerte** oder **Szene** klappt den Kasten zu und wieder auf –
+    **Einstellen**, **Auge und Brille** oder **Messwerte** klappt den Kasten zu und wieder auf –
     auf kleinen Flächen bleibt so mehr Platz für die Zeichnung. Der Zustand wird mitgeteilt.
   - **A− / A+** ändern die Schriftgröße, **🖼 Tafel / 📋 Kopieren** legen Seitenansicht und
     Netzhautbild als Bild auf die Tafel bzw. in die Zwischenablage, **⇪** gibt die ganze
