@@ -1165,6 +1165,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Schulaufgabe lässt sich etwa „ab Mittwoch, 10 Tage" einstellen. **‹ ›** blättern immer um genau
     **eine Woche** (der Wochentag bleibt also gleich), **Woche** springt auf den Montag dieser Woche,
     **Heute** auf den heutigen Tag, **📅** übernimmt den Tag, der im Reiter **📅 Termine** gewählt ist.
+    Das Feld **Start** stellt den **Wochentag** ein, mit dem der Plan beginnt – auch dann, wenn schon
+    eine Woche oder ein Datum gewählt ist: Der Plan **rückt dann samt seiner Aufträge** auf diesen Tag
+    derselben Woche. Liegt dort schon ein Plan, wird gefragt, ob stattdessen zu ihm gewechselt werden
+    soll. Ohne Datum verschiebt **Start** nur die Aufschriften (beginnt der Plan z. B. am Donnerstag,
+    heißen die Karten Donnerstag, Freitag, Samstag …).
     Mit **ohne Datum** entsteht ein Plan **ohne Kalenderbezug** – dann stehen nur die Wochentage
     (bzw. „1. Tag, 2. Tag …") über den Spalten.
     - **Zu jeder Klasse und jedem Beginn gehört ein eigener Plan**, auch die Zahl der Tage gehört zum
@@ -1174,7 +1179,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       davor (die Haken sind dann zurückgesetzt).
     - **Je Tag beliebig viele Aufträge**, jeder mit **Fach** (freiwillig), **Text** (mehrzeilig) und
       **Link** (freiwillig). **↑ ↓** sortieren, **×** löscht, **📋** fügt eine Adresse aus der
-      Zwischenablage ein, **↗** öffnet sie zur Probe. Jeder Auftrag hat ein **Häkchen für „erledigt"**
+      Zwischenablage ein, **↗** öffnet sie zur Probe. Am **Griff ⠿** lässt sich ein Auftrag
+      **mit dem Finger verschieben** – innerhalb des Tages und genauso **auf einen anderen Tag**:
+      Ein blauer Strich zeigt, wo er landet, am Rand der Liste wird von selbst mitgerollt.
+      Angefasst wird nur der Griff, Schreiben und Blättern bleiben also unberührt. Jeder Auftrag hat ein **Häkchen für „erledigt"**
       – es bleibt auch im **Benutzen-Modus** bedienbar, Abgehaktes wird grün hinterlegt und
       durchgestrichen. Darüber stehen eine **Überschrift** und eine Zeile **Hinweis an die Klasse**.
     - **🖨 Drucken** macht daraus ein **A4-Blatt (PDF)**: Überschrift, Klasse, Zeitraum, wahlweise eine

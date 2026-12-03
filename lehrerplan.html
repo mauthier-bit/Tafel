@@ -167,6 +167,12 @@
   .wA a.weblink{font-size:.84em;color:#1d4ed8;word-break:break-all;}
   .wPlus{border:1px dashed #cfd6e0;background:#fff;border-radius:9px;padding:5px;font:inherit;font-weight:700;font-size:.86em;color:#2563eb;cursor:pointer;width:100%;}
   .wA .hk{width:19px;height:19px;flex:none;accent-color:#059669;margin:0 2px 0 0;}
+  .wA .griff{touch-action:none;cursor:grab;color:#9aa3b0;font-size:1.05em;letter-spacing:-1px;}
+  .wA.zieht{opacity:.3;}
+  .wZiehen .wA .griff{cursor:grabbing;}
+  #wKlon{position:fixed;z-index:9999;pointer-events:none;opacity:.95;transform:rotate(1.2deg);
+    box-shadow:0 10px 24px rgba(15,23,42,.28);border-radius:10px;background:#fff;}
+  .wMarke{height:0;border-top:3px solid #2563eb;border-radius:3px;margin:2px 1px;}
   .wA.fertig{background:#f1f8f4;border-color:#cfe8d8;}
   .wA.fertig .fest{color:#64748b;text-decoration:line-through;}
   .wA.fertig textarea{color:#64748b;}
@@ -467,6 +473,8 @@
       <button type="button" class="btn" id="wPrev" title="Eine Woche zurück">‹</button>
       <input type="date" id="wDatum" title="Erster Tag des Plans – muss kein Montag sein">
       <button type="button" class="btn" id="wNext" title="Eine Woche vor">›</button>
+      <span class="lbl">Start</span>
+      <select id="wStartTag" title="Mit welchem Wochentag beginnt der Plan?"></select>
       <button type="button" class="btn" id="wWoche" title="Beginn auf den Montag dieser Woche setzen">Woche</button>
       <button type="button" class="btn" id="wHeute" title="Beginn auf heute setzen">Heute</button>
       <button type="button" class="btn" id="wKal" title="Den im Reiter „Termine“ gewählten Tag als Beginn übernehmen">📅</button>
@@ -1118,6 +1126,7 @@ function wpPlan(){ const w=WP(), k=wpKey();
      darf zehn Tage haben, während die Wochenpläne daneben bei fünf bleiben.
      D.wp.tage merkt sich nur, womit ein neuer Plan anfängt. */
   p.anzahl=Math.max(1,Math.min(21,Math.round(+p.anzahl||w.tage)));
+  p.beginn=Math.max(0,Math.min(6,Math.round(+p.beginn||0)));   /* Starttag eines Plans ohne Datum */
   if(!Array.isArray(p.tage)) p.tage=[];
   while(p.tage.length<p.anzahl) p.tage.push([]);
   for(let i=0;i<p.tage.length;i++) if(!Array.isArray(p.tage[i])) p.tage[i]=[];
@@ -1139,7 +1148,8 @@ const wpTagDatum=di=>{ const w=WP(); if(!w.start) return null;
 const wpSchritt=()=>7;
 const wpTagName=di=>{ const d=wpTagDatum(di);
   if(d) return WTAGE[(d.getDay()+6)%7];
-  return wpN()<=7?WTAGE[di]:((di+1)+'. Tag'); };
+  const p=wpPlan();
+  return p.anzahl<=7?WTAGE[(p.beginn+di)%7]:((di+1)+'. Tag'); };
 /* Klassen: alles, was im Stundenplan steht, dazu die Klassen schon vorhandener Pläne */
 function wpKlassen(){ const s=new Set();
   Object.values(D.z||{}).forEach(o=>{ const k=((o&&o.k)||'').trim(); if(k) s.add(k); });
@@ -1168,6 +1178,11 @@ function wpKopf(){ const w=WP(), p=wpPlan();
   $('wOhne').checked=!w.start; $('wQR').checked=!!w.qr; $('wName').checked=!!w.name; $('wHaken').checked=!!w.haken;
   $('wVor').disabled=!w.start;
   $('wTageV').textContent=p.anzahl;
+  const st=$('wStartTag');
+  if(!st.options.length) WTAGE.forEach((n,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=n; st.appendChild(o); });
+  const stWert=String(w.start?((new Date(w.start+'T12:00').getDay()+6)%7):p.beginn);
+  if(st.value!==stWert) st.value=stWert;
+  st.disabled=!w.start&&p.anzahl>7;        /* ohne Datum und über eine Woche hinaus heißen die Tage „1. Tag, 2. Tag …“ */
   $('wTageM').disabled=p.anzahl<=1; $('wTageP').disabled=p.anzahl>=21;
   $('wSpanne').textContent=w.start?wpSpanne():'';
   const t=$('wTitel'), h=$('wHinweis'), edit=D.edit!==false;
@@ -1204,7 +1219,10 @@ function wpZeile(a,arr,i,edit){
     if(l){ const an=document.createElement('a'); an.className='weblink'; an.href=l; an.textContent='🔗 '+l;
       an.onclick=e=>{ e.preventDefault(); wpOeffnen(/^[a-z]+:\/\//i.test(l)?l:('https://'+l)); }; box.appendChild(an); }
     return box; }
+  box.dataset.i=i;
   const z1=document.createElement('div'); z1.className='z1';
+  const griff=wpIc('⠿','Zum Verschieben ziehen – auch auf einen anderen Tag'); griff.className='ic griff';
+  griff.addEventListener('pointerdown',e=>wpZiehStart(e,box,i));
   const fach=document.createElement('input'); fach.type='text'; fach.className='fach'; fach.placeholder='Fach';
   fach.value=a.fach||''; fach.title='Fach oder Thema (freiwillig)';
   fach.oninput=()=>{ a.fach=fach.value; wpSync(); };
@@ -1216,7 +1234,7 @@ function wpZeile(a,arr,i,edit){
   del.onclick=()=>{ const voll=(a.text||'').trim()||(a.link||'').trim()||(a.fach||'').trim();
     if(voll&&!confirm('Diesen Auftrag löschen?')) return;
     arr.splice(i,1); wpSync(); wpTage(); };
-  z1.append(hk,fach,gr,up,dn,del);
+  z1.append(hk,fach,gr,griff,up,dn,del);
   const ta=document.createElement('textarea'); ta.rows=2; ta.value=a.text||'';
   ta.placeholder='Auftrag, z. B. Buch S. 42 Nr. 3–5';
   ta.oninput=()=>{ a.text=ta.value; wpHoch(ta); wpSync(); };
@@ -1246,6 +1264,7 @@ function wpTage(){
   for(let di=0;di<n;di++){
     const arr=p.tage[di]||(p.tage[di]=[]), d=wpTagDatum(di);
     const karte=document.createElement('div'); karte.className='wTag'+(d&&isoT(d)===hIso?' heute':'');
+    karte.dataset.d=di;
     const h=document.createElement('h4');
     const nm=document.createElement('span'); nm.textContent=wpTagName(di); h.appendChild(nm);
     if(d){ const dt=document.createElement('span'); dt.className='dat';
@@ -1265,6 +1284,75 @@ function wpTage(){
   $('wHint').hidden=!edit;
   if(window.TafelModus) TafelModus.refresh(); }
 
+/* ---------- Aufträge mit dem Finger verschieben, auch auf einen anderen Tag ----------
+   Angefasst wird nur der Griff (⠿), damit Schreiben und Blättern unberührt bleiben.
+   pointerdown am Griff, pointermove/up am Fenster – so geht nichts verloren, wenn der
+   Finger die Karte verlässt. Am Rand der Liste wird mitgescrollt. */
+let wZieh=null;
+function wpZiehStart(e,box,i){
+  if(D.edit===false||wZieh||(e.button!==undefined&&e.button>0)) return;
+  e.preventDefault();
+  const karte=box.closest('.wTag'), r=box.getBoundingClientRect();
+  const klon=box.cloneNode(true); klon.id='wKlon'; klon.classList.remove('zieht');
+  klon.style.width=r.width+'px'; klon.style.left=r.left+'px'; klon.style.top=r.top+'px';
+  document.body.appendChild(klon);
+  const marke=document.createElement('div'); marke.className='wMarke';
+  box.classList.add('zieht'); document.body.classList.add('wZiehen');
+  wZieh={ box, i, vonTag:+karte.dataset.d, klon, marke,
+          dx:e.clientX-r.left, dy:e.clientY-r.top, x:e.clientX, y:e.clientY,
+          ziel:null, lauf:0 };
+  addEventListener('pointermove',wpZiehZug,{passive:false});
+  addEventListener('pointerup',wpZiehEnde);
+  addEventListener('pointercancel',wpZiehEnde);
+  wpZiehZug(e);
+  wZieh.lauf=requestAnimationFrame(wpZiehRollen); }
+/* Nahe am oberen oder unteren Rand der Liste von selbst weiterrollen */
+function wpZiehRollen(){ if(!wZieh) return;
+  const b=$('wBody'), r=b.getBoundingClientRect(), rand=54;
+  let dv=0;
+  if(wZieh.y<r.top+rand) dv=-Math.ceil((r.top+rand-wZieh.y)/4);
+  else if(wZieh.y>r.bottom-rand) dv=Math.ceil((wZieh.y-(r.bottom-rand))/4);
+  if(dv){ const vor=b.scrollTop; b.scrollTop=Math.max(0,Math.min(b.scrollHeight,vor+dv));
+    if(b.scrollTop!==vor) wpZiehPeilen(); }
+  wZieh.lauf=requestAnimationFrame(wpZiehRollen); }
+function wpZiehZug(e){ if(!wZieh) return;
+  if(e.cancelable) e.preventDefault();
+  wZieh.x=e.clientX; wZieh.y=e.clientY;
+  wZieh.klon.style.left=(e.clientX-wZieh.dx)+'px';
+  wZieh.klon.style.top=(e.clientY-wZieh.dy)+'px';
+  wpZiehPeilen(); }
+/* Wo liegt der Finger gerade? Daraus Tag und Platz in der Liste bestimmen. */
+function wpZiehPeilen(){ if(!wZieh) return;
+  const unter=document.elementFromPoint(wZieh.x,wZieh.y);
+  const karte=unter&&unter.closest&&unter.closest('.wTag');
+  if(!karte) return;                                    /* daneben: letzter Platz bleibt stehen */
+  const di=+karte.dataset.d, liste=karte.querySelector('.liste');
+  const karten=[...liste.querySelectorAll('.wA')].filter(el=>el!==wZieh.box);
+  let platz=karten.length;
+  for(let k=0;k<karten.length;k++){ const q=karten[k].getBoundingClientRect();
+    if(wZieh.y<q.top+q.height/2){ platz=k; break; } }
+  wZieh.ziel={di,platz};
+  $('wTage').querySelectorAll('.leer').forEach(el=>el.hidden=false);
+  const leer=liste.querySelector('.leer'); if(leer) leer.hidden=true;   /* „Noch kein Auftrag“ weicht dem Strich */
+  if(platz<karten.length) liste.insertBefore(wZieh.marke,karten[platz]);
+  else { const plus=liste.querySelector('.wPlus');
+    if(plus) liste.insertBefore(wZieh.marke,plus); else liste.appendChild(wZieh.marke); } }
+function wpZiehEnde(e){ if(!wZieh) return;
+  const z=wZieh; wZieh=null;
+  /* pointercancel heißt: Das System hat die Geste übernommen – dann nichts verschieben. */
+  if(e&&e.type==='pointercancel') z.ziel=null;
+  cancelAnimationFrame(z.lauf);
+  removeEventListener('pointermove',wpZiehZug); removeEventListener('pointerup',wpZiehEnde);
+  removeEventListener('pointercancel',wpZiehEnde);
+  z.klon.remove(); z.marke.remove(); z.box.classList.remove('zieht');
+  document.body.classList.remove('wZiehen');
+  if(!z.ziel){ wpTage(); return; }
+  const p=wpPlan(), von=p.tage[z.vonTag], nach=p.tage[z.ziel.di];
+  if(!von||!nach||!von[z.i]){ wpTage(); return; }
+  const [auftrag]=von.splice(z.i,1);
+  nach.splice(Math.max(0,Math.min(nach.length,z.ziel.platz)),0,auftrag);
+  wpSync(); wpTage(); }
+
 function wpAufbauen(){ wpKopf(); wpTage(); }
 
 /* ---------- Bedienung ---------- */
@@ -1283,6 +1371,18 @@ function wpStartSetzen(iso,frage){ const w=WP(), alt=wpKey(), ohne=!w.start;
 $('wDatum').onchange=()=>{ const v=$('wDatum').value;
   if(!v){ $('wDatum').value=WP().start||''; return; }
   wpStartSetzen(v,'Die bisherigen Aufträge in diesen Zeitraum mitnehmen?'); };
+/* Starttag: ohne Datum ist das nur die Aufschrift, mit Datum rückt der Plan auf diesen
+   Wochentag derselben Woche – samt seiner Aufträge, denn gemeint ist derselbe Plan. */
+$('wStartTag').onchange=()=>{ const w=WP(), p=wpPlan(), wt=+$('wStartTag').value;
+  if(!w.start){ p.beginn=wt; wpSync(); wpAufbauen(); return; }
+  const mo=wpMontag(new Date(w.start+'T12:00')); mo.setDate(mo.getDate()+wt);
+  const neu=isoT(mo); if(neu===w.start) return;
+  const alt=wpKey(), zielKey=wpKey(undefined,neu);
+  if(!wpLeer(w.plaene[zielKey])){
+    if(!confirm('Für '+WTAGE[wt]+', den '+mo.toLocaleDateString('de-DE',{day:'numeric',month:'long'})+
+                ', gibt es schon einen Plan.\n\nZu ihm wechseln? Der jetzige bleibt an seinem Tag stehen.')){ wpKopf(); return; } }
+  else if(!wpLeer(w.plaene[alt])){ w.plaene[zielKey]=w.plaene[alt]; delete w.plaene[alt]; }
+  w.start=neu; wpSync(); wpAufbauen(); };
 function wpBlaettern(v){ const w=WP(); if(!w.start) return;
   const d=new Date(w.start+'T12:00'); d.setDate(d.getDate()+wpSchritt()*v);
   w.start=isoT(d); wpSync(); wpAufbauen(); }
