@@ -418,6 +418,10 @@
     <li>Die <b>Teilbewegungen</b> werden wie im Reiter „Mathematik“ <i>aneinandergelegt</i>, die
       <b>Resultierende</b> läuft vom Fuß des ersten zur Spitze des letzten Pfeils – es ist dieselbe
       Vektoraddition, nur mit Geschwindigkeiten statt mit reinen Pfeilen.</li>
+    <li><b>Pfeile auf einer Geraden</b> (Flussfahrt, Rolltreppe) werden nicht aneinandergelegt –
+      sie lägen übereinander. Jeder Teilpfeil bekommt dort eine <b>eigene Linie über der
+      Resultierenden</b>, alle mit demselben Fußpunkt, so dass sich die Längen vergleichen lassen.
+      Die eigene Bewegung ist blau, die der Umgebung (Strömung, Treppe) orange, die Resultierende grün.</li>
     <li><b>Jeder Pfeil einzeln:</b> In der Reihe <b>Pfeile</b> steht für jeden Pfeil ein Schalter in
       seiner Farbe, in der Reihe <b>Werte</b> einer für seinen Zahlenwert. Ein Tipp auf die kleine
       Aufschrift „Pfeile“ bzw. „Werte“ schaltet alle auf einmal – so lässt sich eine Aufgabe
@@ -1627,7 +1631,7 @@ fluss:{ name:'Flussüberquerung', tempo:1,
   pos(p,t){ const r=this.rech(p); return {x:r.vx*t, y:r.vy*t}; },
   teile(p){ const r=this.rech(p); return [
     {basis:'v',index:'Boot',vx:r.vbx,vy:r.vby,farbe:'#2563eb'},
-    {basis:'v',index:'Fluss',vx:p.vF,vy:0,farbe:'#0891b2'}]; },
+    {basis:'v',index:'Fluss',vx:p.vF,vy:0,farbe:'#ea580c'}]; },
   res(p){ const r=this.rech(p); return {basis:'v',index:'res',vx:r.vx,vy:r.vy}; },
   vmax(p){ const r=this.rech(p); return Math.max(p.vB,p.vF,r.betrag,0.5); },
   bereich(p){ const r=this.rech(p), xe=r.abtrift;
@@ -1682,7 +1686,7 @@ flussfahrt:{ name:'Flussfahrt mit dem Boot', tempo:2,
   pos(p,t){ return {x:this.rech(p).vx*t, y:0}; },
   teile(p){ const r=this.rech(p); return [
     {basis:'v',index:'Boot',vx:r.vb,vy:0,farbe:'#2563eb'},
-    {basis:'v',index:'Fluss',vx:p.vF,vy:0,farbe:'#0891b2'}]; },
+    {basis:'v',index:'Fluss',vx:p.vF,vy:0,farbe:'#ea580c'}]; },
   res(p){ return {basis:'v',index:'res',vx:this.rech(p).vx,vy:0}; },
   vmax(p){ return Math.max(p.vB,p.vF,0.5); },
   bereich(p){ const z=this.rech(p).ziel;
@@ -1725,7 +1729,7 @@ rolltreppe:{ name:'Rolltreppe', tempo:1,
   tMax(p){ return this.rech(p).tm; },
   pos(p,t){ const r=this.rech(p), w=r.v*t; return {x:w*r.ux, y:w*r.uy}; },
   teile(p){ const r=this.rech(p); return [
-    {basis:'v',index:'Treppe',vx:p.vT*r.ux,vy:p.vT*r.uy,farbe:'#0891b2'},
+    {basis:'v',index:'Treppe',vx:p.vT*r.ux,vy:p.vT*r.uy,farbe:'#ea580c'},
     {basis:'v',index:'Person',vx:r.vp*r.ux,vy:r.vp*r.uy,farbe:'#2563eb'}]; },
   res(p){ const r=this.rech(p); return {basis:'v',index:'res',vx:r.v*r.ux,vy:r.v*r.uy}; },
   vmax(p){ return Math.max(p.vT+p.vP,0.4); },
@@ -1995,13 +1999,25 @@ function bMalen(){
   const st=bS();
   const sp=(95*(b.skala/100))/Math.max(1e-6,V.vmax(p));
   const teile=V.teile(p,t), res=V.res(p,t);
-  /* Liegen alle Teilpfeile auf einer Geraden (Flussfahrt, Rolltreppe), dann liegen auch
-     ihre Beschriftungen übereinander. Sie bekommen deshalb je eine eigene Zeile neben
-     der Geraden, die Resultierende eine Zeile auf der anderen Seite. */
+  /* Liegen alle Teilpfeile auf einer Geraden (Flussfahrt, Rolltreppe), dann lägen sie
+     aneinandergelegt übereinander und wären nicht mehr zu lesen. Sie werden deshalb
+     NICHT aneinandergelegt, sondern jeder auf eine eigene Linie über der Resultierenden
+     gesetzt - alle am selben Fußpunkt, so dass man die Längen vergleichen kann. */
   const rL=Math.hypot(res.vx,res.vy)||1;
   const einGerade=teile.length>1&&teile.every(T=>{ const tL=Math.hypot(T.vx,T.vy)||1;
     return Math.abs((T.vx*res.vy-T.vy*res.vx)/(tL*rL))<0.25; });
-  const qSeite={x:res.vy*sp, y:res.vx*sp};
+  /* Querrichtung zum Versetzen: senkrecht zur Geraden, im Bild nach oben. Die
+     Richtung der Geraden gibt die Resultierende vor; ist sie null (Boot genau
+     gegen die Strömung), nimmt sie die erste Teilbewegung. */
+  let glx=res.vx, gly=res.vy;
+  if(Math.hypot(glx,gly)<1e-9&&teile.length){ glx=teile[0].vx; gly=teile[0].vy; }
+  const glL=Math.hypot(glx,gly)||1;
+  let qux=gly/glL, quy=glx/glL;                  /* senkrecht, Bildkoordinaten */
+  if(quy>0){ qux=-qux; quy=-quy; }               /* immer nach oben */
+  /* Abstand der Linien. Auf niedrigen Flächen rücken sie zusammen, damit der
+     oberste Pfeil nicht in die Aufschrift der Fläche läuft. */
+  const platz=Math.abs(quy)>0.3 ? (quy<0?Y-62:h-58-Y)/Math.max(1,teile.length) : 99;
+  const VERS=Math.max(18,Math.min(36,platz));
   /* Die Teilpfeile liegen alle auf derselben Seite der Resultierenden (sie bilden mit ihr
      ein Dreieck). Ihre Aufschriften gehören nach dort außen, die der Resultierenden
      auf die Gegenseite. „si“ merkt sich, welche Seite das ist. */
@@ -2012,14 +2028,23 @@ function bMalen(){
   let cx=X, cy=Y, teilAn=0;
   teile.forEach((T,i)=>{ const dx=T.vx*sp, dy=-T.vy*sp, e=st['p'+i]||{};
     if(e.an){ teilAn++;
-      wertPfeil(c,cx,cy,dx,dy,T.farbe,T.basis,T.index,
-        e.wert?Z(Math.hypot(T.vx,T.vy),2)+' m/s':'',3,true,null,
-        einGerade?22+30*i:18, einGerade?qSeite:qKette); }
+      const txt=e.wert?Z(Math.hypot(T.vx,T.vy),2)+' m/s':'';
+      if(einGerade){
+        /* Eigene Linie über der Resultierenden, aber derselbe Fußpunkt: so lassen
+           sich die Längen vergleichen, statt dass die Pfeile übereinanderliegen.
+           Ein dünner Strich zeigt, wo der Pfeil wirklich angreift. */
+        const ox=X+qux*VERS*(i+1), oy=Y+quy*VERS*(i+1);
+        if(Math.hypot(dx,dy)>=0.8){                 /* kein Strich zu einem Pfeil der Länge 0 */
+          c.save(); c.setLineDash([3,4]); c.strokeStyle='#cbd5e1'; c.lineWidth=1.2;
+          c.beginPath(); c.moveTo(X,Y); c.lineTo(ox,oy); c.stroke(); c.restore(); }
+        wertPfeil(c,ox,oy,dx,dy,T.farbe,T.basis,T.index,txt,3); }
+      else
+        wertPfeil(c,cx,cy,dx,dy,T.farbe,T.basis,T.index,txt,3,true,null,18,qKette); }
     cx+=dx; cy+=dy; });
   if(st.res.an){ const rx=res.vx*sp, ry=-res.vy*sp;
     const rtxt=st.res.wert?Z(Math.hypot(res.vx,res.vy),2)+' m/s':'';
     if(einGerade)
-      wertPfeil(c,X,Y,rx,ry,'#059669',res.basis,res.index||'res',rtxt,4,true,null,-26,qSeite);
+      wertPfeil(c,X,Y,rx,ry,'#059669',res.basis,res.index||'res',rtxt,4);
     else if(teilAn>1)
       wertPfeil(c,X,Y,rx,ry,'#059669',res.basis,res.index||'res',rtxt,4,true,null,20,
         {x:-qKette.x, y:-qKette.y});

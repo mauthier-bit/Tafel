@@ -2974,7 +2974,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   ordnet die Seiten neu. Zusätzlich gibt es oben rechts **▲/▼-Knöpfe** zum seitenweisen Scrollen
   (sie erscheinen nur, wenn es etwas zu scrollen gibt). Die Höhe richtet sich nach dem **wirklich
   sichtbaren** Bereich, damit am iPad nichts hinter den Safari-Leisten verschwindet.
-- **QR-Code-Generator** (Gruppe **Diverses**)
+- **QR-Code-Generator** (Gruppe **Diverses**): Text oder Link eintippen – oder mit dem
+  **📋-Knopf neben dem Feld aus der Zwischenablage einfügen**, was auf dem iPad das
+  Abtippen langer Adressen erspart. Die Vorschau baut sich sofort neu auf; „🔍 Groß zeigen“
+  blendet den Code bildschirmfüllend ein, „Auf Seite einfügen“ legt ihn als Bild auf die Tafel.
 - **Klassenlisten:** pro Projekt – **Namen direkt eintippen** (ein Name pro Zeile im Einstellungen-
   Fenster) oder **CSV importieren** (Name in der 1. Spalte); Button „Zufälliger Name" zieht per Zufall
   eine Person (ohne Wiederholung) – **animiert wie ein Spielautomat**: die Namen laufen im Slot-Fenster
@@ -5428,7 +5431,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   lassen sich einzeln **als Bild auf die Tafel legen** oder **in die Zwischenablage kopieren**.
   **Figur, Einheit, eingetragene Größen, gesuchte Werte, Hilfslinien, Stützdreiecke, Blickwinkel und
   Darstellung werden mit dem Tafel-Projekt gespeichert.**
-- **Rechnen mit Vektoren** (Mathe 11, Physik 8–10): eigene Seite `vektoren.html`, Knopf **↗ Vektoren**
+- **Rechnen mit Vektoren** (Mathe 12, Physik 8–10): eigene Seite `vektoren.html`, Knopf **↗ Vektoren**
   in der Mathe-/Physik-Gruppe. Drei Reiter, oben die gewohnten Knöpfe **? · Teilen (QR) · 🖼 Tafel ·
   📋 Kopieren · A−/A+**. Ins Bild kommt immer nur der offene Reiter ohne Bedienzeilen.
   - **Reiter „Mathematik": zwei Zeichenflächen nebeneinander** (hochkant untereinander), beide mit
@@ -5504,10 +5507,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       Neigung, Abwurfwinkel, Höhe …).
     - Die **Teilbewegungen** werden wie im Reiter „Mathematik" **aneinandergelegt**, die
       **Resultierende** läuft vom Fuß des ersten zur Spitze des letzten Pfeils – dieselbe
-      Vektoraddition, nur mit Geschwindigkeiten. Liegen alle Pfeile auf einer Geraden (Flussfahrt,
-      Rolltreppe), bekommt jede Aufschrift eine eigene Zeile, sonst liegen die der Teilpfeile außen
-      am Dreieck und die der Resultierenden auf der Gegenseite; seitliche Aufschriften rücken um
+      Vektoraddition, nur mit Geschwindigkeiten. Die Aufschriften der Teilpfeile liegen dabei außen
+      am Dreieck, die der Resultierenden auf der Gegenseite, und seitliche Aufschriften rücken um
       ihre halbe Breite weg, damit sie nicht auf dem Pfeil liegen.
+    - **Liegen alle Pfeile auf einer Geraden** (Flussfahrt, Rolltreppe), werden sie **nicht**
+      aneinandergelegt – sie lägen sonst übereinander und wären nicht mehr zu lesen. Jeder
+      Teilpfeil bekommt dann eine **eigene Linie über der Resultierenden**, alle mit **demselben
+      Fußpunkt**, so dass sich die Längen vergleichen lassen; ein dünner gestrichelter Strich
+      zeigt, wo der Pfeil wirklich angreift. Auf niedrigen Flächen rücken die Linien zusammen.
+    - **Farben:** die **eigene** Bewegung blau (Boot, Person), die Bewegung der **Umgebung** orange
+      (Strömung, Treppe), die **Resultierende** grün – früher waren Boot und Strömung blau und
+      türkis und am Beamer kaum zu unterscheiden.
     - **Jeder Pfeil und jeder Zahlenwert einzeln:** Die Reihe **Pfeile** hat für jeden Pfeil der
       Vorlage einen Schalter **in dessen Farbe** (v_Boot, v_Fluss, v_res, g …), die Reihe **Werte**
       einen für seinen Zahlenwert; ein Tipp auf die kleine Aufschrift „Pfeile" bzw. „Werte"
