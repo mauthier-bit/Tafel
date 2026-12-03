@@ -4507,7 +4507,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     (Strichbreite 5,5 % bzw. 5,8 % der halben Augenhöhe) – dick gezeichnet verdecken sie bei
     kurzem Augapfel die Bildpunkte. Der **Sehnerv** ist kein angesetzter Strich mehr, sondern
     eine Fläche, deren **Wurzel ein Stück der Augapfel-Kontur selbst** ist: Von dort läuft sie
-    senkrecht zur Kontur nach außen und verjüngt sich trichterförmig. Gezeichnet wird sie **vor
+    senkrecht zur Kontur nach außen und verjüngt sich leicht. Dick gezeichnet wirkte er wie ein
+    Stiel; jetzt ist er rund **ein Siebtel des Augendurchmessers** breit – so dick ist der
+    Sehnerv auch in Wirklichkeit (3–4 mm bei 24 mm Augapfel). Gezeichnet wird er **vor
     dem Augapfel, aber hinter der Netzhaut** – die deckt die Wurzel ab, so wie sie es am blinden
     Fleck auch tut. Ein aufgesetzter Strich sah dagegen aus, als läge er vor dem Auge.
   - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet – und
