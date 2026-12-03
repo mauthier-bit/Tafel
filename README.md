@@ -1158,6 +1158,32 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       sofort, **×** entfernt das Abo **samt seiner Termine**. Hinweis im Fenster: Viele Anbieter
       geben ihre ICS-Datei einer fremden Webseite **nicht direkt** heraus (CORS) – dann die Datei
       einmal herunterladen und über **📥 ICS** einlesen, das klappt immer.
+  - **Vierter Reiter „📝 Wochenplan" – der Arbeitsplan für eine Klasse.** Oben wird eingestellt,
+    **für wen** und **für wann** der Plan gilt: die **Klasse** (das Auswahlfeld kennt alle Klassen aus
+    dem Stundenplan, **✎ Klasse** trägt eine weitere ein), der **erste Tag** und die **Zahl der Tage**
+    (**1 bis 21**). Der Plan muss **nicht am Montag beginnen** – für eine Vorbereitung auf eine
+    Schulaufgabe lässt sich etwa „ab Mittwoch, 10 Tage" einstellen. **‹ ›** blättern immer um genau
+    **eine Woche** (der Wochentag bleibt also gleich), **Woche** springt auf den Montag dieser Woche,
+    **Heute** auf den heutigen Tag, **📅** übernimmt den Tag, der im Reiter **📅 Termine** gewählt ist.
+    Mit **ohne Datum** entsteht ein Plan **ohne Kalenderbezug** – dann stehen nur die Wochentage
+    (bzw. „1. Tag, 2. Tag …") über den Spalten.
+    - **Zu jeder Klasse und jedem Beginn gehört ein eigener Plan**, auch die Zahl der Tage gehört zum
+      einzelnen Plan. Nichts geht beim Blättern verloren, leere Pläne werden nicht mitgeschleppt.
+      Wer erst schreibt und dann Klasse oder Datum einstellt, wird gefragt, ob die Aufträge
+      **mitkommen** sollen. **⎘ Vorwoche** holt die Aufträge des gleichen Wochentags eine Woche
+      davor (die Haken sind dann zurückgesetzt).
+    - **Je Tag beliebig viele Aufträge**, jeder mit **Fach** (freiwillig), **Text** (mehrzeilig) und
+      **Link** (freiwillig). **↑ ↓** sortieren, **×** löscht, **📋** fügt eine Adresse aus der
+      Zwischenablage ein, **↗** öffnet sie zur Probe. Jeder Auftrag hat ein **Häkchen für „erledigt"**
+      – es bleibt auch im **Benutzen-Modus** bedienbar, Abgehaktes wird grün hinterlegt und
+      durchgestrichen. Darüber stehen eine **Überschrift** und eine Zeile **Hinweis an die Klasse**.
+    - **🖨 Drucken** macht daraus ein **A4-Blatt (PDF)**: Überschrift, Klasse, Zeitraum, wahlweise eine
+      **Namenszeile**, der Hinweis und dann je Tag ein Kasten mit den Aufträgen – **vor jedem Auftrag
+      ein Kästchen zum Abhaken**, darunter die **Adresse** des Links und daneben sein **QR-Code**
+      (abschaltbar, mit weißer Ruhezone, damit ihn iPhone und iPad lesen). Tage ohne Auftrag bekommen
+      **Linien zum Eintragen**. Mit **Haken mitdrucken** erscheinen bereits abgehakte Aufträge auch
+      auf dem Blatt als erledigt; ohne den Haken ist das Blatt leer zum Abhaken von Hand. In der
+      Homebildschirm-App entsteht das PDF über das Teilen-Blatt (darin steht „Drucken").
   - **Je Stunde drei Zeilen:** **Klasse** (z. B. „9c", „11/2"), **Fach** und **Raum**. **Gleiche Klasse
     bekommt dieselbe Farbe**, quer durch die Woche – so sieht man auf einen Blick, wann man wo ist.
   - **Aufsichten:** Die Zeile **„Vor dem Unterricht"** (7:45–8:00) und jede **Pause** haben eigene Felder
