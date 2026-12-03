@@ -4503,6 +4503,13 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Öffnungswinkel ist deshalb größer als der wirkliche. Das ließe sich nur durch echten Maßstab
     beheben: Schon für 50 cm bräuchte das Bild die 21-fache Augenlänge an Platz.) Am
     Auflösungsmodus ändert das nichts, dort stehen die Punkte ohnehin auf ihrem Sehwinkel.
+  - **Augapfel, Netzhaut und Sehnerv:** Netzhaut und Irisblende sind **dünne Linien**
+    (Strichbreite 5,5 % bzw. 5,8 % der halben Augenhöhe) – dick gezeichnet verdecken sie bei
+    kurzem Augapfel die Bildpunkte. Der **Sehnerv** ist kein angesetzter Strich mehr, sondern
+    eine Fläche, deren **Wurzel ein Stück der Augapfel-Kontur selbst** ist: Von dort läuft sie
+    senkrecht zur Kontur nach außen und verjüngt sich trichterförmig. Gezeichnet wird sie **vor
+    dem Augapfel, aber hinter der Netzhaut** – die deckt die Wurzel ab, so wie sie es am blinden
+    Fleck auch tut. Ein aufgesetzter Strich sah dagegen aus, als läge er vor dem Auge.
   - **Irisblende:** Die Pupille (1–8 mm) wird der Kontur des Augapfels folgend gezeichnet – und
     weil sie eine Öffnung ist, **bricht die Kontur des Augapfels dort ab**, statt quer vor der
     Linse durchzulaufen. Sie
