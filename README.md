@@ -5429,7 +5429,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   **Figur, Einheit, eingetragene Größen, gesuchte Werte, Hilfslinien, Stützdreiecke, Blickwinkel und
   Darstellung werden mit dem Tafel-Projekt gespeichert.**
 - **Rechnen mit Vektoren** (Mathe 11, Physik 8–10): eigene Seite `vektoren.html`, Knopf **↗ Vektoren**
-  in der Mathe-/Physik-Gruppe. Zwei Reiter, oben die gewohnten Knöpfe **? · Teilen (QR) · 🖼 Tafel ·
+  in der Mathe-/Physik-Gruppe. Drei Reiter, oben die gewohnten Knöpfe **? · Teilen (QR) · 🖼 Tafel ·
   📋 Kopieren · A−/A+**. Ins Bild kommt immer nur der offene Reiter ohne Bedienzeilen.
   - **Reiter „Mathematik": zwei Zeichenflächen nebeneinander** (hochkant untereinander), beide mit
     Gitter, Achsen und Zahlen, beide einzeln zoom- und verschiebbar (Mausrad, zwei Finger;
@@ -5440,13 +5440,23 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       **Koordinaten** schreibt die Spalte an die Spitze. Bis zu acht Vektoren **a** … **h**, jeder in
       eigener Farbe.
     - **Rechts „Rechnen":** Ein **kurzer Tipp** auf einen Pfeil links legt eine Kopie nach rechts; sie
-      hängt sich hinten an die Kette an. Kopien lassen sich **nur parallel verschieben** – Richtung
-      und Länge bleiben, und kommt ein Fuß nahe an eine Spitze, **rastet er dort ein**. So entsteht
-      die Addition durch Aneinanderhängen; **± umkehren** macht aus dem Pfeil seinen Gegenvektor und
-      damit aus der Addition eine Subtraktion. Der **Ergebnispfeil** läuft vom Fuß des ersten zur
-      Spitze des letzten Pfeils, darunter steht die Rechnung in Koordinaten samt Länge.
+      liegt dort zunächst **frei herum**. Kopien lassen sich **nur parallel verschieben** – Richtung
+      und Länge bleiben, und kommt ein Fuß nahe an eine Spitze, **rastet er dort ein**.
+      **Addiert wird erst durch dieses Aneinanderlegen:** Ergebnispfeil und Rechnung erscheinen nur
+      für Pfeile, die wirklich eine Kette bilden – vorher steht in der Infozeile, was zu tun ist.
+      (Wer es eilig hat, hängt mit **aneinanderhängen** alle Pfeile auf einmal zusammen.)
+      **± umkehren** macht aus dem Pfeil seinen Gegenvektor und damit aus der Addition eine
+      Subtraktion. Der **Ergebnispfeil** läuft vom Fuß des ersten zur Spitze des letzten Pfeils,
+      darunter steht die Rechnung in Koordinaten samt Länge.
     - **Die Kopien hängen am Original:** Wird ein Vektor links geändert, ändern sich alle Kopien
       rechts und das Ergebnis mit. Löscht man ihn, verschwinden auch seine Kopien.
+    - **Das Koordinatensystem ist zuschaltbar und verschiebbar.** **Koordinatensystem** blendet Gitter,
+      Achsen und Zahlen aus – die Pfeile bleiben dieselben, nur Zahlen gibt es dann keine (die
+      Schalter **Fangen** und **Koordinaten** sind dann grau). Am **Kreis im Ursprung** lässt sich das
+      System in beiden Flächen verschieben: Die Achsenzahlen wandern mit, **die Vektoren nicht**, und
+      ihre Koordinaten bleiben unverändert – gemessen wird ja die Differenz. Genau das ist der Punkt:
+      Ein Vektor ist eine Verschiebung und hängt nicht am Koordinatensystem; das braucht man nur, um
+      ihn mit Zahlen zu beschreiben.
   - **Reiter „Kräfte": fünf Vorlagen** mit Reglern, maßstäblichen Kraftpfeilen und Messwerten:
     **Schiefe Ebene** (Zerlegung in Hangabtriebs- und Normalkraft), **Slackline** (warum ein fast
     waagerechtes Band ein Vielfaches der Gewichtskraft aushalten muss), **Motorrad in der Kurve**
@@ -5457,8 +5467,26 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       **Resultierende** die Summe der gegebenen Kräfte, **Parallelogramm** die Hilfslinien dazu,
       **Werte am Pfeil** die Beträge. **Pfeillänge** (40–220 %) skaliert alle Pfeile gemeinsam.
     - Bei **schiefer Ebene, Slackline und Fadenpendel** lässt sich die Figur direkt **im Bild ziehen**.
-  - Zustand (Vektoren, Kopien, Vorlage, Reglerstände) liegt im Tafelobjekt und geht beim Teilen mit;
-    der Bildausschnitt bleibt dabei draußen, damit der QR-Code nicht unnötig dicht wird.
+  - **Reiter „Bewegung" (Physik 8–11): fünf Vorlagen, in denen sich zwei Bewegungen überlagern** –
+    **Flussüberquerung** (Boot quer zur Strömung, Abtrift und Überfahrtszeit; der Bug lässt sich
+    gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs, mit und gegen die Strömung),
+    **Rolltreppe** (Gehen auf der fahrenden Treppe, Geschwindigkeit über dem Boden und Höhengewinn),
+    **waagrechter Wurf** und **schiefer Wurf**.
+    - **▶ Start** lässt die Bewegung ablaufen, der **Zeit**-Regler fährt sie von Hand ab,
+      **↺** stellt auf den Anfang zurück. Regler je Vorlage (Geschwindigkeiten, Breite, Länge,
+      Neigung, Abwurfwinkel, Höhe …).
+    - Die **Teilbewegungen** werden wie im Reiter „Mathematik" **aneinandergelegt**, die
+      **Resultierende** läuft vom Fuß des ersten zur Spitze des letzten Pfeils – dieselbe
+      Vektoraddition, nur mit Geschwindigkeiten. Liegen alle Pfeile auf einer Geraden (Flussfahrt,
+      Rolltreppe), bekommt jede Aufschrift eine eigene Zeile, sonst liegen die der Teilpfeile außen
+      am Dreieck und die der Resultierenden auf der Gegenseite.
+    - Weitere Schalter: **Bahn** (gelaufener Teil kräftig, Rest blass), **Beschleunigung** (Pfeil für
+      g, nur beim Wurf), **Werte am Pfeil**, **Pfeillänge** (40–220 %).
+    - Beim Wurf zeigen gestrichelte Linien die beiden Teilbewegungen getrennt: **gleichförmig**
+      waagerecht und **freier Fall** senkrecht.
+  - Zustand (Vektoren, Kopien, Koordinatensystem, Vorlage, Reglerstände) liegt im Tafelobjekt und geht
+    beim Teilen mit; Bildausschnitt und Uhrzeit der Bewegung bleiben dabei draußen, damit der QR-Code
+    nicht unnötig dicht wird.
 
 - **3D-Koordinatensystem** (Mathe & Physik): räumliches Koordinatensystem im **Schrägbild** wie im
   Heft (x₁ schräg nach vorne, x₂ nach rechts, x₃ nach oben); Achsen **x₁ x₂ x₃ oder x y z** umschaltbar.
