@@ -4455,7 +4455,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **Ohne Linse** wird dagegen **maßstäblich** gezeichnet: Der Fleck ist schon in Wirklichkeit
     so groß wie die Pupille (1 mm Blende: 1,0 mm, 8 mm Blende: 8,4 mm), und gerade daran soll man
     sehen, dass eine enge Blende ein brauchbares – wenn auch dunkles – Bild liefert. Welche der
-    beiden Darstellungen gerade gilt, sagt das Bild unten rechts.
+    beiden Darstellungen gerade gilt, sagt das Bild unten rechts. Gezeichnet wird die Unschärfe
+    **ohne `ctx.filter`**: Safari kennt die Eigenschaft zwar und gibt sie auch zurück, zeichnet
+    den Weichzeichner aber nicht (nachgemessen in Safari 26 am Mac und am iPad – die Blume blieb
+    gestochen scharf, auch ohne Linse). Stattdessen wird das Bild einmal auf eine Hilfsfläche
+    gezeichnet und dort über das Zerstreuungsscheibchen verteilt – mit fallender Deckkraft
+    1, ½, ⅓ … ist das genau der Mittelwert aller Versetzungen. Das ist zugleich das richtige
+    Modell (gleichmäßig ausgeleuchtete Scheibe statt Gaußschem Verlauf) und läuft überall
+    gleich. Große Scheibchen werden dabei auf einer gröberen Hilfsfläche gerechnet, sonst
+    bräuchte ein dünner Blumenstiel hunderte Kopien, um nicht als Leiter zu erscheinen.
   - **„Scharf" heißt überall scharf:** Die Linsengleichung liefert eine *ebene* Bildfläche, die
     Netzhaut ist aber gewölbt – ein Punkt weit neben der Achse läge dann hinter ihr und wäre
     unscharf, obwohl scharf gestellt ist. Deshalb wird der Bildpunkt **längs des Zentralstrahls
@@ -4495,6 +4503,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     weil sie eine Öffnung ist, **bricht die Kontur des Augapfels dort ab**, statt quer vor der
     Linse durchzulaufen. Sie
     ändert **Helligkeit** (Quadrat des Durchmessers) und **Schärfentiefe** gegenläufig.
+    Die **Brille wird gezeichnet, solange sie aufgesetzt ist – auch mit 0 dpt**: Beim Normalauge
+    liefert „Passende Brille" genau 0 dpt, und ohne diese Regel wäre die Brille danach spurlos
+    verschwunden und ließe sich mit „Brille auf" nicht zurückholen. Mit 0 dpt steht dort eine
+    planparallele Scheibe mit der Aufschrift „Brille ohne Wirkung" – Fensterglas, also genau
+    das, was ein Auge ohne Fehlsichtigkeit braucht.
     **„ohne Linse"** macht daraus die **Lochkamera**: in jeder Entfernung gleich scharf, aber
     nur so scharf, wie die Blende eng ist – und dann sehr dunkel (1 mm: 2 % Licht und fast
     scharf, 8 mm: volles Licht und Matsch). Mehr Helligkeit gibt es nur gegen Schärfe; die Linse

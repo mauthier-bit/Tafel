@@ -814,17 +814,23 @@ function malSeite(){ const {c,w,h}=groesse(cvS); if(!w||!h) return;
   [[-lh/2-Ry*0.03,-ppx/2],[ppx/2,lh/2+Ry*0.03]].forEach(([d1,d2])=>{
     const t1=thVorn(Math.max(-Ry*0.995,Math.min(Ry*0.995,d1))), t2=thVorn(Math.max(-Ry*0.995,Math.min(Ry*0.995,d2)));
     c.beginPath(); c.ellipse(cx,ym,Ri,Ryi,0,Math.min(t1,t2),Math.max(t1,t2)); c.stroke(); });
-  /* Brille */
-  if(D.brille&&Math.abs(D.brilleD)>0.05){ const bx=xL-Ry*0.78, bh=lh*1.25, dick=Math.max(3,Ry*0.06);
+  /* Brille. Sie wird gezeichnet, solange sie aufgesetzt ist - auch mit 0 dpt. Sonst wäre sie
+     beim Normalauge nach „Passende Brille“ (= 0 dpt) spurlos verschwunden und ließe sich mit
+     „Brille auf“ nicht wiederholen. Ohne Brechkraft ist sie eine planparallele Scheibe:
+     Fensterglas, das nichts ändert - genau die richtige Aussage für ein Auge, das keine
+     Brille braucht. */
+  if(D.brille){ const bx=xL-Ry*0.78, bh=lh*1.25, dick=Math.max(3,Ry*0.06);
+    const ohne=Math.abs(D.brilleD)<=0.05;
     c.strokeStyle='#334155'; c.lineWidth=2; c.fillStyle='rgba(148,197,245,.35)';
     c.beginPath();
-    if(D.brilleD>0){ c.moveTo(bx-dick,ym-bh/2); c.quadraticCurveTo(bx+dick*1.6,ym,bx-dick,ym+bh/2);
+    if(ohne){ c.rect(bx-dick*0.8,ym-bh/2,dick*1.6,bh); }
+    else if(D.brilleD>0){ c.moveTo(bx-dick,ym-bh/2); c.quadraticCurveTo(bx+dick*1.6,ym,bx-dick,ym+bh/2);
       c.quadraticCurveTo(bx-dick*4.2,ym,bx-dick,ym-bh/2); }
     else { c.moveTo(bx-dick*2,ym-bh/2); c.quadraticCurveTo(bx+dick*0.4,ym,bx-dick*2,ym+bh/2);
       c.lineTo(bx+dick*2,ym+bh/2); c.quadraticCurveTo(bx-dick*0.4,ym,bx+dick*2,ym-bh/2); c.closePath(); }
     c.fill(); c.stroke();
     schrift(c,11); c.fillStyle='#334155'; c.textAlign='center';
-    c.fillText('Brille '+dText(D.brilleD,true),bx,ym+bh/2+16); }
+    c.fillText(ohne?'Brille ohne Wirkung':'Brille '+dText(D.brilleD,true),bx,ym+bh/2+16); }
 
   /* ---- Quellen: Gegenstände bzw. die zwei Punkte des Auflösungsmodus ---- */
   const fpx=D.linse? s/dGes() : Infinity;
@@ -1134,17 +1140,42 @@ function malSzene(cv,scharf){ const {c,w,h}=groesse(cv); if(!w||!h) return;
   if(!scharf&&objekte.length&&c.measureText(links).width+c.measureText(rechts).width+30<w){
     c.textAlign='right'; c.fillStyle='rgba(255,255,255,.45)'; c.fillText(rechts,w-8,h-8); } }
 
-/* Ein Objekt mit Unschärfe zeichnen: Die Unschärfe ist die Abbildung eines Punktes als Kreisfläche,
-   deshalb wird das Bild mehrfach versetzt über die Kreisfläche gelegt (bzw. weichgezeichnet). */
-const kannBlur=(()=>{ try{ const t=document.createElement('canvas').getContext('2d');
-  t.filter='blur(2px)'; return t.filter==='blur(2px)'; }catch(e){ return false; } })();
+/* Ein Objekt mit Unschärfe zeichnen: Die Unschärfe ist die Abbildung eines Punktes als
+   Kreisfläche - jeder Bildpunkt wird zu einem Scheibchen.
+   Gezeichnet wird das ohne ctx.filter: Safari kennt die Eigenschaft zwar und gibt sie auch
+   zurück, zeichnet den Weichzeichner aber nicht (nachgemessen in Safari 26 am Mac und am iPad:
+   Die Blume blieb gestochen scharf, auch ohne Linse) - und Safari ist das Zielgerät.
+   Stattdessen wird das Bild einmal auf eine Hilfsfläche gezeichnet und dort so oft leicht
+   versetzt übereinandergelegt, wie das Zerstreuungsscheibchen groß ist. Das ist zugleich das
+   richtige Modell: eine gleichmäßig ausgeleuchtete Scheibe, kein Gaußscher Verlauf. Mit
+   fallender Deckkraft 1, 1/2, 1/3 … ist das Ergebnis genau der Mittelwert aller Versetzungen,
+   also eine sauber gefüllte Scheibe ohne Streifen. */
+const hilfA=document.createElement('canvas'), hilfB=document.createElement('canvas');
+function malWeich(c,zeichne,r,gr){
+  const dpr=window.devicePixelRatio||1;
+  /* Ist das Scheibchen groß, wird gröber gerechnet: Die Hilfsfläche bekommt dann weniger
+     Punkte, das Scheibchen misst darauf immer etwa 8 Punkte, und beim Zurückzeichnen glättet
+     die Vergrößerung die Übergänge. Sonst bräuchte ein großes Scheibchen hunderte Kopien,
+     damit ein dünner Blumenstiel nicht als Leiter aus Einzelstrichen erscheint. */
+  const f=Math.max(1,r/8);
+  const seite=Math.min(1400,Math.ceil(gr+2*r+8)), px=Math.max(2,Math.ceil(seite/f*dpr));
+  const sk=px/seite;                                 /* Punkte je CSS-Pixel auf der Hilfsfläche */
+  [hilfA,hilfB].forEach(cv=>{ if(cv.width!==px||cv.height!==px){ cv.width=px; cv.height=px; } });
+  const a=hilfA.getContext('2d'), b=hilfB.getContext('2d');
+  a.setTransform(sk,0,0,sk,0,0); a.clearRect(0,0,seite,seite);
+  a.save(); a.translate(seite/2,seite/2); zeichne(a); a.restore();
+  b.setTransform(1,0,0,1,0,0); b.clearRect(0,0,px,px);
+  const n=Math.max(16,Math.min(96,Math.round(r/f*8)));
+  for(let k=0;k<n;k++){ const rad=r*Math.sqrt((k+0.5)/n), w=k*2.3999632;  /* goldener Winkel */
+    b.globalAlpha=1/(k+1);
+    b.drawImage(hilfA,Math.cos(w)*rad*sk,Math.sin(w)*rad*sk); }
+  b.globalAlpha=1;
+  c.drawImage(hilfB,-seite/2,-seite/2,seite,seite); }
 function malObjekt(c,art,hoehePx,r,farbe){
-  const zeichne=()=>zeichneArt(c,art,hoehePx,farbe);
-  if(r<0.7){ zeichne(); return; }
-  if(kannBlur){ c.save(); c.filter='blur('+(r*0.6).toFixed(1)+'px)'; zeichne(); c.filter='none'; c.restore(); return; }
-  const ringe=[[0,1,0.30],[r*0.6,8,0.42],[r,12,0.28]];
-  ringe.forEach(([rad,n,gew])=>{ for(let i=0;i<n;i++){ const a=2*Math.PI*i/n;
-    c.save(); c.globalAlpha=gew/n; c.translate(Math.cos(a)*rad,Math.sin(a)*rad); zeichne(); c.restore(); } }); }
+  if(r<0.7){ zeichneArt(c,art,hoehePx,farbe); return; }
+  /* Platz auf der Hilfsfläche: Der Leuchtpunkt hat einen weiten Schein, die anderen Arten
+     bleiben knapp über ihrer Höhe. */
+  malWeich(c,ct=>zeichneArt(ct,art,hoehePx,farbe),r,hoehePx*(art==='punkt'?2.8:1.3)); }
 
 /* Die Gegenstände. Oben ist -hp/2, unten +hp/2 - die Farbbänder in ARTEN passen dazu. */
 function zeichneArt(c,art,hp,farbe){ if(hp<2) hp=2;

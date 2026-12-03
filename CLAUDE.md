@@ -173,7 +173,12 @@ Allgemeine Regeln für alle Projekte stehen in `~/git/CLAUDE.md`.
   iOS nimmt beim Tippen den Fokus weg → eigenen Zustand halten statt `activeElement`/blur.
 - `box-shadow` außerhalb der Box hinterlässt Reste → Schein als `::after` (Ruhe-Deckkraft .001) oder im Canvas.
 - Senkrechtes `input[type=range]` unzuverlässig; verstecktes `<input type=color>` per `.click()` öffnet nichts.
-- `ctx.filter` fehlt in Safari < 17 (still ignoriert) → Feature-Test + Rückfall.
+- `ctx.filter` ist in Safari unbrauchbar: Die Eigenschaft lässt sich setzen und **liefert beim
+  Auslesen denselben Wert zurück**, gezeichnet wird der Weichzeichner aber nicht (gemessen in
+  Safari 26 am Mac und am iPad). Ein Feature-Test über die Eigenschaft geht also schief – nur
+  wirklich zeichnen und die Pixel ansehen hilft. Besser gleich selbst weichzeichnen: Bild einmal
+  auf eine Hilfsfläche, dann versetzt übereinanderlegen mit Deckkraft 1, ½, ⅓ … (= Mittelwert),
+  große Radien auf einer verkleinerten Hilfsfläche (Beispiel: `malWeich` in `auge.html`).
 - Ton nur nach Nutzergeste. Spracherkennung läuft nicht in der Homebildschirm-PWA → Rückfall Tastatur.
 - Statusleiste: weicher Verlauf oben in Home-Apps; weg nur mit fixiertem, deckendem Element am oberen Rand
   (Tafel: `#bgLayer`; Werkzeuge: Kanten-Skript). Statusleisten-Metas werden nur beim App-Start gelesen.
