@@ -367,11 +367,20 @@
     <li><b>Nach rechts holen:</b> kurz auf einen Pfeil tippen. Die Kopie liegt dort zunächst frei herum.
       Ändert sich der Vektor links, ändern sich alle Kopien rechts mit.</li>
     <li><b>Rechts rechnen:</b> Kopien lassen sich nur <i>parallel verschieben</i> – Richtung und Länge bleiben.
-      <b>Addiert wird erst, wenn man die Pfeile aneinanderlegt:</b> Kommt ein Fuß nahe an eine Spitze,
-      rastet er dort ein, und erst dann erscheinen Ergebnispfeil und Rechnung. Mit „± umkehren“ wird
-      aus dem Pfeil sein Gegenvektor, aus der Addition also eine Subtraktion. Der Ergebnispfeil läuft
-      vom Fuß des ersten zur Spitze des letzten Pfeils; „aneinanderhängen“ erledigt das Anlegen
-      in einem Zug.</li>
+      <b>Gerechnet wird erst, wenn man zwei Pfeile aneinanderlegt:</b> Kommt ein Fuß oder eine Spitze
+      nahe an den Fuß oder die Spitze eines anderen Pfeils, rastet der Pfeil dort ein – und erst dann
+      erscheinen Ergebnispfeil und Rechnung. <b>Welche Figur man legt, entscheidet, was gerechnet wird:</b>
+      <ul>
+        <li><b>Fuß an Spitze</b> – eine Kette. Der Ergebnispfeil läuft vom Fuß des ersten zur Spitze
+          des letzten Pfeils: die <b>Summe</b> a + b. „aneinanderhängen“ erledigt das Anlegen in einem Zug.</li>
+        <li><b>Fuß an Fuß</b> – der Ergebnispfeil verbindet die beiden <i>Spitzen</i>: die
+          <b>Differenz</b> b − a. Das ist der Pfeil, der von der Spitze des einen zur Spitze des
+          anderen führt – bei Ortsvektoren also der Vektor von einem Punkt zum anderen.</li>
+        <li><b>Spitze an Spitze</b> – der Ergebnispfeil verbindet die beiden <i>Füße</i>:
+          die <b>Differenz</b> a − b.</li>
+      </ul>
+      In welche Richtung eine Differenz zeigt, dreht ein <b>Tipp auf den Ergebnispfeil</b> um.
+      Mit „± umkehren“ wird aus einem Pfeil sein Gegenvektor, aus der Addition also eine Subtraktion.</li>
     <li><b>Koordinatensystem:</b> lässt sich ganz ausschalten – die Pfeile bleiben dieselben, nur die
       Zahlen fehlen dann. Am Kreis im Ursprung lässt es sich verschieben: Die Achsenzahlen wandern mit,
       die Vektoren nicht. Ein Vektor ist eben eine Verschiebung und hängt nicht am Koordinatensystem;
@@ -497,12 +506,19 @@ function formel(c,x,y,basis,index,farbe,groesse,mitte){
   return ges; }
 
 /* Spaltenvektor in Klammern. */
-function spalte(c,x,y,a,b,farbe,groesse){
+function spalte(c,x,y,a,b,farbe,groesse,ri){
   const g=groesse||12.5;
   schrift(c,g,true);
   const t1=Z(a,Number.isInteger(a)?0:1), t2=Z(b,Number.isInteger(b)?0:1);
   const br=Math.max(c.measureText(t1).width,c.measureText(t2).width);
   const w=br+13, h=g*2.5;
+  /* Mit Richtung: die Spalte legt sich jenseits von (x,y) hin - an der Spitze
+     eines Pfeils liegt dort freier Platz, auf der Spitze selbst nicht. */
+  if(ri){ x+=ri.x*(w/2+13)-w/2; y+=ri.y*(h/2+11);
+    /* im Bild halten und unter der Aufschrift der Fläche lassen */
+    const cw=c.canvas.clientWidth||c.canvas.width, ch=c.canvas.clientHeight||c.canvas.height;
+    x=Math.max(3,Math.min(cw-w-3,x));
+    y=Math.max(42+h/2,Math.min(ch-h/2-3,y)); }
   c.save();
   c.fillStyle='rgba(255,255,255,.86)'; c.fillRect(x-2,y-h/2-1,w+4,h+2);
   c.strokeStyle=farbe; c.lineWidth=1.3;
@@ -585,8 +601,10 @@ function ursprungGriff(c,w,h,v,urs){
 function titel(c,w,txt,zusatz){
   schrift(c,12.5,true); c.fillStyle='#334155'; c.textBaseline='top';
   c.fillText(txt,10,8);
-  if(zusatz){ schrift(c,11.5,false); c.fillStyle='#94a3b8';
-    c.fillText(zusatz,10,24); }
+  if(zusatz){ let g=11.5; schrift(c,g,false);
+    /* Auf schmalen Flächen (Tafelobjekt, Hochkant) lieber kleiner als abgeschnitten. */
+    while(g>8&&c.measureText(zusatz).width>w-20){ g-=0.5; schrift(c,g,false); }
+    c.fillStyle='#94a3b8'; c.fillText(zusatz,10,24); }
   c.textBaseline='alphabetic'; }
 
 /* =================== Reiter „Mathematik“ =================== */
@@ -605,9 +623,14 @@ const vDx=v=>v.x2-v.x1, vDy=v=>v.y2-v.y1;
 /* Ein Term rechts: Kopie eines Vektors mit Vorzeichen und eigenem Fußpunkt. */
 function termVek(t){ const v=vekNach(t.vid); if(!v) return {dx:0,dy:0};
   const s=t.minus?-1:1; return {dx:vDx(v)*s, dy:vDy(v)*s}; }
-function termText(t,erstes){ const n=vekName(t.vid);
-  if(erstes) return (t.minus?'−':'')+n;
-  return (t.minus?' − ':' + ')+n; }
+/* Vorzeichen eines Terms in einer Rechnung. „gegen“ dreht es um - das brauchen
+   Differenzen, bei denen der zweite Pfeil abgezogen wird. */
+function termZeichen(t,gegen,erstes){ const minus=(!!t.minus)!==(!!gegen);
+  if(erstes) return minus?'−':'';
+  return minus?' − ':' + '; }
+function termName(t,gegen,erstes){ return termZeichen(t,gegen,erstes)+vekName(t.vid); }
+function termZahl(t,gegen,erstes){ const v=vekNach(t.vid);
+  return termZeichen(t,gegen,erstes)+(v?'('+Z(vDx(v),0)+' | '+Z(vDy(v),0)+')':'(?)'); }
 
 /* Kette: Start ist der Pfeil, dessen Fuß an keiner Spitze hängt. */
 /* Alle Ketten rechts: Ein Pfeil gehört zur Kette des Pfeils, an dessen Spitze sein Fuß liegt.
@@ -642,14 +665,57 @@ function mSumme(kette){ let x=0,y=0;
     const d=termVek(t); x+=d.dx; y+=d.dy; });
   return {x,y}; }
 
+/* Was liegt da? Drei Figuren sind gemeint, und keine entsteht von selbst:
+   Fuß an Spitze    - eine Kette, der Ergebnispfeil ist die Summe;
+   Fuß an Fuß       - der Pfeil von Spitze zu Spitze ist die Differenz;
+   Spitze an Spitze - der Pfeil von Fuß zu Fuß ist die Differenz.
+   Ketten haben Vorrang, danach wird nach einem Paar gesucht. */
+function mFigur(){
+  const r=M().rech, n=r.length;
+  const ke=mHauptkette();
+  if(ke) return {art:'summe', kette:ke};
+  const nah=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by)<1e-6;
+  const sp=i=>{ const d=termVek(r[i]); return [r[i].x+d.dx, r[i].y+d.dy]; };
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++)
+    if(nah(r[i].x,r[i].y,r[j].x,r[j].y)) return {art:'fuss', i, j};
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    const a=sp(i), b=sp(j);
+    if(nah(a[0],a[1],b[0],b[1])) return {art:'spitze', i, j}; }
+  return null; }
+
+/* Ergebnispfeil zu einer Figur: Fußpunkt, Vektor, die Terme der Rechnung
+   (jeder mit seinem Vorzeichen) und der gemeinsame Punkt, von dem die
+   Aufschrift wegrücken soll. */
+function mErgebnis(f){
+  const m=M();
+  if(!f) return null;
+  if(f.art==='summe'){
+    const st=m.rech[f.kette[0]], su=mSumme(f.kette);
+    if(!st) return null;
+    return {x:st.x, y:st.y, dx:su.x, dy:su.y,
+            teile:f.kette.map(i=>({t:m.rech[i], gegen:false}))}; }
+  const a=m.rech[f.i], b=m.rech[f.j];
+  if(!a||!b) return null;
+  const u=termVek(a), w=termVek(b);
+  if(f.art==='fuss')          /* von der Spitze von a zur Spitze von b: b − a */
+    return {x:a.x+u.dx, y:a.y+u.dy, dx:w.dx-u.dx, dy:w.dy-u.dy,
+            teile:[{t:b,gegen:false},{t:a,gegen:true}], weg:{x:a.x, y:a.y}};
+  /* Spitze an Spitze: vom Fuß von a zum Fuß von b, das ist a − b */
+  return {x:a.x, y:a.y, dx:u.dx-w.dx, dy:u.dy-w.dy,
+          teile:[{t:a,gegen:false},{t:b,gegen:true}],
+          weg:{x:a.x+u.dx, y:a.y+u.dy}}; }
+
+const mErgText =eg=>eg.teile.map((p,k)=>termName(p.t,p.gegen,k===0)).join('');
+const mErgZahlen=eg=>eg.teile.map((p,k)=>termZahl(p.t,p.gegen,k===0)).join('');
+
 /* Welchen Bereich braucht eine Seite? Liefert null, wenn nichts da ist. */
 function mBereich(seite){
   const m=M(), pkt=[];
   if(seite==='L') m.vek.forEach(v=>{ pkt.push([v.x1,v.y1],[v.x2,v.y2]); });
   else { m.rech.forEach(t=>{ const d=termVek(t);
       pkt.push([t.x,t.y],[t.x+d.dx,t.y+d.dy]); });
-    const ke=mHauptkette();
-    if(ke){ const st=m.rech[ke[0]], su=mSumme(ke); pkt.push([st.x+su.x,st.y+su.y]); } }
+    const eg=mErgebnis(mFigur());
+    if(eg) pkt.push([eg.x,eg.y],[eg.x+eg.dx,eg.y+eg.dy]); }
   if(!pkt.length) return null;
   if(m.ksAn) pkt.push(seite==='L'?[m.oL.x,m.oL.y]:[m.oR.x,m.oR.y]);   /* Ursprung mit im Bild */
   return { x1:Math.min(...pkt.map(p=>p[0])), x2:Math.max(...pkt.map(p=>p[0])),
@@ -747,24 +813,30 @@ function mMalenRechts(){
   if(!(m.viewR.e>0)) mPassend('R',true);
   const {c,w,h}=flaeche(mRcv), v=sichtPruef(m.viewR,w,h);
   if(m.ksAn) gitter(c,w,h,v,m.oR);
-  titel(c,w,'Rechnen','Pfeile nur parallel verschieben · zwei aneinandergelegte Pfeile werden addiert');
+  titel(c,w,'Rechnen','parallel verschieben · Fuß an Spitze addiert · '
+    +'Fuß an Fuß oder Spitze an Spitze: Differenz');
   if(m.ksAn) ursprungGriff(c,w,h,v,m.oR);
   m.rech.forEach((t,i)=>{
     const d=termVek(t);
     malPfeil(c,v,w,h,t.x,t.y,t.x+d.dx,t.y+d.dy,vekFarbe(t.vid),
       (t.minus?'−':'')+vekName(t.vid),
       mAuswahl&&mAuswahl.seite==='R'&&mAuswahl.i===i,false,false,2.9); });
-  /* Ergebnispfeil - nur, wenn wirklich zwei oder mehr Pfeile aneinanderliegen */
-  const ke=mHauptkette();
-  if(m.erg&&ke){
-    const su=mSumme(ke), st=m.rech[ke[0]];
-    const x1=SX(v,w,st.x), y1=SY(v,h,st.y), x2=SX(v,w,st.x+su.x), y2=SY(v,h,st.y+su.y);
+  /* Ergebnispfeil - nur, wenn der Benutzer wirklich zwei Pfeile aneinandergelegt hat */
+  const eg=mErgebnis(mFigur());
+  if(m.erg&&eg&&Math.hypot(eg.dx,eg.dy)>1e-9){
+    const x1=SX(v,w,eg.x), y1=SY(v,h,eg.y);
+    const x2=SX(v,w,eg.x+eg.dx), y2=SY(v,h,eg.y+eg.dy);
     pfeil(c,x1,y1,x2,y2,ERGFARBE,4.2);
     const mx=(x1+x2)/2, my=(y1+y2)/2;
-    const nx=-(y2-y1), ny=(x2-x1), nl=Math.hypot(nx,ny)||1;
-    let txt=''; ke.forEach((i,k)=>{ txt+=termText(m.rech[i],k===0); });
-    formel(c,mx+nx/nl*17,my+ny/nl*17,txt,'',ERGFARBE,14.5,true);
-    if(m.koord&&m.ksAn) spalte(c,x2+9,y2+16,su.x,su.y,ERGFARBE);
+    const nl=Math.hypot(x2-x1,y2-y1)||1;
+    let nx=-(y2-y1)/nl, ny=(x2-x1)/nl;
+    /* Bei einer Differenz liegt der Pfeil zwischen den beiden anderen - die
+       Aufschrift gehört auf die Seite, die vom gemeinsamen Punkt wegzeigt. */
+    if(eg.weg){ const wx=SX(v,w,eg.weg.x), wy=SY(v,h,eg.weg.y);
+      if(Math.hypot(mx+nx-wx,my+ny-wy)<Math.hypot(mx-nx-wx,my-ny-wy)){ nx=-nx; ny=-ny; } }
+    formel(c,mx+nx*17,my+ny*17,mErgText(eg),'',ERGFARBE,14.5,true);
+    if(m.koord&&m.ksAn)
+      spalte(c,x2,y2,eg.dx,eg.dy,ERGFARBE,0,{x:(x2-x1)/nl, y:(y2-y1)/nl});
   }
   if(!m.rech.length){ schrift(c,13,false); c.fillStyle='#94a3b8'; c.textAlign='center';
     c.fillText('Links auf einen Pfeil tippen holt ihn hierher.',w/2,h/2); c.textAlign='left'; } }
@@ -774,23 +846,27 @@ function mInfoSetzen(){
   if(!m.rech.length){ $('mInfo').innerHTML=m.vek.length
       ? 'Links sind '+m.vek.length+' Vektoren festgelegt. Ein Tipp auf einen Pfeil holt ihn nach rechts.'
       : 'Noch kein Vektor festgelegt.'; return; }
-  const ke=mHauptkette();
-  if(!ke){ $('mInfo').innerHTML='Rechts liegen '+m.rech.length+' Pfeile frei herum. '+
-      '<b>Zum Addieren den Fuß des einen an die Spitze des anderen legen</b> – dort rastet er ein.';
+  const f=mFigur(), eg=mErgebnis(f);
+  if(!eg){ $('mInfo').innerHTML='Rechts liegen '+m.rech.length+' Pfeile frei herum. '+
+      '<b>Fuß an Spitze</b> gelegt wird addiert, <b>Fuß an Fuß</b> oder '+
+      '<b>Spitze an Spitze</b> gelegt ergibt den Differenzpfeil – nahe genug rastet er ein.';
     return; }
-  const su=mSumme(ke);
-  let links='';
-  ke.forEach((i,k)=>{ links+=termText(m.rech[i],k===0); });
-  if(ohne){ $('mInfo').innerHTML=links+' – der Ergebnispfeil entsteht rein zeichnerisch. '+
-      '<span style="color:#64748b">Zahlen gibt es erst mit einem Koordinatensystem.</span>';
+  const dreh=' · ein Tipp auf den Ergebnispfeil dreht die Differenz um';
+  const wie = f.art==='fuss'
+      ? ' <span style="color:#64748b">(Fuß an Fuß: der Pfeil von Spitze zu Spitze'+dreh+')</span>'
+    : f.art==='spitze'
+      ? ' <span style="color:#64748b">(Spitze an Spitze: der Pfeil von Fuß zu Fuß'+dreh+')</span>' : '';
+  const links=mErgText(eg);
+  if(ohne){ $('mInfo').innerHTML=links+' – der Ergebnispfeil entsteht rein zeichnerisch.'+wie+
+      ' <span style="color:#64748b">Zahlen gibt es erst mit einem Koordinatensystem.</span>';
     return; }
-  let rechts='';
-  ke.forEach((i,k)=>{ const t=m.rech[i], v=vekNach(t.vid);
-    rechts+=(k===0?(t.minus?'−':''):(t.minus?' − ':' + '))+'('+Z(vDx(v),0)+' | '+Z(vDy(v),0)+')'; });
-  const laenge=Math.hypot(su.x,su.y);
-  const lose=m.rech.length-ke.length;
-  $('mInfo').innerHTML=links+' = '+rechts+' = <b>('+Z(su.x,0)+' | '+Z(su.y,0)+')</b>'+
-    ' · Länge des Ergebnisses: '+Z(laenge,2)+
+  const laenge=Math.hypot(eg.dx,eg.dy);
+  const lose=m.rech.length-eg.teile.length;
+  const leer=laenge<1e-9
+    ? ' <span style="color:#94a3b8">(der Nullvektor lässt sich nicht als Pfeil zeichnen)</span>':'';
+  $('mInfo').innerHTML=links+' = '+mErgZahlen(eg)+
+    ' = <b>('+Z(eg.dx,0)+' | '+Z(eg.dy,0)+')</b>'+
+    ' · Länge des Ergebnisses: '+Z(laenge,2)+wie+leer+
     (lose?' <span style="color:#94a3b8">('+lose+' Pfeil'+(lose>1?'e liegen':' liegt')+' noch lose daneben)</span>':'')+
     (m.erg?'':' <span style="color:#94a3b8">(Ergebnispfeil ausgeblendet)</span>'); }
 
@@ -922,22 +998,38 @@ zeigerBedienung(mRcv,{
       const x1=SX(v,w,t.x), y1=SY(v,h,t.y), x2=SX(v,w,t.x+d.dx), y2=SY(v,h,t.y+d.dy);
       if(abstandStrecke(x,y,x1,y1,x2,y2)<13) return {art:'schieben',i,
         gx:WX(v,w,x)-t.x, gy:WY(v,h,y)-t.y}; }
+    /* Ein Tipp auf den Differenzpfeil dreht die Differenz um (a − b statt b − a):
+       dazu tauschen die beiden Pfeile ihren Platz in der Liste. */
+    const f=mFigur();
+    if(m.erg&&f&&f.art!=='summe'){ const eg=mErgebnis(f);
+      if(eg&&Math.hypot(eg.dx,eg.dy)>1e-9){
+        const x1=SX(v,w,eg.x), y1=SY(v,h,eg.y);
+        const x2=SX(v,w,eg.x+eg.dx), y2=SY(v,h,eg.y+eg.dy);
+        if(abstandStrecke(x,y,x1,y1,x2,y2)<13) return {art:'dreh', i:f.i, j:f.j}; } }
     return null; },
   ziehen(g,x,y,w,h){
     const m=M(), v=sichtPruef(m.viewR,w,h);
     if(g.art==='ursprung'){ m.oR.x=WX(v,w,x)-g.gx; m.oR.y=WY(v,h,y)-g.gy; mMalen(); return; }
+    if(g.art==='dreh') return;
     const t=m.rech[g.i]; if(!t) return;
     let nx=WX(v,w,x)-g.gx, ny=WY(v,h,y)-g.gy;
-    /* Einrasten: Fuß an fremde Spitzen und Füße, sonst aufs Gitter */
-    const grenze=16/v.e; let best=null;
+    /* Einrasten: Fuß UND Spitze des gezogenen Pfeils suchen fremde Füße und
+       Spitzen - so sind alle drei Figuren legbar (Fuß an Spitze, Fuß an Fuß,
+       Spitze an Spitze). Sonst rastet der Fuß aufs Gitter ein. */
+    const dz=termVek(t), grenze=16/v.e; let best=null;
+    const eigen=[[0,0],[dz.dx,dz.dy]];
     m.rech.forEach((o,j)=>{ if(j===g.i) return; const d=termVek(o);
       [[o.x+d.dx,o.y+d.dy],[o.x,o.y]].forEach(([px,py])=>{
-        const ab=Math.hypot(nx-px,ny-py);
-        if(ab<grenze&&(!best||ab<best.ab)) best={ab,px,py}; }); });
+        eigen.forEach(([ex,ey])=>{
+          const ab=Math.hypot(nx+ex-px,ny+ey-py);
+          if(ab<grenze&&(!best||ab<best.ab)) best={ab,px:px-ex,py:py-ey}; }); }); });
     if(best){ nx=best.px; ny=best.py; }
     else if(m.raster&&m.ksAn){ nx=m.oR.x+Math.round(nx-m.oR.x); ny=m.oR.y+Math.round(ny-m.oR.y); }
     t.x=nx; t.y=ny; mMalen(); },
   loslassen(g,kurz){ if(g.art==='ursprung'){ mMalen(); sync(); return; }
+    if(g.art==='dreh'){ const r=M().rech;
+      if(kurz&&r[g.i]&&r[g.j]){ const h=r[g.i]; r[g.i]=r[g.j]; r[g.j]=h; mAuswahl=null; }
+      mMalen(); sync(); return; }
     mAuswahl={seite:'R',i:g.i}; mMalen(); sync(); },
   tippLeer(){ mAuswahl=null; mMalen(); }
 });

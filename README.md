@@ -5441,13 +5441,24 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       eigener Farbe.
     - **Rechts „Rechnen":** Ein **kurzer Tipp** auf einen Pfeil links legt eine Kopie nach rechts; sie
       liegt dort zunächst **frei herum**. Kopien lassen sich **nur parallel verschieben** – Richtung
-      und Länge bleiben, und kommt ein Fuß nahe an eine Spitze, **rastet er dort ein**.
-      **Addiert wird erst durch dieses Aneinanderlegen:** Ergebnispfeil und Rechnung erscheinen nur
-      für Pfeile, die wirklich eine Kette bilden – vorher steht in der Infozeile, was zu tun ist.
-      (Wer es eilig hat, hängt mit **aneinanderhängen** alle Pfeile auf einmal zusammen.)
-      **± umkehren** macht aus dem Pfeil seinen Gegenvektor und damit aus der Addition eine
-      Subtraktion. Der **Ergebnispfeil** läuft vom Fuß des ersten zur Spitze des letzten Pfeils,
-      darunter steht die Rechnung in Koordinaten samt Länge.
+      und Länge bleiben. **Gerechnet wird erst durch das Aneinanderlegen:** Kommt ein Fuß oder eine
+      Spitze nahe an den Fuß oder die Spitze eines anderen Pfeils, **rastet der Pfeil dort ein**,
+      und erst dann erscheinen Ergebnispfeil und Rechnung – vorher steht in der Infozeile, was zu
+      tun ist. Neben der Rechnung in Koordinaten steht jeweils die Länge des Ergebnisses.
+    - **Welche Figur man legt, entscheidet, was gerechnet wird** – die drei Standardbilder des
+      Unterrichts entstehen so von Hand statt per Knopfdruck:
+      - **Fuß an Spitze** – eine Kette: Der Ergebnispfeil läuft vom Fuß des ersten zur Spitze des
+        letzten Pfeils, gerechnet wird die **Summe** a + b. (Wer es eilig hat, hängt mit
+        **aneinanderhängen** alle Pfeile auf einmal zusammen.)
+      - **Fuß an Fuß** – der Ergebnispfeil verbindet die beiden **Spitzen**: der **Differenzvektor**
+        b − a. Das ist der Pfeil von der Spitze des einen zur Spitze des anderen, bei Ortsvektoren
+        also der Vektor von einem Punkt zum anderen.
+      - **Spitze an Spitze** – der Ergebnispfeil verbindet die beiden **Füße**: die **Differenz**
+        a − b.
+      Ein **Tipp auf den Ergebnispfeil** dreht eine Differenz um (aus b − a wird a − b); die beiden
+      Pfeile tauschen dazu ihren Platz in der Rechnung. **± umkehren** macht aus einem Pfeil seinen
+      Gegenvektor und damit aus der Addition eine Subtraktion. Die Koordinatenspalte des Ergebnisses
+      legt sich **jenseits der Pfeilspitze** hin, damit sie dort nichts zudeckt, und bleibt im Bild.
     - **Die Kopien hängen am Original:** Wird ein Vektor links geändert, ändern sich alle Kopien
       rechts und das Ergebnis mit. Löscht man ihn, verschwinden auch seine Kopien.
     - **Das Koordinatensystem ist zuschaltbar und verschiebbar.** **Koordinatensystem** blendet Gitter,
