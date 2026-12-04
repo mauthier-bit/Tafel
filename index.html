@@ -228,6 +228,13 @@
   #favList .favrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#42506a;}
   #favList .favrow button{border:1px solid #cfd6e0;background:#fff;border-radius:8px;width:34px;height:30px;font-size:15px;cursor:pointer;flex:none;}
   #favList .favrow button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  /* In den Menues ausgeblendete Werkzeuge: der Knopf bleibt im Dokument („Werkzeug zeigen“
+     loest ihn weiter aus), er wird nur nicht mehr angezeigt. */
+  .tbtn.weg,.shbtn.weg{display:none !important;}
+  #favList .favrow.ausgeblendet .ic,#favList .favrow.ausgeblendet .nm{color:#b4bcc8;}
+  #favList .favrow.ausgeblendet .nm{text-decoration:line-through;}
+  #favList .favrow button.aus{background:#fdecec;border-color:#f3c3c3;}
+  #favList .favrow button[disabled]{opacity:.4;cursor:default;}
   #favList .fgrp{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#98a1b0;margin:8px 0 2px;}
   .barmin{width:auto;height:34px;border:none;border-radius:12px;background:var(--bar2);color:#c7cdd8;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;align-self:stretch;}
   .barmin svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
@@ -1743,7 +1750,7 @@
 <div class="win" id="win-settings" style="left:70px;top:70px;width:min(620px,94vw);"><h3>Einstellungen <span class="x" data-close="win-settings">×</span></h3>
   <div class="setTabs" id="setTabs">
     <button class="on" data-stab="blatt">Tafelblatt</button><button data-stab="leisten">Werkzeugleisten</button>
-    <button data-stab="favoriten">Favoriten</button>
+    <button data-stab="favoriten">Favoriten &amp; Menüs</button>
     <button data-stab="bedien">Bedienung</button><button data-stab="projekt">Projekt &amp; Klasse</button>
   </div>
   <div class="body">
@@ -1813,9 +1820,10 @@
     <div class="hint" style="margin-top:6px">Nur nötig, wenn die <b>Statusleiste des iPads</b> über den oberen Leisten liegt: Neuere iPadOS-Fassungen zeichnen dort einen weich auslaufenden Hintergrund. Mit diesem Wert rücken die beiden oberen Leisten so weit nach unten, dass sie wieder frei stehen (0 bis 48 px).</div>
 
     </div><div class="stab" data-stab="favoriten">
-    <div class="hint" style="margin:0 0 6px">Favoriten stehen oben in der senkrechten Leiste immer bereit. Einen Knopf in den Leisten <b>eine Sekunde gedrückt halten</b> → „★ Zu Favoriten". Hier lassen sie sich auch direkt setzen (höchstens 8).</div>
+    <div class="hint" style="margin:0 0 6px"><b>★ Favorit:</b> steht oben in der senkrechten Leiste immer bereit. Einen Knopf in den Leisten <b>eine Sekunde gedrückt halten</b> → „★ Zu Favoriten“. Hier lassen sie sich auch direkt setzen (höchstens 8).<br><b>👁 Im Menü:</b> Werkzeuge, die man ein Schuljahr lang nicht braucht, lassen sich <b>ausblenden</b> – das macht die Menüs übersichtlicher. Ausgeblendet wird nur der Knopf; schon eingefügte Objekte bleiben unberührt. Wird eine <b>ganze Gruppe</b> ausgeblendet (z. B. „Mathe &amp; Physik“), sind damit auch <b>alle Werkzeuge darin</b> ausgeblendet. Was ausgeblendet ist, findet auch die <b>Suche</b> nicht mehr und kann kein Favorit sein.</div>
     <div id="favList"></div>
     <div class="row fill" style="margin-top:8px"><button class="btn" id="favReset">Favoriten zurücksetzen</button></div>
+    <div class="row fill" style="margin-top:6px"><button class="btn" id="ausReset">Alle Werkzeuge wieder einblenden</button></div>
 
     </div><div class="stab" data-stab="bedien">
     <div class="toggle"><span>Nur mit Stift schreiben<br><small style="color:#888">(Finger schiebt & zoomt)</small></span><div class="sw2 on" id="penOnly"></div></div>
@@ -5245,6 +5253,42 @@ const FAV_GROUPS=[['Schreiben','#writeTools'],['Formen','#shapepop'],['Werkzeuge
   ['Leiste oben links','#settingsbar'],['Seiten-Leiste','#pagebar']];
 const favBtns=sel=>[...document.querySelectorAll(sel+' .tbtn[id], '+sel+' .shbtn[id]')].filter(b=>!b.closest('#favBar'));
 function favName(b){ return (b.title||'').split('(')[0].split('·')[0].trim() || b.id; }
+/* ---- Werkzeuge in den Menues ausblenden ----
+   Wer ein Schuljahr lang ohne ein Werkzeug auskommt, nimmt es aus den Menues; der Knopf bleibt
+   im Dokument stehen (nur display:none), damit „Werkzeug zeigen" und gespeicherte Objekte
+   unberuehrt weiterlaufen. Ausgeblendet wird nur in den Werkzeug-Menues, nicht in der Leiste
+   oben links und nicht in der Seiten-Leiste - sonst koennte man sich den Weg zu den
+   Einstellungen selbst zumauern. */
+let versteckt=[];                      /* Knopf-Kennungen, die nicht mehr im Menue stehen */
+const AUS_SEL=['#writeTools','#shapepop','#widgetTools','#timepop','#classpop','#mathpop','#divpop'];
+const GRP_POP=[['t-shape','#shapepop'],['w-grp-time','#timepop'],['w-grp-class','#classpop'],
+  ['w-grp-math','#mathpop'],['w-grp-div','#divpop']];     /* Gruppenknopf -> sein Menue */
+/* Zu welcher Gruppe gehoert der Knopf? Eine ausgeblendete Gruppe nimmt alles mit, was in ihr steckt. */
+function grpVon(id){ const b=$(id); if(!b) return null;
+  for(const [gb,sel] of GRP_POP){ if(gb!==id && b.closest(sel)) return gb; } return null; }
+const eigenAus=id=>versteckt.indexOf(id)>=0;
+function istAus(id){ if(eigenAus(id)) return true; const g=grpVon(id); return !!g && eigenAus(g); }
+/* Alle Knoepfe, die sich ueberhaupt ausblenden lassen */
+const ausBtns=()=>AUS_SEL.reduce((a,sel)=>a.concat(favBtns(sel)),[]).filter((b,i,a)=>a.indexOf(b)===i);
+function applyVersteckt(){
+  document.querySelectorAll('.tbtn.weg,.shbtn.weg').forEach(b=>b.classList.remove('weg'));
+  ausBtns().forEach(b=>{ if(istAus(b.id)) b.classList.add('weg'); });
+  /* Ein Gruppenknopf ohne sichtbares Werkzeug darin hat nichts mehr zu zeigen */
+  GRP_POP.forEach(([gb,sel])=>{ const el=$(gb); if(!el) return;
+    if(!favBtns(sel).some(b=>!b.classList.contains('weg'))) el.classList.add('weg'); });
+  ausAktiv(); }
+/* Wird das gerade benutzte Schreibwerkzeug ausgeblendet, springt die Tafel auf das erste
+   Werkzeug, das noch da ist - sonst zeichnete man mit einem Knopf, den es nicht mehr gibt. */
+function ausAktiv(){ if(!document.querySelector('#writeTools .tbtn.active.weg')) return;
+  const b=favBtns('#writeTools').find(x=>!x.classList.contains('weg')); if(b) b.click(); }
+function ausSetzen(id,aus){
+  if(aus){ if(!eigenAus(id)) versteckt.push(id); }
+  else { versteckt=versteckt.filter(x=>x!==id);
+    const g=grpVon(id); if(g) versteckt=versteckt.filter(x=>x!==g); }   /* Gruppe wieder mit auf */
+  favs=favs.filter(f=>!istAus(f));          /* ausgeblendet und Favorit zugleich geht nicht */
+  suLast=suLast.filter(x=>!istAus(x));
+  applyVersteckt(); renderFavs(); buildFavList(); saveUI();
+  toast(aus?favName($(id))+' ist aus den Menüs':favName($(id))+' steht wieder im Menü'); }
 function isFav(id){ return favs.indexOf(id)>=0; }
 function favAdd(id){ if(isFav(id))return; if(favs.length>=FAV_MAX){ toast('Höchstens '+FAV_MAX+' Favoriten'); return; }
   favs.push(id); renderFavs(); buildFavList(); saveUI(); toast('Zu den Favoriten'); }
@@ -5272,14 +5316,25 @@ function syncFavState(){ document.querySelectorAll('#favBar .favbtn').forEach(b=
 /* Liste in den Einstellungen */
 function buildFavList(){ const box=$('favList'); if(!box)return; box.innerHTML='';
   FAV_GROUPS.forEach(([label,sel])=>{ const btns=favBtns(sel); if(!btns.length)return;
+    const kann=AUS_SEL.indexOf(sel)>=0;          /* nur in den Werkzeug-Menüs ausblendbar */
     const h=document.createElement('div'); h.className='fgrp'; h.textContent=label; box.appendChild(h);
     btns.forEach(src=>{ const row=document.createElement('div'); row.className='favrow';
+      const weg=kann&&istAus(src.id), durchGrp=weg&&!eigenAus(src.id);
+      row.classList.toggle('ausgeblendet',weg);
       const ic=document.createElement('span'); ic.className='ic'; ic.innerHTML=src.innerHTML; ic.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
       const nm=document.createElement('span'); nm.className='nm'; nm.textContent=favName(src);
       const st=document.createElement('button'); st.textContent=isFav(src.id)?'★':'☆'; st.classList.toggle('on',isFav(src.id));
-      st.title=isFav(src.id)?'Aus den Favoriten entfernen':'Zu den Favoriten';
-      st.onclick=()=>{ isFav(src.id)?favDel(src.id):favAdd(src.id); };
-      row.appendChild(ic); row.appendChild(nm); row.appendChild(st); box.appendChild(row); }); });
+      st.disabled=weg;
+      st.title=weg?'Ausgeblendete Werkzeuge können kein Favorit sein':(isFav(src.id)?'Aus den Favoriten entfernen':'Zu den Favoriten');
+      st.onclick=()=>{ if(st.disabled)return; isFav(src.id)?favDel(src.id):favAdd(src.id); };
+      row.appendChild(ic); row.appendChild(nm); row.appendChild(st);
+      if(kann){ const au=document.createElement('button');
+        au.textContent=weg?'\u{1F6AB}':'\u{1F441}'; au.classList.toggle('aus',weg);
+        au.disabled=durchGrp;                     /* die Gruppe entscheidet, nicht das einzelne Werkzeug */
+        au.title=durchGrp?'Die ganze Gruppe ist ausgeblendet':(weg?'Wieder ins Menü aufnehmen':'Im Menü ausblenden');
+        au.onclick=()=>{ if(au.disabled){ toast('Die ganze Gruppe ist ausgeblendet'); return; } ausSetzen(src.id,!weg); };
+        row.appendChild(au); }
+      box.appendChild(row); }); });
   if(!box.children.length) box.innerHTML='<div class="hint">Keine Knöpfe gefunden.</div>'; }
 /* ---- Werkzeugsuche ----
    Die Treffer kommen aus den Knöpfen der Leisten selbst – dieselbe Quelle wie die Favoritenliste.
@@ -5386,7 +5441,8 @@ function suBauen(){ suIdx=[];
 function suTreffer(q){ const w=suNorm(q).split(' ').filter(Boolean); if(!suIdx) suBauen();
   if(!w.length) return [];
   const aus=[];
-  suIdx.forEach(e=>{ if(!w.every(x=>e.such.indexOf(x)>=0)) return;
+  suIdx.forEach(e=>{ if(istAus(e.id)) return;          /* im Menü ausgeblendet: auch hier nicht */
+    if(!w.every(x=>e.such.indexOf(x)>=0)) return;
     const n=suNorm(e.nm); let r=4;                 /* Name vorn – Name – Beschreibung – nur Stichwort */
     if(n.indexOf(w[0])===0) r=0; else if(n.indexOf(' '+w[0])>=0) r=1;
     else if(n.indexOf(w[0])>=0) r=2; else if(e.titel.indexOf(w[0])>=0) r=3;
@@ -5411,7 +5467,7 @@ function suLeer(){ const box=$('suListe'); box.innerHTML=''; if(!suIdx) suBauen(
   const zeig=(titel,ids)=>{ const l=ids.map(id=>suIdx.find(e=>e.id===id)).filter(Boolean); if(!l.length) return;
     const h=document.createElement('div'); h.className='sugrp'; h.textContent=titel; box.appendChild(h);
     l.forEach(e=>box.appendChild(suZeile(e))); };
-  zeig('Zuletzt benutzt',suLast); zeig('Favoriten',favs);
+  zeig('Zuletzt benutzt',suLast.filter(id=>!istAus(id))); zeig('Favoriten',favs.filter(id=>!istAus(id)));
   $('suHint').textContent=box.children.length?'' :
     'Name oder Stichwort eintippen – zum Beispiel „Spannung“, „Trapez“ oder „Timer“.'; }
 function suZeigen(){ const q=$('suWort').value.trim(), box=$('suListe');
@@ -5434,6 +5490,8 @@ $('suWort').addEventListener('keydown',e=>{ e.stopPropagation();
 $('suX').onclick=()=>{ const i=$('suWort'); i.value=''; suZeigen(); i.focus(); };
 
 $('favReset').onclick=()=>{ favs=[]; renderFavs(); buildFavList(); saveUI(); toast('Favoriten zurückgesetzt'); };
+$('ausReset').onclick=()=>{ if(!versteckt.length){ toast('Es ist nichts ausgeblendet'); return; }
+  versteckt=[]; applyVersteckt(); buildFavList(); saveUI(); toast('Alle Werkzeuge stehen wieder in den Menüs'); };
 /* Langes Drücken auf einen Knopf → kleines Menü */
 let favPress=null, favSuppress=null;
 function closeFavMenu(){ $('favMenu').classList.remove('show'); }
@@ -5444,6 +5502,10 @@ function openFavMenu(b,x,y){ const m=$('favMenu'); m.innerHTML=''; const id=b.da
   if(b.dataset.fav){ add('▲ Nach oben',()=>favMove(id,-1)); add('▼ Nach unten',()=>favMove(id,1)); add('☆ Aus Favoriten entfernen',()=>favDel(id),'d'); }
   else if(isFav(id)) add('☆ Aus Favoriten entfernen',()=>favDel(id),'d');
   else add('★ Zu den Favoriten',()=>favAdd(id));
+  /* Ausblenden gleich hier - wieder hervorholen geht in den Einstellungen,
+     denn einen Knopf, der nicht mehr dasteht, kann man nicht gedrueckt halten. */
+  if(!b.dataset.fav && AUS_SEL.some(sel=>src.closest(sel)))
+    add('\u{1F441} Im Menü ausblenden',()=>ausSetzen(id,true));
   m.classList.add('show');
   const w=m.offsetWidth, h=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(x+8,innerWidth-w-8))+'px';
@@ -5655,8 +5717,8 @@ $('pageMenu').addEventListener('pointerdown',e=>e.stopPropagation());
 document.addEventListener('pointerdown',e=>{ if($('pageMenu').classList.contains('show') && !e.target.closest('#pageMenu') && !e.target.closest('.pmBtn') && !e.target.closest('#ppMore')) closePageMenu(); }, true);
 $('setMin').onclick=()=>{ $('settingsbar').classList.toggle('min'); rotateChev('setMin',$('settingsbar').classList.contains('min'),true); saveUI(); positionAnnoToggle(); };
 function rotateChev(id,min){ $(id).querySelector('svg').style.transform=min?'scaleX(-1)':''; }
-function saveUI(){ try{ localStorage.setItem('tafel_ui',JSON.stringify({page:$('pagebar').classList.contains('min'),set:$('settingsbar').classList.contains('min'),side:mainbarSide,theme:barTheme,tint:barTint,favs,suLast,suchAn,pxcm:PXCM,pal:palette,cols:toolColors,rec:shapeRecog,wv:2,pp:propPos,ppH:propHint,ent:camEntz,hell:camHell,ob:obenPx,fsp:fsPillOp,pw:penWidth,mw:markerWidth,ew:eraserWidth,sz:streckZeigen,sa:shapeAlpha,spf:spotForm,lup:lupeAn,lupz:lupeZoom,lms:laserMs,gms:geradeMs,gan:geradeAn,pz:popZu,pzw:popWarteMs,pzd:popWegMs,pzv:2,ebg:ebGriffe,rul:{len:ruler.len,color:ruler.color,mm:ruler.mm,nums:ruler.nums,pct:ruler.pct,fs:ruler.fs},geo:{size:geo.size,color:geo.color,mm:geo.mm,nums:geo.nums,fs:geo.fs}})); }catch(e){} }
-function restoreUI(){ try{ const u=JSON.parse(localStorage.getItem('tafel_ui')||'{}'); if(u.page){$('pagebar').classList.add('min');pageChev(true);} if(u.set){$('settingsbar').classList.add('min');rotateChev('setMin',true);} if(u.side==='right'||u.side==='bottom')mainbarSide=u.side; if(u.theme==='light'||u.theme==='dark')barTheme=u.theme; if(u.tint&&typeof u.tint==='object')barTint=Object.assign(barTint,u.tint); if(Array.isArray(u.favs))favs=u.favs.filter(f=>f!=='w-export').map(f=>f==='w-noise'?'w-zoo':f).filter((f,i,a)=>a.indexOf(f)===i).slice(0,FAV_MAX); if(Array.isArray(u.suLast))suLast=u.suLast.filter(x=>typeof x==='string').map(x=>x==='w-noise'?'w-zoo':x).filter((x,i,a)=>a.indexOf(x)===i).slice(0,6); if(u.suchAn===false)suchAn=false;   // PDF-Export sitzt jetzt in den Einstellungen
+function saveUI(){ try{ localStorage.setItem('tafel_ui',JSON.stringify({page:$('pagebar').classList.contains('min'),set:$('settingsbar').classList.contains('min'),side:mainbarSide,theme:barTheme,tint:barTint,favs,versteckt,suLast,suchAn,pxcm:PXCM,pal:palette,cols:toolColors,rec:shapeRecog,wv:2,pp:propPos,ppH:propHint,ent:camEntz,hell:camHell,ob:obenPx,fsp:fsPillOp,pw:penWidth,mw:markerWidth,ew:eraserWidth,sz:streckZeigen,sa:shapeAlpha,spf:spotForm,lup:lupeAn,lupz:lupeZoom,lms:laserMs,gms:geradeMs,gan:geradeAn,pz:popZu,pzw:popWarteMs,pzd:popWegMs,pzv:2,ebg:ebGriffe,rul:{len:ruler.len,color:ruler.color,mm:ruler.mm,nums:ruler.nums,pct:ruler.pct,fs:ruler.fs},geo:{size:geo.size,color:geo.color,mm:geo.mm,nums:geo.nums,fs:geo.fs}})); }catch(e){} }
+function restoreUI(){ try{ const u=JSON.parse(localStorage.getItem('tafel_ui')||'{}'); if(u.page){$('pagebar').classList.add('min');pageChev(true);} if(u.set){$('settingsbar').classList.add('min');rotateChev('setMin',true);} if(u.side==='right'||u.side==='bottom')mainbarSide=u.side; if(u.theme==='light'||u.theme==='dark')barTheme=u.theme; if(u.tint&&typeof u.tint==='object')barTint=Object.assign(barTint,u.tint); if(Array.isArray(u.favs))favs=u.favs.filter(f=>f!=='w-export').map(f=>f==='w-noise'?'w-zoo':f).filter((f,i,a)=>a.indexOf(f)===i).slice(0,FAV_MAX); if(Array.isArray(u.versteckt))versteckt=u.versteckt.filter(x=>typeof x==='string').filter((x,i,a)=>a.indexOf(x)===i); if(Array.isArray(u.suLast))suLast=u.suLast.filter(x=>typeof x==='string').map(x=>x==='w-noise'?'w-zoo':x).filter((x,i,a)=>a.indexOf(x)===i).slice(0,6); if(u.suchAn===false)suchAn=false;   // PDF-Export sitzt jetzt in den Einstellungen
   if(+u.pxcm>0&&Math.abs(+u.pxcm-37.8)>0.2) PXCM=Math.max(28,Math.min(64,+u.pxcm));   // alter Standard 37,8 → neuer, am iPad gemessener Wert
   if(Array.isArray(u.pal)&&u.pal.length===palette.length&&u.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c))) palette=u.pal.slice();
   if(u.rec){ shapeRecog=true; $('shapeRecogSw').classList.add('on'); $('recogSw2').classList.add('on'); }
@@ -5668,7 +5730,7 @@ function restoreUI(){ try{ const u=JSON.parse(localStorage.getItem('tafel_ui')||
   lupeAn=!!u.lup; if(+u.lupz>=1&&+u.lupz<=6) lupeZoom=+u.lupz;
   if(u.rul)Object.assign(ruler,{len:+u.rul.len||ruler.len,color:u.rul.color||ruler.color,mm:u.rul.mm!==false,nums:u.rul.nums!==false,pct:!!u.rul.pct,fs:+u.rul.fs||11});
   if(u.geo)Object.assign(geo,{size:+u.geo.size||geo.size,color:u.geo.color||geo.color,mm:u.geo.mm!==false,nums:u.geo.nums!==false,fs:+u.geo.fs||11});
-  applyBarsState(); refreshBarTheme(); renderFavs(); buildFavList(); buildPalEdit(); repaintPalette(); applyToolColor(); refreshCal(); spotSegUI(); lasUI(); gerUI(); popZuUI(); ebGriffeUI(); obenUI(); fsPillUI(); }catch(e){} }
+  applyBarsState(); refreshBarTheme(); applyVersteckt(); favs=favs.filter(f=>!istAus(f)); renderFavs(); buildFavList(); buildPalEdit(); repaintPalette(); applyToolColor(); refreshCal(); spotSegUI(); lasUI(); gerUI(); popZuUI(); ebGriffeUI(); obenUI(); fsPillUI(); }catch(e){} }
 
 /* ---- Leisten per Wischgeste weg/hervor (Präsentationsmodus) ---- */
 /* Reiter im Einstellungsfenster */
@@ -9410,7 +9472,7 @@ addEventListener('keydown',e=>{ if(editing)return;
   } });
 
 /* ============ Start ============ */
-resize(); restoreUI(); suchAnUI(); hellUI(); initProjects(); applySettingsUI(); refreshPage(); setMode('write'); setTool('pen'); loop();
+resize(); restoreUI(); suchAnUI(); hellUI(); initProjects(); applySettingsUI(); refreshPage(); setMode('write'); setTool('pen'); ausAktiv(); loop();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>

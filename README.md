@@ -593,15 +593,36 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **8 Lieblingswerkzeuge** ablegen; sie sind in jedem Modus sichtbar. Einen beliebigen Knopf (aus jeder
   Leiste, auch aus den Untermenüs) **eine Sekunde gedrückt halten** → „★ Zu den Favoriten". Auf einem
   Favoriten liefert dasselbe lange Drücken „▲ Nach oben / ▼ Nach unten / ☆ Entfernen". In den
-  Einstellungen (Abschnitt **Favoriten**) gibt es zusätzlich eine Liste aller Knöpfe zum An- und
+  Einstellungen (Reiter **Favoriten & Menüs**) gibt es zusätzlich eine Liste aller Knöpfe zum An- und
   Abwählen sowie **„Favoriten zurücksetzen"**. Die Auswahl gilt geräteweit, projektübergreifend.
+- **Werkzeuge in den Menüs ausblenden** (Einstellungen → **Favoriten & Menüs**): Neben der Stern-Spalte
+  steht in derselben Liste eine zweite Spalte mit einem **Auge 👁**. Damit verschwindet ein Werkzeug
+  aus den Menüs – nützlich, wenn man in einem Schuljahr bestimmte Werkzeuge nie braucht und die
+  Menüs übersichtlicher werden sollen. Dasselbe geht unterwegs, indem man den Knopf **eine Sekunde
+  gedrückt hält** → „👁 Im Menü ausblenden".
+  - **Eine ganze Gruppe ausblenden nimmt alles mit:** Wer in der Gruppe **Werkzeuge** den Knopf
+    **„Mathe & Physik"** ausblendet, hat damit auch **jedes Werkzeug darin** ausgeblendet; in der
+    Liste stehen sie durchgestrichen und ihr Auge ist gesperrt, denn darüber entscheidet jetzt die
+    Gruppe. Umgekehrt verschwindet ein **Gruppenknopf von selbst**, sobald man alle Werkzeuge darin
+    einzeln ausgeblendet hat – er hätte nichts mehr zu zeigen.
+  - Ausgeblendet wird **nur der Knopf**: Schon eingefügte Objekte bleiben unberührt und werden
+    weiterhin geladen, gespeichert und bedient; auch „Werkzeug zeigen" am Objekt findet sein Werkzeug.
+  - Was ausgeblendet ist, findet auch die **Werkzeugsuche** nicht mehr und kann **kein Favorit** sein;
+    ein Werkzeug, das Favorit war, fällt beim Ausblenden aus der Favoritenleiste. Wird gerade das
+    **Schreibwerkzeug** ausgeblendet, mit dem man schreibt, springt die Tafel auf das erste, das noch
+    da ist.
+  - Ausgeblendet werden kann nur in den **Werkzeug-Menüs** (Schreiben, Formen, Werkzeuge, Zeit,
+    Klasse & Interaktion, Mathe & Physik, Diverses) – nicht in der **Leiste oben links** und nicht in
+    der **Seiten-Leiste**, sonst könnte man sich den Weg zu den Einstellungen selbst zumauern.
+  - **„Alle Werkzeuge wieder einblenden"** holt mit einem Griff alles zurück. Die Auswahl gilt
+    geräteweit und projektübergreifend.
 - Voreinstellungen bei einem neuen Projekt: Muster **Karo**, **„Finger wählt aus"** an, Leisten **hell/hellgrau**.
 - **Wie das Blatt wächst** (Einstellungen → Tafelblatt): **nach rechts und unten** (Standard – eine
   endlose Fläche) oder **nur nach unten**; dann bleibt die Breite die Bildschirmbreite, das Blatt ist
   also wie eine **endlose Rolle Papier**, und man kann sich beim Schreiben nicht seitlich „verlaufen".
   Beim Hineinzoomen bleibt der Bereich, der durch den Zoom entsteht, weiterhin seitlich erreichbar.
 - **Das Einstellungsfenster** ist in fünf **Reiter** gegliedert – **Tafelblatt**, **Werkzeugleisten**,
-  **Favoriten**, **Bedienung** und **Projekt & Klasse** –, sodass kaum noch gescrollt werden muss. Die Reiter stehen
+  **Favoriten & Menüs**, **Bedienung** und **Projekt & Klasse** –, sodass kaum noch gescrollt werden muss. Die Reiter stehen
   als **echte Reiterleiste** auf einer durchgehenden Linie; der geöffnete ist **farbig unterstrichen**
   statt als Knopf hervorgehoben – so ist auf den ersten Blick klar, dass es Reiter sind.
   Im Reiter **Werkzeugleisten** stehen **Dunkel** und **Hell** als zwei **gleich breite** Knöpfe
