@@ -136,7 +136,7 @@
   #aboBox .a .n{flex:1 1 auto;min-width:0;font-size:.86em;font-weight:700;word-break:break-all;}
   #aboBox .a .n small{display:block;font-weight:400;color:#8a93a2;word-break:break-all;}
   #aboBox p{margin:6px 0;color:#475569;font-size:.84em;line-height:1.45;}
-  /* ---- Wochenplan ---- */
+  /* ---- Arbeitsplan ---- */
   #wBar,#wBar2{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid #e2e7ef;flex:none;font-size:.92em;}
   #wBar input,#wBar select,#wBar2 input,#wBar2 select{border:1px solid #cfd6e0;border-radius:9px;padding:5px 9px;font:inherit;background:#fff;color:#1f2430;}
   #wBar input[type=date]{font-variant-numeric:tabular-nums;}
@@ -147,6 +147,14 @@
   #wTitel:focus,#wHinweis:focus{border-color:#cfd6e0;background:#fff;outline:none;}
   #wTitelFest{font-weight:800;font-size:1.15em;} #wHinweisFest{color:#475569;}
   #wTage{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:9px;align-items:start;}
+  /* Querformat: ein Tag je Spalte, nebeneinander – passt nicht alles ins Fenster, wird gescrollt */
+  #wTage.spalten{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(186px,1fr);
+    overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:7px;}
+  #wTage.spalten .wA .fach{width:72px;}
+  /* In der schmalen Spalte rutschen die Knöpfe in eine zweite Zeile (der Abstandhalter bricht um) */
+  #wTage.spalten .wA .z1{flex-wrap:wrap;}
+  #wTage.spalten .wA .z1 .grow{flex:0 0 100%;height:0;}
+  #wTage.spalten .wA .griff{margin-left:auto;}
   .wTag{border:1px solid #e2e7ef;border-radius:12px;background:#fff;overflow:hidden;}
   .wTag h4{margin:0;padding:6px 9px;background:#f5f7fb;border-bottom:1px solid #eef1f6;font-size:.92em;display:flex;align-items:center;gap:6px;}
   .wTag h4 .dat{color:#8a93a2;font-weight:600;font-size:.86em;}
@@ -382,7 +390,7 @@
     <button type="button" id="rPlan" class="on">🗓 Stundenplan</button>
     <button type="button" id="rVert">🔁 Vertretungsplan</button>
     <button type="button" id="rTerm">📅 Termine</button>
-    <button type="button" id="rWoche">📝 Wochenplan</button>
+    <button type="button" id="rWoche">📝 Arbeitsplan</button>
   </div>
   <div id="seitePlan">
   <div id="bar"><div id="barL">
@@ -482,8 +490,9 @@
       <span class="sep"></span>
       <span class="lbl">Tage</span>
       <span class="stepper"><button type="button" id="wTageM" title="Einen Tag weniger">−</button><b id="wTageV">5</b><button type="button" id="wTageP" title="Einen Tag mehr">＋</button></span>
+      <label class="chk" title="Die Tage nebeneinander in Spalten zeigen – und quer drucken"><input type="checkbox" id="wQuer"> Querformat</label>
       <span class="grow"></span>
-      <button type="button" class="btn pri" id="wDruck" title="Den Wochenplan als PDF drucken">🖨 Drucken</button>
+      <button type="button" class="btn pri" id="wDruck" title="Den Arbeitsplan als PDF drucken">🖨 Drucken</button>
     </div>
     <div id="wBar2" class="tafelEdit">
       <button type="button" class="btn" id="wVor" title="Die Aufträge der Vorwoche (gleicher Wochentag) hierher übernehmen">⎘ Vorwoche</button>
@@ -1100,7 +1109,7 @@ addEventListener('storage',e=>{ if(e.key!==EV_KEY&&e.key!==KAL_KEY) return;
   if(D.reiter==='term') termineAufbauen(); });
 
 
-/* ============ Wochenplan: Arbeitsplan einer Klasse für einen Zeitraum ============
+/* ============ Arbeitsplan einer Klasse für einen Zeitraum (Reiter „Arbeitsplan“) ============
    Zu jeder Kombination aus Klasse und Beginn gehört ein eigener Plan; der Schlüssel ist
    „Klasse|Beginn“. Der Plan muss nicht am Montag anfangen und nicht fünf Tage dauern –
    so lässt sich auch eine Vorbereitung auf eine Prüfung eintragen. Ohne Datum stehen
@@ -1117,6 +1126,7 @@ function WP(){ if(!D.wp||typeof D.wp!=='object') D.wp={};
   if(typeof w.qr!=='boolean') w.qr=true;
   if(typeof w.name!=='boolean') w.name=false;
   if(typeof w.haken!=='boolean') w.haken=true;
+  if(typeof w.quer!=='boolean') w.quer=false;        /* Tage nebeneinander, Blatt quer */
   return w; }
 const wpKey=(kl,st)=>((kl===undefined?WP().klasse:kl)||WP_OHNE_KL)+'|'+((st===undefined?WP().start:st)||WP_OHNE_DAT);
 /* Immer DASSELBE Objekt zurückgeben – wer hineinschreibt, schreibt in den gespeicherten Stand. */
@@ -1176,6 +1186,7 @@ function wpKopf(){ const w=WP(), p=wpPlan();
   if(document.activeElement!==dat&&dat.value!==(w.start||'')) dat.value=w.start||'';
   dat.disabled=!w.start; $('wPrev').disabled=!w.start; $('wNext').disabled=!w.start;
   $('wOhne').checked=!w.start; $('wQR').checked=!!w.qr; $('wName').checked=!!w.name; $('wHaken').checked=!!w.haken;
+  $('wQuer').checked=!!w.quer;
   $('wVor').disabled=!w.start;
   $('wTageV').textContent=p.anzahl;
   const st=$('wStartTag');
@@ -1281,6 +1292,7 @@ function wpTage(){
       plus.textContent='＋ Auftrag'; plus.onclick=()=>anhaengen(arr,di); liste.appendChild(plus); }
     karte.appendChild(liste);
     host.appendChild(karte); }
+  host.classList.toggle('spalten',!!w.quer);
   $('wHint').hidden=!edit;
   if(window.TafelModus) TafelModus.refresh(); }
 
@@ -1413,6 +1425,7 @@ $('wHinweis').oninput=()=>{ wpPlan().hinweis=$('wHinweis').value; wpSync(); };
 $('wQR').onchange=()=>{ WP().qr=$('wQR').checked; wpSync(); };
 $('wName').onchange=()=>{ WP().name=$('wName').checked; wpSync(); };
 $('wHaken').onchange=()=>{ WP().haken=$('wHaken').checked; wpSync(); };
+$('wQuer').onchange=()=>{ WP().quer=$('wQuer').checked; wpSync(); wpTage(); };
 $('wLeeren').onclick=()=>{ const p=wpPlan();
   if(wpLeer(p)){ toast('Dieser Zeitraum ist schon leer'); return; }
   if(!confirm('Alle Aufträge dieses Zeitraums löschen?')) return;
@@ -1459,17 +1472,18 @@ function qrBilder(links){ const out={};
 async function wpDrucken(){
   const w=WP(), p=wpPlan(), n=p.anzahl;
   const tage=p.tage.slice(0,n);
-  if(!tage.some(t=>t&&t.length)){ toast('Der Wochenplan ist noch leer'); return; }
+  if(!tage.some(t=>t&&t.length)){ toast('Der Arbeitsplan ist noch leer'); return; }
   let bilder={};
   if(w.qr){ const links=[];
     tage.forEach(t=>(t||[]).forEach(a=>{ const l=(a.link||'').trim(); if(l&&links.indexOf(l)<0) links.push(l); }));
     if(links.length){ try{ await qrBereit(); bilder=qrBilder(links); }
       catch(e){ toast('QR-Codes nicht verfügbar – es wird ohne gedruckt'); } } }
+  const quer=!!w.quer, hoechstens=quer?22:32;   /* in schmalen Spalten darf der Code nicht breiter sein als die Spalte */
   const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const br=t=>esc(t).replace(/\n/g,'<br>');
   const titel=(p.titel||'').trim()||'Arbeitsplan';
   let h='<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>'+esc(titel)+'</title><style>'+
-    '@page{size:A4 portrait;margin:14mm}'+
+    (quer?'@page{size:A4 landscape;margin:12mm}':'@page{size:A4 portrait;margin:14mm}')+
     'body{margin:0;font:11.5pt/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#15181f;}'+
     '.kopf{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;border-bottom:1.6pt solid #15181f;padding-bottom:2mm;}'+
     '.kopf h1{margin:0;font-size:17pt;}'+
@@ -1492,11 +1506,24 @@ async function wpDrucken(){
     '.qr img{display:block;image-rendering:pixelated;}'+
     '.frei{padding:2mm 3mm;}'+
     '.frei div{height:6.5mm;border-bottom:.5pt dotted #aab1bb;}'+
+    /* Querformat: die Tage stehen als Spalten nebeneinander und brechen erst um,
+       wenn sie nicht mehr auf die Blattbreite passen (eine Spalte mindestens 45 mm). */
+    (quer?('.tage{display:grid;grid-template-columns:repeat(auto-fit,minmax(45mm,1fr));gap:3mm;align-items:start;margin-top:3mm;}'+
+           '.tag{margin:0;}'+
+           'body{font-size:9.5pt;}'+
+           '.tag h2{font-size:10pt;padding:1.2mm 2mm;}'+
+           '.tag h2 span{font-size:8.5pt;}'+
+           '.a{padding:1.6mm 2mm;gap:2mm;flex-wrap:wrap;}'+
+           '.a .t{flex:1 1 0;}'+              /* schrumpfen statt umbrechen: Kästchen bleibt neben dem Text */
+           '.url{font-size:7.5pt;}'+
+           '.qr{flex:0 0 100%;padding:1.6mm 0 0 6.6mm;}'+
+           '.frei div{height:5.5mm;}'):'')+
     '</style></head><body>';
   h+='<div class="kopf"><div><h1>'+esc(titel)+'</h1>'+(w.klasse?'<div class="kl">Klasse '+esc(w.klasse)+'</div>':'')+
      '</div><div class="wo">'+esc(w.start?wpSpanne():'')+'</div></div>';
   if(w.name) h+='<p class="name">Name: <i></i></p>';
   if((p.hinweis||'').trim()) h+='<p class="hinweis">'+br(p.hinweis.trim())+'</p>';
+  if(quer) h+='<div class="tage">';
   for(let di=0;di<n;di++){
     const d=wpTagDatum(di), arr=tage[di]||[];
     h+='<section class="tag"><h2>'+esc(wpTagName(di))+
@@ -1506,10 +1533,12 @@ async function wpDrucken(){
       h+='<div class="a"><span class="box">'+(ok?'✓':'')+'</span><div class="t">'+
          ((a.fach||'').trim()?'<span class="fa">'+esc(a.fach.trim())+':</span> ':'')+br(a.text||'')+
          (l?'<div class="url">'+esc(l)+'</div>':'')+'</div>'+
-         (l&&bilder[l]?'<div class="qr"><img src="'+bilder[l].src+'" alt="" style="width:'+bilder[l].mm+'mm;height:'+bilder[l].mm+'mm"></div>':'')+'</div>'; });
+         (l&&bilder[l]?(()=>{ const mm=Math.min(hoechstens,bilder[l].mm);
+             return '<div class="qr"><img src="'+bilder[l].src+'" alt="" style="width:'+mm+'mm;height:'+mm+'mm"></div>'; })():'')+'</div>'; });
     h+='</section>'; }
+  if(quer) h+='</div>';
   h+='</body></html>';
-  const datei=('wochenplan'+(w.klasse?'-'+w.klasse:'')+(w.start?'-'+w.start:'')).replace(/[\\/:*?"<>|\s]+/g,'-')+'.pdf';
+  const datei=('arbeitsplan'+(w.klasse?'-'+w.klasse:'')+(w.start?'-'+w.start:'')).replace(/[\\/:*?"<>|\s]+/g,'-')+'.pdf';
   const win=(window.TafelDruck?TafelDruck.oeffnen:window.open.bind(window))('','_blank','',{datei});
   if(!win){ toast('Bitte Pop-ups erlauben'); return; }
   win.document.write(h); win.document.close(); win.focus();

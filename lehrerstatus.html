@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Lehrerstatus</title>
+<style>
+  *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#1f2430;overflow:hidden;}
+  /* --lampe: Durchmesser einer Leuchte; alles andere haengt daran, damit die Ampel
+     in jeder Objektgroesse stimmig bleibt. Wird in passen() gesetzt. */
+  #wrap{height:100%;display:flex;align-items:center;justify-content:center;gap:calc(var(--lampe) * .5);padding:calc(var(--lampe) * .22);}
+  #wrap.hoch{flex-direction:column;gap:calc(var(--lampe) * .3);}
+  #ampel{flex:0 0 auto;display:flex;flex-direction:column;gap:calc(var(--lampe) * .22);
+    padding:calc(var(--lampe) * .22);border-radius:calc(var(--lampe) * .34);
+    background:#2b313c;box-shadow:0 calc(var(--lampe) * .06) calc(var(--lampe) * .18) rgba(0,0,0,.28);}
+  .lampe{width:var(--lampe);height:var(--lampe);border-radius:50%;border:none;padding:0;cursor:pointer;
+    background:var(--aus);transition:background .15s ease,box-shadow .15s ease;
+    box-shadow:inset 0 calc(var(--lampe) * .04) calc(var(--lampe) * .08) rgba(0,0,0,.45);}
+  .lampe.an{background:var(--an);
+    box-shadow:0 0 calc(var(--lampe) * .3) calc(var(--lampe) * .06) var(--schein), inset 0 calc(var(--lampe) * -.06) calc(var(--lampe) * .12) rgba(255,255,255,.35);}
+  .lampe.rot{--an:#ef4444;--aus:#4a1518;--schein:rgba(239,68,68,.55);}
+  .lampe.orange{--an:#f59e0b;--aus:#4a3410;--schein:rgba(245,158,11,.55);}
+  .lampe.gruen{--an:#22c55e;--aus:#12361f;--schein:rgba(34,197,94,.55);}
+  #texte{display:flex;flex-direction:column;gap:calc(var(--lampe) * .22);min-width:0;}
+  .txt{height:var(--lampe);display:flex;align-items:center;cursor:pointer;
+    font-size:calc(var(--lampe) * .4);line-height:1.15;color:#9aa4b2;font-weight:600;
+    transition:color .15s ease;}
+  .txt.an{color:#1f2430;font-weight:800;}
+  #wrap.hoch #texte{flex-direction:row;gap:calc(var(--lampe) * .5);}
+  #wrap.hoch #ampel{flex-direction:row;}
+  #wrap.hoch .txt{height:auto;text-align:center;justify-content:center;}
+  /* Sehr schmal: nur die Ampel, die Beschriftung passt nicht mehr */
+  #texte[hidden]{display:none;}
+</style>
+<script>
+/* Scharfe Kante unter der iPadOS-Statusleiste (iPadOS 26/27).
+   WebKit legt in Web-Apps vom Homebildschirm am oberen Rand sonst einen
+   weichen Verlauf ueber den Inhalt. Er entfaellt, wenn dort eine deckende
+   Leiste liegt - ein bildschirmfuellender Kasten genuegt nicht (am
+   13.10.2026 auf iPadOS 27 geprueft). Das Skript legt deshalb einen 16 px
+   hohen, deckenden Streifen an den oberen Rand und rueckt alles, was in
+   diese 16 px hineinragt, um 16 px nach unten. Laeuft nur in der App vom
+   Homebildschirm, nicht in Safari und nicht in einem Rahmen; mit #kante in
+   der Adresse laesst es sich zum Pruefen erzwingen. */
+(function(){
+  if(window.top!==window) return;
+  var pruef=/kante/i.test(location.hash||'');
+  var alsApp=(navigator.standalone===true) ||
+             (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if(!alsApp && !pruef) return;
+
+  var HOCH=16;
+  function leer(f){ return !f || f==='transparent' || f.replace(/\s/g,'')==='rgba(0,0,0,0)'; }
+  function seite(){
+    var s=getComputedStyle(document.body), f=s.backgroundColor, b=s.backgroundImage;
+    if(leer(f) && (!b || b==='none')){
+      s=getComputedStyle(document.documentElement); f=s.backgroundColor; b=s.backgroundImage;
+    }
+    return { farbe: leer(f) ? '#ffffff' : f, bild: (b && b!=='none') ? b : '' };
+  }
+  /* Faerbt dieses Element am oberen Rand etwas sichtbar ein? */
+  function tinte(n){
+    var r=n.getBoundingClientRect();
+    if(r.top>=HOCH || r.bottom<=0 || r.width<=0) return false;
+    var s=getComputedStyle(n);
+    if(s.display==='none' || s.visibility==='hidden' || s.opacity==='0') return false;
+    if(n.id==='randKante') return false;
+    var t=n.tagName.toLowerCase();
+    if(t==='img'||t==='svg'||t==='canvas'||t==='video') return true;
+    if(!leer(s.backgroundColor) || s.backgroundImage!=='none') return true;
+    if(parseFloat(s.borderTopWidth)>0) return true;
+    var kn=n.childNodes;
+    for(var j=0;j<kn.length;j++)
+      if(kn[j].nodeType===3 && kn[j].nodeValue.replace(/\s/g,'')) return true;
+    for(var i=0;i<n.children.length;i++) if(tinte(n.children[i])) return true;
+    return false;
+  }
+  function ragtRein(z){
+    for(var i=0;i<z.children.length;i++) if(tinte(z.children[i])) return true;
+    return false;
+  }
+  function luft(z){
+    if(z.dataset.kanteLuft) return;
+    if(!ragtRein(z) && !tinte(z)) return;    /* noch nichts oben - spaeter nochmal */
+    z.dataset.kanteLuft='1';
+    var p=parseFloat(getComputedStyle(z).paddingTop)||0;
+    if(p>=HOCH) return;
+    z.style.paddingTop=(p+HOCH)+'px';
+  }
+  function sichtbar(n,s){
+    return s.display!=='none' && s.visibility!=='hidden' && n.id!=='randKante';
+  }
+  /* bildschirmfuellende fixierte Kaesten */
+  function kaesten(){
+    var alle=document.querySelectorAll('body > *, body > * > *'), raus=[];
+    for(var i=0;i<alle.length;i++){
+      var n=alle[i], s=getComputedStyle(n);
+      if(s.position!=='fixed' || !sichtbar(n,s)) continue;
+      var r=n.getBoundingClientRect();
+      if(r.top<=4 && r.width>=innerWidth*0.9 && r.height>=innerHeight*0.9) raus.push(n);
+    }
+    return raus;
+  }
+  /* Leisten am oberen Rand (fixiert oder klebend, aber kein Vollbildkasten) */
+  function leisten(){
+    var alle=document.querySelectorAll('body > *, body > * > *'), raus=[];
+    for(var i=0;i<alle.length;i++){
+      var n=alle[i], s=getComputedStyle(n);
+      if((s.position!=='fixed' && s.position!=='sticky') || !sichtbar(n,s)) continue;
+      var r=n.getBoundingClientRect();
+      if(r.top<=4 && r.width>=innerWidth*0.8 && r.height>=6 && r.height<=innerHeight*0.6) raus.push(n);
+    }
+    return raus;
+  }
+  /* Liegt oben schon eine deckende Leiste, ist nichts zu tun. */
+  function schonGut(){
+    var st=document.elementsFromPoint ? document.elementsFromPoint(Math.round(innerWidth/2),2) : [];
+    for(var i=0;i<st.length;i++){
+      var n=st[i];
+      if(n.id==='randKante') continue;
+      if(n===document.body || n===document.documentElement) return false;
+      var s=getComputedStyle(n), r=n.getBoundingClientRect();
+      return (s.position==='fixed'||s.position==='sticky') && r.top<=4 &&
+             r.width>=innerWidth*0.8 && r.height>=6 && r.height<=innerHeight*0.6 &&
+             !leer(s.backgroundColor);
+    }
+    return false;
+  }
+  var band=null;
+  function streifen(farbe){
+    if(!band){
+      band=document.createElement('div');
+      band.id='randKante'; band.setAttribute('aria-hidden','true');
+      band.style.cssText='position:fixed;left:0;top:0;width:100%;height:'+HOCH+'px;'+
+        'z-index:2147483646;pointer-events:none';
+      document.body.appendChild(band);
+    }
+    band.style.display='block';
+    if(farbe){
+      band.style.backgroundColor=farbe;
+      band.style.backgroundImage='none';
+      return;
+    }
+    var s=getComputedStyle(document.body), h=seite();
+    band.style.backgroundColor=h.farbe;
+    band.style.backgroundImage=h.bild||'none';
+    band.style.backgroundAttachment='fixed';
+    if(h.bild && s.backgroundAttachment!=='fixed')
+      band.style.backgroundSize='100% '+Math.max(innerHeight,document.body.scrollHeight)+'px';
+  }
+  var schild=null;
+  function zeigen(txt){
+    if(!pruef) return;
+    if(!schild){
+      schild=document.createElement('div');
+      schild.style.cssText='position:fixed;left:6px;bottom:52px;z-index:2147483647;max-width:92%;'+
+        'padding:6px 9px;border-radius:8px;background:#ffe600;color:#000;'+
+        'font:600 12px/1.35 -apple-system,sans-serif;white-space:pre-wrap;pointer-events:none';
+      document.body.appendChild(schild);
+    }
+    schild.textContent='Kante K6 · '+innerWidth+'x'+innerHeight+'\n'+txt;
+  }
+  function name(n){
+    if(n.id) return '#'+n.id;
+    var c=(typeof n.className==='string'&&n.className.trim())?'.'+n.className.trim().split(/\s+/)[0]:'';
+    return n.tagName.toLowerCase()+c;
+  }
+  function malen(){
+    var b=document.body; if(!b) return;
+    if(schonGut()){
+      if(band) band.style.display='none';
+      zeigen('oben liegt schon eine deckende Leiste');
+      return;
+    }
+    var k=kaesten(), l=leisten(), h=null, farbe=null, text=[];
+    for(var i=0;i<k.length;i++){
+      var z=k[i], s=getComputedStyle(z);
+      if(!z.dataset.kante){
+        if(leer(s.backgroundColor)){
+          if(!h) h=seite();
+          z.style.backgroundColor=h.farbe;
+          if(s.backgroundImage==='none' && h.bild) z.style.backgroundImage=h.bild;
+        }
+        z.dataset.kante='1';
+        s=getComputedStyle(z);
+      }
+      luft(z);
+      text.push(name(z)+' bg='+s.backgroundColor+(s.backgroundImage!=='none'?'+Verlauf':''));
+    }
+    for(var j=0;j<l.length;j++){
+      var le=l[j], sl=getComputedStyle(le);
+      if(!tinte(le) && !ragtRein(le)) continue;
+      if(!farbe && !leer(sl.backgroundColor)) farbe=sl.backgroundColor;
+      luft(le);
+      text.push('Leiste '+name(le)+' bg='+sl.backgroundColor);
+    }
+    if(!k.length && !l.length){ luft(b); text.push('kein Kasten, nur Streifen'); }
+    streifen(farbe);
+    zeigen(text.join('\n'));
+  }
+  var warte=null;
+  function spaeter(){
+    if(warte) return;
+    warte=setTimeout(function(){ warte=null; malen(); },200);
+  }
+  try{
+    new MutationObserver(spaeter).observe(document.documentElement,
+      {childList:true, subtree:true, attributes:true, attributeFilter:['class','style','hidden']});
+  }catch(e){}
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',malen);
+  else malen();
+  addEventListener('load',spaeter);
+  addEventListener('resize',spaeter);
+  addEventListener('orientationchange',spaeter);
+})();
+</script>
+</head>
+<body>
+<div id="wrap">
+  <div id="ampel">
+    <button class="lampe rot"    data-s="rot"    aria-label="nicht stören"></button>
+    <button class="lampe orange" data-s="orange" aria-label="in dringenden Fällen"></button>
+    <button class="lampe gruen"  data-s="gruen"  aria-label="ansprechbar"></button>
+  </div>
+  <div id="texte">
+    <div class="txt" data-s="rot">nicht stören</div>
+    <div class="txt" data-s="orange">in dringenden Fällen</div>
+    <div class="txt" data-s="gruen">ansprechbar</div>
+  </div>
+</div>
+<script>
+"use strict";
+const wrap=document.getElementById('wrap'), ampel=document.getElementById('ampel'), texte=document.getElementById('texte');
+const lampen=[...document.querySelectorAll('.lampe')], schilder=[...document.querySelectorAll('.txt')];
+const STUFEN=['rot','orange','gruen'];
+let data={ s:'gruen' };          /* Vorgabe: ansprechbar */
+
+function zeigen(){ const s=STUFEN.indexOf(data.s)<0?'gruen':data.s;
+  lampen.forEach(l=>l.classList.toggle('an',l.dataset.s===s));
+  schilder.forEach(t=>t.classList.toggle('an',t.dataset.s===s)); }
+
+function setzen(s){ if(STUFEN.indexOf(s)<0) return; data.s=s; zeigen(); sync(); }
+lampen.forEach(l=>l.onclick=()=>setzen(l.dataset.s));
+schilder.forEach(t=>t.onclick=()=>setzen(t.dataset.s));   /* die Aufschrift zaehlt wie die Leuchte */
+
+/* Die Ampel waechst mit dem Objekt: --lampe ist der Durchmesser einer Leuchte,
+   alle uebrigen Masse haengen in der Stilvorlage daran. Hoehe: Gehaeuse mit drei
+   Leuchten, Abstaenden und Rand braucht rund 4,32 Durchmesser. Wird es so eng,
+   dass man die Leuchten kaum noch trifft, entfaellt die Beschriftung. */
+function setze(L,mitText){ document.documentElement.style.setProperty('--lampe',L+'px');
+  texte.hidden=!mitText; }
+function passen(){ const W=wrap.clientWidth, H=wrap.clientHeight; if(!W||!H) return;
+  let L=Math.max(14,Math.floor(Math.min(H/4.32, W/6.9)));
+  setze(L,true);
+  const noetig=ampel.offsetWidth + L*0.5 + texte.scrollWidth + L*0.44;   /* Gehaeuse + Luecke + Aufschrift + Rand */
+  if(noetig>W) L=Math.max(14,Math.floor(L*W/noetig));
+  if(L<24){ setze(Math.max(14,Math.floor(Math.min(H/4.32, W/1.9))),false); return; }   /* zu klein: nur die Ampel */
+  setze(L,true); }
+
+function sync(){ if(window.parent===window) return;   /* allein geoeffnet: nicht an sich selbst senden */
+  try{ parent.postMessage({type:'embed-data',data},'*'); }catch(e){} }
+addEventListener('message',e=>{ if(window.parent===window||e.source!==window.parent) return;
+  if(e.data&&e.data.type==='embed-data'&&e.data.data){ const d=e.data.data;
+    data={ s:STUFEN.indexOf(d.s)>=0?d.s:'gruen' }; zeigen(); passen(); } });
+
+addEventListener('resize',passen);
+if(window.ResizeObserver) new ResizeObserver(passen).observe(wrap);
+zeigen(); passen();
+addEventListener('load',()=>{ passen();
+  try{ parent.postMessage({type:'embed-ready'},'*'); }catch(e){} });
+</script>
+</body>
+</html>

@@ -1109,6 +1109,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **📊 Aufgaben**, **✎ Schritte**, **Schrift A−/A+**, **🖨 Drucken**, **🖼 Tafel**, **📋 Kopieren**,
     **📂 Eigene** und **Leeren** verschwinden. Reihenfolge und Stand werden **mit dem Tafel-Projekt
     gespeichert**.
+- **Lehrerstatus** (Diverses, `lehrerstatus.html`): eine **Ampel als Schild** – gedacht für die
+  Tür, das Pult oder die Freiarbeit, damit die Klasse ohne Nachfragen sieht, woran sie ist.
+  **Angetippt wird die Leuchte** (oder ihre Aufschrift), dann leuchtet sie und die anderen
+  verlöschen: **rot „nicht stören"**, **orange „in dringenden Fällen"**, **grün „ansprechbar"**
+  (grün ist die Vorgabe). Die Ampel **wächst mit dem Objekt**; wird es sehr schmal, bleibt nur
+  die Ampel ohne Aufschrift stehen. Der gewählte Stand wird **mit dem Tafel-Projekt gespeichert**.
+  Bedient wird sie wie jedes Tafelobjekt über **„Objekt bedienen"**.
 - **Lehrer-Stundenplan** (Diverses, `lehrerplan.html`): der **eigene** Wochenplan der Lehrkraft,
   unabhängig von der Klasse – Zeiten links, **Mo–Fr** (auf Wunsch **Mo–Sa**) als Spalten.
   Er ist **kein Tafelobjekt, sondern ein eigenes Fenster**: Der Knopf öffnet ihn, das × schließt ihn,
@@ -1158,7 +1165,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       sofort, **×** entfernt das Abo **samt seiner Termine**. Hinweis im Fenster: Viele Anbieter
       geben ihre ICS-Datei einer fremden Webseite **nicht direkt** heraus (CORS) – dann die Datei
       einmal herunterladen und über **📥 ICS** einlesen, das klappt immer.
-  - **Vierter Reiter „📝 Wochenplan" – der Arbeitsplan für eine Klasse.** Oben wird eingestellt,
+  - **Vierter Reiter „📝 Arbeitsplan" – der Arbeitsplan für eine Klasse.** Oben wird eingestellt,
     **für wen** und **für wann** der Plan gilt: die **Klasse** (das Auswahlfeld kennt alle Klassen aus
     dem Stundenplan, **✎ Klasse** trägt eine weitere ein), der **erste Tag** und die **Zahl der Tage**
     (**1 bis 21**). Der Plan muss **nicht am Montag beginnen** – für eine Vorbereitung auf eine
@@ -1192,6 +1199,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       **Linien zum Eintragen**. Mit **Haken mitdrucken** erscheinen bereits abgehakte Aufträge auch
       auf dem Blatt als erledigt; ohne den Haken ist das Blatt leer zum Abhaken von Hand. In der
       Homebildschirm-App entsteht das PDF über das Teilen-Blatt (darin steht „Drucken").
+    - **Querformat.** Der Haken **Querformat** stellt die Tage **nebeneinander in Spalten** –
+      auf dem Bildschirm (waagerecht zu rollen) und genauso im Druck, dann auf einem **quer
+      liegenden A4-Blatt**. Mehr Tage, als nebeneinander Platz haben, rutschen in eine zweite
+      Spaltenreihe; die QR-Codes werden in den schmalen Spalten etwas kleiner gesetzt.
   - **Je Stunde drei Zeilen:** **Klasse** (z. B. „9c", „11/2"), **Fach** und **Raum**. **Gleiche Klasse
     bekommt dieselbe Farbe**, quer durch die Woche – so sieht man auf einen Blick, wann man wo ist.
   - **Aufsichten:** Die Zeile **„Vor dem Unterricht"** (7:45–8:00) und jede **Pause** haben eigene Felder
