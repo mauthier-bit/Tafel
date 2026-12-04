@@ -382,6 +382,12 @@
       </ul>
       In welche Richtung eine Differenz zeigt, dreht ein <b>Tipp auf den Ergebnispfeil</b> um.
       Mit „± umkehren“ wird aus einem Pfeil sein Gegenvektor, aus der Addition also eine Subtraktion.</li>
+    <li><b>Die ganze Rechnung verschieben:</b> Am <b>Ergebnispfeil ziehen</b> nimmt alle Pfeile mit,
+      aus denen er entsteht – die Figur bleibt dabei unverändert, es verschiebt sich nur ihr Platz.
+      So lässt sich eine fertige Rechnung an eine freie Stelle rücken oder an einen bestimmten Punkt
+      im Koordinatensystem legen. Fuß und Spitze des Ergebnispfeils rasten dabei an Pfeilen ein, die
+      noch nicht zur Rechnung gehören: So hängt man eine fertige Summe an einen weiteren Pfeil an.
+      Pfeile, die lose danebenliegen, bleiben liegen.</li>
     <li><b>Koordinatensystem:</b> lässt sich ganz ausschalten – die Pfeile bleiben dieselben, nur die
       Zahlen fehlen dann. Am Kreis im Ursprung lässt es sich verschieben: Die Achsenzahlen wandern mit,
       die Vektoren nicht. Ein Vektor ist eben eine Verschiebung und hängt nicht am Koordinatensystem;
@@ -873,13 +879,14 @@ function mInfoSetzen(){
       '<b>Spitze an Spitze</b> gelegt ergibt den Differenzpfeil – nahe genug rastet er ein.';
     return; }
   const dreh=' · ein Tipp auf den Ergebnispfeil dreht die Differenz um';
+  const schieb=' <span style="color:#64748b">· am <b>Ergebnispfeil ziehen</b> verschiebt die ganze Rechnung</span>';
   const wie = f.art==='fuss'
       ? ' <span style="color:#64748b">(Fuß an Fuß: der Pfeil von Spitze zu Spitze'+dreh+')</span>'
     : f.art==='spitze'
       ? ' <span style="color:#64748b">(Spitze an Spitze: der Pfeil von Fuß zu Fuß'+dreh+')</span>' : '';
   const links=mErgText(eg);
   if(ohne){ $('mInfo').innerHTML=links+' – der Ergebnispfeil entsteht rein zeichnerisch.'+wie+
-      ' <span style="color:#64748b">Zahlen gibt es erst mit einem Koordinatensystem.</span>';
+      ' <span style="color:#64748b">Zahlen gibt es erst mit einem Koordinatensystem.</span>'+schieb;
     return; }
   const laenge=Math.hypot(eg.dx,eg.dy);
   const lose=m.rech.length-eg.teile.length;
@@ -889,7 +896,7 @@ function mInfoSetzen(){
     ' = <b>('+Z(eg.dx,0)+' | '+Z(eg.dy,0)+')</b>'+
     ' · Länge des Ergebnisses: '+Z(laenge,2)+wie+leer+
     (lose?' <span style="color:#94a3b8">('+lose+' Pfeil'+(lose>1?'e liegen':' liegt')+' noch lose daneben)</span>':'')+
-    (m.erg?'':' <span style="color:#94a3b8">(Ergebnispfeil ausgeblendet)</span>'); }
+    (m.erg?schieb:' <span style="color:#94a3b8">(Ergebnispfeil ausgeblendet)</span>'); }
 
 function mKnoepfe(){
   const m=M(), hatR=mAuswahl&&mAuswahl.seite==='R', hat=!!mAuswahl;
@@ -1015,23 +1022,54 @@ zeigerBedienung(mRcv,{
     const m=M(), v=sichtPruef(m.viewR,w,h);
     if(m.ksAn&&Math.hypot(x-SX(v,w,m.oR.x),y-SY(v,h,m.oR.y))<14)
       return {art:'ursprung', gx:WX(v,w,x)-m.oR.x, gy:WY(v,h,y)-m.oR.y};
+    /* Von hinten nach vorn, damit bei gleichem Abstand der oberste Pfeil gewinnt. */
+    let nah=null;
     for(let i=m.rech.length-1;i>=0;i--){ const t=m.rech[i], d=termVek(t);
       const x1=SX(v,w,t.x), y1=SY(v,h,t.y), x2=SX(v,w,t.x+d.dx), y2=SY(v,h,t.y+d.dy);
-      if(abstandStrecke(x,y,x1,y1,x2,y2)<13) return {art:'schieben',i,
-        gx:WX(v,w,x)-t.x, gy:WY(v,h,y)-t.y}; }
-    /* Ein Tipp auf den Differenzpfeil dreht die Differenz um (a − b statt b − a):
-       dazu tauschen die beiden Pfeile ihren Platz in der Liste. */
+      const ab=abstandStrecke(x,y,x1,y1,x2,y2);
+      if(ab<13&&(!nah||ab<nah.ab)) nah={ab,i,t}; }
+    /* Der Ergebnispfeil ist der Griff der ganzen Rechnung: Ziehen verschiebt alle
+       Pfeile, aus denen er entsteht, gemeinsam - die Figur bleibt dabei erhalten.
+       Ein kurzer Tipp dreht wie bisher die Differenz um (a − b statt b − a):
+       dazu tauschen die beiden Pfeile ihren Platz in der Liste.
+       Es gewinnt, was naeher liegt: In einem flachen Dreieck verlaeuft der
+       Ergebnispfeil dicht an einem Teilpfeil - haetten die Teilpfeile immer
+       Vorrang, bekaeme man ihn dort nie zu fassen. */
     const f=mFigur();
-    if(m.erg&&f&&f.art!=='summe'){ const eg=mErgebnis(f);
+    if(m.erg&&f){ const eg=mErgebnis(f);
       if(eg&&Math.hypot(eg.dx,eg.dy)>1e-9){
         const x1=SX(v,w,eg.x), y1=SY(v,h,eg.y);
         const x2=SX(v,w,eg.x+eg.dx), y2=SY(v,h,eg.y+eg.dy);
-        if(abstandStrecke(x,y,x1,y1,x2,y2)<13) return {art:'dreh', i:f.i, j:f.j}; } }
+        const ab=abstandStrecke(x,y,x1,y1,x2,y2);
+        if(ab<13&&(!nah||ab<nah.ab)){
+          const idx=(f.art==='summe'?f.kette.slice():[f.i,f.j]).filter(i=>m.rech[i]);
+          return {art:'figur', idx, dreh:(f.art!=='summe'?{i:f.i,j:f.j}:null),
+            gx:WX(v,w,x)-eg.x, gy:WY(v,h,y)-eg.y,
+            ex:eg.x, ey:eg.y, edx:eg.dx, edy:eg.dy,
+            start:idx.map(i=>({i, x:m.rech[i].x, y:m.rech[i].y})) }; } } }
+    if(nah) return {art:'schieben', i:nah.i,
+      gx:WX(v,w,x)-nah.t.x, gy:WY(v,h,y)-nah.t.y};
     return null; },
   ziehen(g,x,y,w,h){
     const m=M(), v=sichtPruef(m.viewR,w,h);
     if(g.art==='ursprung'){ m.oR.x=WX(v,w,x)-g.gx; m.oR.y=WY(v,h,y)-g.gy; mMalen(); return; }
-    if(g.art==='dreh') return;
+    /* Die ganze Rechnung am Ergebnispfeil ziehen. Gefuehrt wird sein Fusspunkt;
+       Fuss und Spitze rasten an Pfeilen ein, die NICHT zur Figur gehoeren - so
+       laesst sich eine fertige Summe an einen weiteren Pfeil anlegen. */
+    if(g.art==='figur'){
+      let nx=WX(v,w,x)-g.gx, ny=WY(v,h,y)-g.gy;
+      const grenze=16/v.e; let best=null;
+      const eigen=[[0,0],[g.edx,g.edy]];
+      m.rech.forEach((o,j)=>{ if(g.idx.indexOf(j)>=0) return; const d=termVek(o);
+        [[o.x+d.dx,o.y+d.dy],[o.x,o.y]].forEach(([px,py])=>{
+          eigen.forEach(([ex,ey])=>{
+            const ab=Math.hypot(nx+ex-px,ny+ey-py);
+            if(ab<grenze&&(!best||ab<best.ab)) best={ab,px:px-ex,py:py-ey}; }); }); });
+      if(best){ nx=best.px; ny=best.py; }
+      else if(m.raster&&m.ksAn){ nx=m.oR.x+Math.round(nx-m.oR.x); ny=m.oR.y+Math.round(ny-m.oR.y); }
+      const vx=nx-g.ex, vy=ny-g.ey;
+      g.start.forEach(st=>{ const q=m.rech[st.i]; if(q){ q.x=st.x+vx; q.y=st.y+vy; } });
+      mMalen(); return; }
     const t=m.rech[g.i]; if(!t) return;
     let nx=WX(v,w,x)-g.gx, ny=WY(v,h,y)-g.gy;
     /* Einrasten: Fuß UND Spitze des gezogenen Pfeils suchen fremde Füße und
@@ -1048,9 +1086,13 @@ zeigerBedienung(mRcv,{
     else if(m.raster&&m.ksAn){ nx=m.oR.x+Math.round(nx-m.oR.x); ny=m.oR.y+Math.round(ny-m.oR.y); }
     t.x=nx; t.y=ny; mMalen(); },
   loslassen(g,kurz){ if(g.art==='ursprung'){ mMalen(); sync(); return; }
-    if(g.art==='dreh'){ const r=M().rech;
-      if(kurz&&r[g.i]&&r[g.j]){ const h=r[g.i]; r[g.i]=r[g.j]; r[g.j]=h; mAuswahl=null; }
-      mMalen(); sync(); return; }
+    if(g.art==='figur'){ const r=M().rech;
+      /* Kurzer Tipp: nicht verschieben (auch ein Tipp wackelt ein paar Pixel) -
+         erst alles zuruecksetzen, dann wie bisher die Differenz umdrehen. */
+      if(kurz){ g.start.forEach(st=>{ const q=r[st.i]; if(q){ q.x=st.x; q.y=st.y; } });
+        if(g.dreh&&r[g.dreh.i]&&r[g.dreh.j]){
+          const h=r[g.dreh.i]; r[g.dreh.i]=r[g.dreh.j]; r[g.dreh.j]=h; } }
+      mAuswahl=null; mMalen(); sync(); return; }
     mAuswahl={seite:'R',i:g.i}; mMalen(); sync(); },
   tippLeer(){ mAuswahl=null; mMalen(); }
 });

@@ -5525,7 +5525,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       - **Spitze an Spitze** – der Ergebnispfeil verbindet die beiden **Füße**: die **Differenz**
         a − b.
       Ein **Tipp auf den Ergebnispfeil** dreht eine Differenz um (aus b − a wird a − b); die beiden
-      Pfeile tauschen dazu ihren Platz in der Rechnung. **± umkehren** macht aus einem Pfeil seinen
+      Pfeile tauschen dazu ihren Platz in der Rechnung.
+    - **Am Ergebnispfeil ziehen verschiebt die ganze Rechnung.** Er ist damit der Griff der Figur:
+      Alle Pfeile, aus denen er entsteht, wandern gemeinsam mit, die Figur selbst bleibt unverändert –
+      so lässt sich eine fertige Rechnung an eine freie Stelle rücken oder an einen bestimmten Punkt
+      des Koordinatensystems legen (bei **Fangen** auf ganze Zahlen). Pfeile, die lose daneben liegen,
+      bleiben liegen. **Fuß und Spitze** des Ergebnispfeils rasten dabei an Pfeilen ein, die **noch
+      nicht** zur Rechnung gehören – so hängt man eine fertige Summe in einem Zug an einen weiteren
+      Pfeil an (aus a + b wird a + b + c). Gegriffen wird, **was näher liegt**: In einem flachen
+      Dreieck verläuft der Ergebnispfeil dicht an einem Teilpfeil – hätten die Teilpfeile immer
+      Vorrang, bekäme man ihn dort nie zu fassen. Ein **kurzer Tipp** verschiebt nichts, er dreht
+      weiterhin nur die Differenz um. **± umkehren** macht aus einem Pfeil seinen
       Gegenvektor und damit aus der Addition eine Subtraktion. Die Koordinatenspalte des Ergebnisses
       legt sich **jenseits der Pfeilspitze** hin, damit sie dort nichts zudeckt, und bleibt im Bild.
     - **Die Kopien hängen am Original:** Wird ein Vektor links geändert, ändern sich alle Kopien
