@@ -388,6 +388,12 @@
       im Koordinatensystem legen. Fuß und Spitze des Ergebnispfeils rasten dabei an Pfeilen ein, die
       noch nicht zur Rechnung gehören: So hängt man eine fertige Summe an einen weiteren Pfeil an.
       Pfeile, die lose danebenliegen, bleiben liegen.</li>
+    <li><b>Mehrere Rechnungen nebeneinander:</b> Es wird nicht nur eine Figur ausgewertet – jede, die
+      dasteht, bekommt ihren <b>eigenen Ergebnispfeil</b> mit eigener Aufschrift. So lassen sich etwa
+      a + b und a − b nebeneinander legen und vergleichen. Jeder Pfeil gehört zu höchstens einer
+      Rechnung; liegt er in keiner, bleibt er einfach liegen. Unter den Flächen steht zu jeder
+      Rechnung eine Zeile mit Termen, Zahlen und Länge (ab der vierten nur noch an den Pfeilen,
+      damit die Zeichenfläche nicht schrumpft).</li>
     <li><b>Koordinatensystem:</b> lässt sich ganz ausschalten – die Pfeile bleiben dieselben, nur die
       Zahlen fehlen dann. Am Kreis im Ursprung lässt es sich verschieben: Die Achsenzahlen wandern mit,
       die Vektoren nicht. Ein Vektor ist eben eine Verschiebung und hängt nicht am Koordinatensystem;
@@ -681,12 +687,6 @@ function mKetten(){
   for(let i=0;i<n;i++) if(!benutzt.has(i)){ ketten.push([i]); benutzt.add(i); }  /* Ringe */
   return ketten; }
 
-/* Die längste Kette aus mindestens zwei Pfeilen - nur sie wird ausgerechnet. */
-function mHauptkette(){
-  const k=mKetten().filter(x=>x.length>=2);
-  k.sort((a,b)=>b.length-a.length);
-  return k[0]||null; }
-
 function mSumme(kette){ let x=0,y=0;
   (kette||[]).forEach(i=>{ const t=M().rech[i]; if(!t) return;
     const d=termVek(t); x+=d.dx; y+=d.dy; });
@@ -696,19 +696,29 @@ function mSumme(kette){ let x=0,y=0;
    Fuß an Spitze    - eine Kette, der Ergebnispfeil ist die Summe;
    Fuß an Fuß       - der Pfeil von Spitze zu Spitze ist die Differenz;
    Spitze an Spitze - der Pfeil von Fuß zu Fuß ist die Differenz.
-   Ketten haben Vorrang, danach wird nach einem Paar gesucht. */
-function mFigur(){
-  const r=M().rech, n=r.length;
-  const ke=mHauptkette();
-  if(ke) return {art:'summe', kette:ke};
+   Es werden ALLE Rechnungen gesucht, die gerade dastehen - man kann also mehrere
+   nebeneinander legen und bekommt zu jeder ihren Ergebnispfeil. Jeder Pfeil gehoert
+   zu hoechstens einer Rechnung: zuerst die Ketten, aus dem Rest dann die Paare. */
+function mFiguren(){
+  const r=M().rech, n=r.length, aus=[], belegt=new Set();
+  mKetten().forEach(k=>{ if(k.length<2) return;
+    aus.push({art:'summe', kette:k}); k.forEach(i=>belegt.add(i)); });
   const nah=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by)<1e-6;
   const sp=i=>{ const d=termVek(r[i]); return [r[i].x+d.dx, r[i].y+d.dy]; };
-  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++)
-    if(nah(r[i].x,r[i].y,r[j].x,r[j].y)) return {art:'fuss', i, j};
-  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
-    const a=sp(i), b=sp(j);
-    if(nah(a[0],a[1],b[0],b[1])) return {art:'spitze', i, j}; }
-  return null; }
+  const paare=(treffer,art)=>{
+    for(let i=0;i<n;i++){ if(belegt.has(i)) continue;
+      for(let j=i+1;j<n;j++){ if(belegt.has(j)) continue;
+        if(!treffer(i,j)) continue;
+        aus.push({art, i, j}); belegt.add(i); belegt.add(j); break; } } };
+  paare((i,j)=>nah(r[i].x,r[i].y,r[j].x,r[j].y),'fuss');
+  paare((i,j)=>{ const a=sp(i), b=sp(j); return nah(a[0],a[1],b[0],b[1]); },'spitze');
+  return aus; }
+
+/* Jede Rechnung mit ihrem Ergebnispfeil. Ein Ergebnis von Länge 0 (der Nullvektor)
+   bleibt dabei - es lässt sich nur nicht zeichnen, in der Infozeile steht es sehr wohl. */
+function mErgebnisse(){
+  return mFiguren().map(f=>({f, eg:mErgebnis(f)})).filter(o=>o.eg); }
+const mZeichenbar=o=>Math.hypot(o.eg.dx,o.eg.dy)>1e-9;
 
 /* Ergebnispfeil zu einer Figur: Fußpunkt, Vektor, die Terme der Rechnung
    (jeder mit seinem Vorzeichen) und der gemeinsame Punkt, von dem die
@@ -741,8 +751,7 @@ function mBereich(seite){
   if(seite==='L') m.vek.forEach(v=>{ pkt.push([v.x1,v.y1],[v.x2,v.y2]); });
   else { m.rech.forEach(t=>{ const d=termVek(t);
       pkt.push([t.x,t.y],[t.x+d.dx,t.y+d.dy]); });
-    const eg=mErgebnis(mFigur());
-    if(eg) pkt.push([eg.x,eg.y],[eg.x+eg.dx,eg.y+eg.dy]); }
+    mErgebnisse().forEach(({eg})=>pkt.push([eg.x,eg.y],[eg.x+eg.dx,eg.y+eg.dy])); }
   if(!pkt.length) return null;
   if(m.ksAn) pkt.push(seite==='L'?[m.oL.x,m.oL.y]:[m.oR.x,m.oR.y]);   /* Ursprung mit im Bild */
   return { x1:Math.min(...pkt.map(p=>p[0])), x2:Math.max(...pkt.map(p=>p[0])),
@@ -848,9 +857,9 @@ function mMalenRechts(){
     malPfeil(c,v,w,h,t.x,t.y,t.x+d.dx,t.y+d.dy,vekFarbe(t.vid),
       (t.minus?'−':'')+vekName(t.vid),
       mAuswahl&&mAuswahl.seite==='R'&&mAuswahl.i===i,false,false,2.9); });
-  /* Ergebnispfeil - nur, wenn der Benutzer wirklich zwei Pfeile aneinandergelegt hat */
-  const eg=mErgebnis(mFigur());
-  if(m.erg&&eg&&Math.hypot(eg.dx,eg.dy)>1e-9){
+  /* Ergebnispfeile - nur, wo der Benutzer wirklich Pfeile aneinandergelegt hat.
+     Es können mehrere Rechnungen nebeneinander liegen, jede bekommt ihren eigenen. */
+  if(m.erg) mErgebnisse().filter(mZeichenbar).forEach(({eg})=>{
     const x1=SX(v,w,eg.x), y1=SY(v,h,eg.y);
     const x2=SX(v,w,eg.x+eg.dx), y2=SY(v,h,eg.y+eg.dy);
     pfeil(c,x1,y1,x2,y2,ERGFARBE,4.2);
@@ -864,7 +873,7 @@ function mMalenRechts(){
     formel(c,mx+nx*17,my+ny*17,mErgText(eg),'',ERGFARBE,14.5,true);
     if(m.koord&&m.ksAn)
       spalte(c,x2,y2,eg.dx,eg.dy,ERGFARBE,0,{x:(x2-x1)/nl, y:(y2-y1)/nl});
-  }
+  });
   if(!m.rech.length){ schrift(c,13,false); c.fillStyle='#94a3b8'; c.textAlign='center';
     c.fillText('Links auf einen Pfeil tippen holt ihn hierher.',w/2,h/2); c.textAlign='left'; } }
 
@@ -873,30 +882,43 @@ function mInfoSetzen(){
   if(!m.rech.length){ $('mInfo').innerHTML=m.vek.length
       ? 'Links sind '+m.vek.length+' Vektoren festgelegt. Ein Tipp auf einen Pfeil holt ihn nach rechts.'
       : 'Noch kein Vektor festgelegt.'; return; }
-  const f=mFigur(), eg=mErgebnis(f);
-  if(!eg){ $('mInfo').innerHTML='Rechts liegen '+m.rech.length+' Pfeile frei herum. '+
+  const alle=mErgebnisse();
+  if(!alle.length){ $('mInfo').innerHTML='Rechts liegen '+m.rech.length+' Pfeile frei herum. '+
       '<b>Fuß an Spitze</b> gelegt wird addiert, <b>Fuß an Fuß</b> oder '+
       '<b>Spitze an Spitze</b> gelegt ergibt den Differenzpfeil – nahe genug rastet er ein.';
     return; }
   const dreh=' · ein Tipp auf den Ergebnispfeil dreht die Differenz um';
   const schieb=' <span style="color:#64748b">· am <b>Ergebnispfeil ziehen</b> verschiebt die ganze Rechnung</span>';
-  const wie = f.art==='fuss'
-      ? ' <span style="color:#64748b">(Fuß an Fuß: der Pfeil von Spitze zu Spitze'+dreh+')</span>'
-    : f.art==='spitze'
-      ? ' <span style="color:#64748b">(Spitze an Spitze: der Pfeil von Fuß zu Fuß'+dreh+')</span>' : '';
-  const links=mErgText(eg);
-  if(ohne){ $('mInfo').innerHTML=links+' – der Ergebnispfeil entsteht rein zeichnerisch.'+wie+
-      ' <span style="color:#64748b">Zahlen gibt es erst mit einem Koordinatensystem.</span>'+schieb;
-    return; }
-  const laenge=Math.hypot(eg.dx,eg.dy);
-  const lose=m.rech.length-eg.teile.length;
-  const leer=laenge<1e-9
-    ? ' <span style="color:#94a3b8">(der Nullvektor lässt sich nicht als Pfeil zeichnen)</span>':'';
-  $('mInfo').innerHTML=links+' = '+mErgZahlen(eg)+
-    ' = <b>('+Z(eg.dx,0)+' | '+Z(eg.dy,0)+')</b>'+
-    ' · Länge des Ergebnisses: '+Z(laenge,2)+wie+leer+
+  const eine=alle.length===1;
+  /* Eine Zeile je Rechnung. Die Hinweise zur Figur stehen nur dann dabei, wenn es
+     genau eine Rechnung gibt - sonst würden sie die Zeilen zutexten. */
+  const zeile=({f,eg})=>{
+    const wie = !eine ? ''
+      : f.art==='fuss'
+        ? ' <span style="color:#64748b">(Fuß an Fuß: der Pfeil von Spitze zu Spitze'+dreh+')</span>'
+      : f.art==='spitze'
+        ? ' <span style="color:#64748b">(Spitze an Spitze: der Pfeil von Fuß zu Fuß'+dreh+')</span>' : '';
+    const links=mErgText(eg);
+    if(ohne) return links+' – der Ergebnispfeil entsteht rein zeichnerisch.'+wie;
+    const laenge=Math.hypot(eg.dx,eg.dy);
+    const leer=laenge<1e-9
+      ? ' <span style="color:#94a3b8">(der Nullvektor lässt sich nicht als Pfeil zeichnen)</span>':'';
+    return links+' = '+mErgZahlen(eg)+' = <b>('+Z(eg.dx,0)+' | '+Z(eg.dy,0)+')</b>'+
+      ' · Länge'+(eine?' des Ergebnisses':'')+': '+Z(laenge,2)+wie+leer; };
+  /* Höchstens drei Zeilen - sonst drängt die Infozeile die Zeichenfläche zusammen. */
+  const ZEIGEN=3;
+  const zeilen=alle.slice(0,ZEIGEN).map(zeile);
+  const rest=alle.length-zeilen.length;
+  if(rest) zeilen.push('<span style="color:#94a3b8">… und '+rest+' weitere Rechnung'+
+    (rest>1?'en':'')+' – ihre Ergebnisse stehen an den Pfeilen.</span>');
+  const benutzt=alle.reduce((a,{eg})=>a+eg.teile.length,0);
+  const lose=m.rech.length-benutzt;
+  const nach=
+    (ohne?' <span style="color:#64748b">Zahlen gibt es erst mit einem Koordinatensystem.</span>':'')+
     (lose?' <span style="color:#94a3b8">('+lose+' Pfeil'+(lose>1?'e liegen':' liegt')+' noch lose daneben)</span>':'')+
-    (m.erg?schieb:' <span style="color:#94a3b8">(Ergebnispfeil ausgeblendet)</span>'); }
+    (m.erg?schieb:' <span style="color:#94a3b8">(Ergebnispfeil ausgeblendet)</span>');
+  zeilen[zeilen.length-1]+=nach;
+  $('mInfo').innerHTML=zeilen.join('<br>'); }
 
 function mKnoepfe(){
   const m=M(), hatR=mAuswahl&&mAuswahl.seite==='R', hat=!!mAuswahl;
@@ -1035,18 +1057,18 @@ zeigerBedienung(mRcv,{
        Es gewinnt, was naeher liegt: In einem flachen Dreieck verlaeuft der
        Ergebnispfeil dicht an einem Teilpfeil - haetten die Teilpfeile immer
        Vorrang, bekaeme man ihn dort nie zu fassen. */
-    const f=mFigur();
-    if(m.erg&&f){ const eg=mErgebnis(f);
-      if(eg&&Math.hypot(eg.dx,eg.dy)>1e-9){
-        const x1=SX(v,w,eg.x), y1=SY(v,h,eg.y);
-        const x2=SX(v,w,eg.x+eg.dx), y2=SY(v,h,eg.y+eg.dy);
-        const ab=abstandStrecke(x,y,x1,y1,x2,y2);
-        if(ab<13&&(!nah||ab<nah.ab)){
-          const idx=(f.art==='summe'?f.kette.slice():[f.i,f.j]).filter(i=>m.rech[i]);
-          return {art:'figur', idx, dreh:(f.art!=='summe'?{i:f.i,j:f.j}:null),
-            gx:WX(v,w,x)-eg.x, gy:WY(v,h,y)-eg.y,
-            ex:eg.x, ey:eg.y, edx:eg.dx, edy:eg.dy,
-            start:idx.map(i=>({i, x:m.rech[i].x, y:m.rech[i].y})) }; } } }
+    let beste=null;
+    if(m.erg) mErgebnisse().filter(mZeichenbar).forEach(({f,eg})=>{
+      const x1=SX(v,w,eg.x), y1=SY(v,h,eg.y);
+      const x2=SX(v,w,eg.x+eg.dx), y2=SY(v,h,eg.y+eg.dy);
+      const ab=abstandStrecke(x,y,x1,y1,x2,y2);
+      if(ab<13&&(!beste||ab<beste.ab)) beste={ab,f,eg}; });
+    if(beste&&(!nah||beste.ab<nah.ab)){ const {f,eg}=beste;
+      const idx=(f.art==='summe'?f.kette.slice():[f.i,f.j]).filter(i=>m.rech[i]);
+      return {art:'figur', idx, dreh:(f.art!=='summe'?{i:f.i,j:f.j}:null),
+        gx:WX(v,w,x)-eg.x, gy:WY(v,h,y)-eg.y,
+        ex:eg.x, ey:eg.y, edx:eg.dx, edy:eg.dy,
+        start:idx.map(i=>({i, x:m.rech[i].x, y:m.rech[i].y})) }; }
     if(nah) return {art:'schieben', i:nah.i,
       gx:WX(v,w,x)-nah.t.x, gy:WY(v,h,y)-nah.t.y};
     return null; },

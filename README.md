@@ -5535,7 +5535,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       Pfeil an (aus a + b wird a + b + c). Gegriffen wird, **was näher liegt**: In einem flachen
       Dreieck verläuft der Ergebnispfeil dicht an einem Teilpfeil – hätten die Teilpfeile immer
       Vorrang, bekäme man ihn dort nie zu fassen. Ein **kurzer Tipp** verschiebt nichts, er dreht
-      weiterhin nur die Differenz um. **± umkehren** macht aus einem Pfeil seinen
+      weiterhin nur die Differenz um.
+    - **Beliebig viele Rechnungen nebeneinander.** Ausgewertet wird nicht nur eine Figur: **Jede
+      Rechnung, die dasteht, bekommt ihren eigenen Ergebnispfeil** mit eigener Aufschrift. So lassen
+      sich zwei oder drei Aufgaben nebeneinander legen und vergleichen – etwa a + b und a − b, oder
+      dieselbe Summe einmal als Kette und einmal als Parallelogramm. Jeder Pfeil gehört zu
+      **höchstens einer** Rechnung (zuerst werden die Ketten gebildet, aus dem Rest die Paare); wer
+      in keiner liegt, bleibt einfach liegen und wird als „lose“ gezählt. Jeder Ergebnispfeil ist
+      **der Griff seiner eigenen Rechnung**: Ziehen verschiebt nur sie, ein Tipp dreht nur ihre
+      Differenz um. Unter den Flächen steht **zu jeder Rechnung eine Zeile** mit Termen, Koordinaten
+      und Länge; ab der vierten Rechnung steht dort nur noch ein Hinweis auf die übrigen, damit die
+      Infozeile die Zeichenfläche nicht zusammendrängt – **gezeichnet werden sie alle**. **± umkehren** macht aus einem Pfeil seinen
       Gegenvektor und damit aus der Addition eine Subtraktion. Die Koordinatenspalte des Ergebnisses
       legt sich **jenseits der Pfeilspitze** hin, damit sie dort nichts zudeckt, und bleibt im Bild.
     - **Die Kopien hängen am Original:** Wird ein Vektor links geändert, ändern sich alle Kopien
