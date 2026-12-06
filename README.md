@@ -5563,6 +5563,33 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       ihre Koordinaten bleiben unverändert – gemessen wird ja die Differenz. Genau das ist der Punkt:
       Ein Vektor ist eine Verschiebung und hängt nicht am Koordinatensystem; das braucht man nur, um
       ihn mit Zahlen zu beschreiben.
+  - **Reiter „Raum" (3D, Mathematik 12/13):** drei Vektoren a, b und c vom Ursprung aus – hier
+    steht, was die Ebene nicht hergibt. Gezeichnet wird in Parallelprojektion, wahlweise als
+    **Schrägbild** (x schräg nach vorn und halb so lang, so wie im Heft) oder **frei drehbar**
+    (ziehen dreht, zwei Finger zoomen und verschieben, Doppeltipp stellt zurück).
+    - **Vektoren ändern:** eine Pfeilspitze anfassen und ziehen – sie bewegt sich in der Bildebene,
+      bei **Fangen** auf ganze Zahlen. Im Schrägbild ändern sich dabei y und z, x bleibt; genauer
+      geht es mit den Stufenknopfen für x, y und z.
+    - **Summe** hängt b (und c) an den vorigen Pfeil und zeichnet den Ergebnispfeil.
+    - **Skalarprodukt** wie in der Ebene: Winkelbogen zwischen a und b, Lot von der Spitze von b auf
+      die Gerade von a, Projektion als Maßlinie; unter der Fläche a₁b₁ + a₂b₂ + a₃b₃ und |a| · |b| · cos φ.
+    - **Vektorprodukt:** a und b spannen ein Parallelogramm auf, der Pfeil **a × b** steht senkrecht
+      darauf (kleine Winkelzeichen am Ursprung zeigen es), und seine **Länge ist der Flächeninhalt**
+      dieses Parallelogramms. Die Richtung sagt die **rechte Hand** (Daumen a, Zeigefinger b,
+      Mittelfinger a × b). Wird der Pfeil mehr als anderthalbmal so lang wie a und b, wird er
+      **verkürzt** gezeichnet – mit Hinweis, damit das Bild nicht zusammenschrumpft.
+    - **Spat:** das schiefe Kästchen aus a, b und c. Sein **Volumen ist der Betrag des Spatprodukts**
+      (a × b) · c; die Grundfläche |a × b| und die gestrichelt eingezeichnete **Höhe** stehen
+      daneben. Kommt 0 heraus, liegen die drei Vektoren in einer Ebene; ein Minus heißt nur, dass
+      a, b, c ein Linkssystem bilden.
+    - **Pyramide:** die Pyramide mit den Kanten a, b und c – sie füllt genau ein **Sechstel** des
+      Spats. Beide zusammen eingeschaltet zeigen genau das.
+    - **Rot-Grün-3D:** Mit einer Rot-Grün-Brille (rotes Glas links) wird das Bild wirklich räumlich.
+      Die Szene wird dafür zweimal gezeichnet, für jedes Auge nach der Tiefe versetzt, einmal in
+      Cyan und einmal in Rot; blasse Linien bleiben blass, damit es in der Brille nicht flimmert.
+      Die Farben der Pfeile entfallen dabei, ihre Namen bleiben.
+    - **Vorlagen:** Drei Vektoren, Vektorprodukt, Spat, Quader, Pyramide (mit runden Zahlen:
+      Spatvolumen 36, Pyramide 6).
   - **Reiter „Kräfte": sechs Vorlagen** mit Reglern, maßstäblichen Kraftpfeilen und Messwerten:
     **Schiefe Ebene** (Zerlegung in Hangabtriebs- und Normalkraft), **Slackline** (warum ein fast
     waagerechtes Band ein Vielfaches der Gewichtskraft aushalten muss), **Motorrad in der Kurve**
