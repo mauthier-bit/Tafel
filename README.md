@@ -5545,7 +5545,13 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       **der Griff seiner eigenen Rechnung**: Ziehen verschiebt nur sie, ein Tipp dreht nur ihre
       Differenz um. Unter den Flächen steht **zu jeder Rechnung eine Zeile** mit Termen, Koordinaten
       und Länge; ab der vierten Rechnung steht dort nur noch ein Hinweis auf die übrigen, damit die
-      Infozeile die Zeichenfläche nicht zusammendrängt – **gezeichnet werden sie alle**. **± umkehren** macht aus einem Pfeil seinen
+      Infozeile die Zeichenfläche nicht zusammendrängt – **gezeichnet werden sie alle**.
+    - **Skalarprodukt** (eigener Schalter). Gezeigt wird es an jeder Figur **Fuß an Fuß** – nur dort
+      steht der Winkel φ zwischen den Pfeilen im Bild: Winkelbogen (bei 90° das rechte-Winkel-Zeichen),
+      das **Lot** von der Spitze des zweiten Pfeils auf die Gerade des ersten und die **Projektion**
+      als Maßlinie darunter. Unter der Fläche steht das Skalarprodukt zweifach: als a₁b₁ + a₂b₂ und
+      als |a| · |b| · cos φ; wird es 0, stehen die Pfeile senkrecht aufeinander. Der Winkel hängt
+      nicht am Koordinatensystem und steht auch ohne es da, Längen brauchen das Gitter als Einheit. **± umkehren** macht aus einem Pfeil seinen
       Gegenvektor und damit aus der Addition eine Subtraktion. Die Koordinatenspalte des Ergebnisses
       legt sich **jenseits der Pfeilspitze** hin, damit sie dort nichts zudeckt, und bleibt im Bild.
     - **Die Kopien hängen am Original:** Wird ein Vektor links geändert, ändern sich alle Kopien
