@@ -5615,6 +5615,24 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     - Bei **schiefer Ebene, Slackline, Fadenpendel und Coulombkraft** lässt sich die Figur direkt
       **im Bild ziehen**. Der **Angriffspunkt** der Kräfte liegt dabei im Körper selbst (bei der
       schiefen Ebene in der Mitte des Klotzes, nicht in der Bahn darunter).
+  - **Reiter „Lorentzkraft" (Physik 9–11):** die Dreifingerregel im Raum. Magnetfeld, technische
+    Stromrichtung und Kraft stehen als drei Pfeile in einer räumlichen Zeichnung, die sich drehen
+    und zoomen lässt; **Von vorn** holt die gewohnte Ansicht zurück, in der die Tafelebene vorn
+    liegt und Pfeile nach vorn und hinten zu ⊙ und ⊗ werden (das macht die Zeichnung selbst,
+    sobald ein Pfeil im Bild zu kurz würde).
+    - **Zwei Vorlagen:** stromdurchflossener **Leiter** oder **bewegte Ladung**. Bei der Ladung ist
+      das **Vorzeichen** umstellbar; bei negativer Ladung zeigt die technische Stromrichtung
+      **entgegen** der Bewegung und steht gestrichelt daneben – genau daran scheitert die Regel am
+      häufigsten.
+    - **Sechs Richtungen** für Feld und Strom (rechts, links, oben, unten, heraus, hinein); die
+      Kraft ergibt sich. Sind Feld und Strom parallel, wirkt keine Kraft (sin α = 0).
+    - **Aufgabenteil:** Von den drei Größen Kraft, Magnetfeld und Stromrichtung (bei der bewegten
+      Ladung von den vieren mit dem Vorzeichen) sind alle bis auf eine gegeben – die fehlende steht
+      als **?** im Bild und wird durch Antippen beantwortet. Eine falsche Antwort gibt einen Hinweis
+      auf die rechte Hand und darf wiederholt werden, **Lösung** zeichnet sie ein, **Neue Aufgabe**
+      würfelt weiter. Beim Überlegen darf gedreht werden.
+    - **Rot-Grün-3D** wie im Reiter „Raum" – mit der Brille sieht man sofort, ob ein Pfeil nach
+      vorn oder nach hinten zeigt.
   - **Reiter „Bewegung" (Physik 8–11): fünf Vorlagen, in denen sich zwei Bewegungen überlagern** –
     **Flussüberquerung** (Boot quer zur Strömung, Abtrift und Überfahrtszeit; der Bug lässt sich
     gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs; ein Knopf neben der
