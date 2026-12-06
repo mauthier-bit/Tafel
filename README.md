@@ -5661,6 +5661,10 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Ansicht:** mit einem Finger **drehen**, mit zwei Fingern **zoomen/verschieben**, −/＋ zum Zoomen,
     „Schrägbild" setzt die Ansicht zurück. **Bereich** (± 2 … 20) einstellbar, **Gitter** in der
     x₁x₂-Ebene, **Hilfslinien** zu Punkten (Koordinatenquader), **Koordinaten** an Punkten.
+  - **Rot-Grün-3D:** Mit einer Rot-Grün-Brille (rotes Glas links) steht die Zeichnung wirklich im
+    Raum. Die Szene wird dafür zweimal gezeichnet, für jedes Auge nach der Tiefe versetzt, einmal
+    in Cyan und einmal in Rot, und übereinander multipliziert. Jede Farbe behält dabei ihre
+    **Helligkeit** – blasses Gitter bleibt blass, sonst flimmert das Bild in der Brille.
   - **Objekte eintippen** (mit eigener **Formel-Tastatur**: X =, λ, μ, x₁…x₃, ∘, |, Namen):
     Punkte `A(2|3|1)` (auch `A(2;3;1)`, `A = B + 2·(1|0|0)`), Geraden `g: X = (1|0|2) + λ·(2|1|−1)`,
     `h: AB`, Ebenen in **Koordinatenform** `E: 2x₁ + x₂ − x₃ = 4`, **Parameterform**

@@ -257,7 +257,7 @@
 <body>
 <div id="wrap">
   <div id="cvbox"><canvas id="cv"></canvas>
-    <div id="vbar"><button id="bObl" title="Zurück zur Schrägbild-Ansicht">Schrägbild</button><button id="bZm" title="verkleinern">−</button><button id="bZp" title="vergrößern">+</button><span class="vsp"></span><button id="bFm" class="tafelEdit" title="Schrift kleiner">A−</button><button id="bFp" class="tafelEdit" title="Schrift größer">A+</button><span id="shotBtns" style="display:contents"></span></div>
+    <div id="vbar"><button id="bObl" title="Zurück zur Schrägbild-Ansicht">Schrägbild</button><button id="b3d" title="Räumliches Bild für eine Rot-Grün-Brille (rotes Glas links)">Rot-Grün-3D</button><button id="bZm" title="verkleinern">−</button><button id="bZp" title="vergrößern">+</button><span class="vsp"></span><button id="bFm" class="tafelEdit" title="Schrift kleiner">A−</button><button id="bFp" class="tafelEdit" title="Schrift größer">A+</button><span id="shotBtns" style="display:contents"></span></div>
     <div id="vhint">Ziehen = drehen · zwei Finger = zoomen/verschieben</div>
   </div>
   <div id="panel">
@@ -289,10 +289,11 @@
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const cv=$('cv'), ctx=cv.getContext('2d');
+const cv=$('cv'), ctx0=cv.getContext('2d');
+let ctx=ctx0;          /* im Rot-Grün-Modus zeigt das auf eine Hilfsfläche */
 const DEG=Math.PI/180;
 const PAL=['#dc2626','#2563eb','#16a34a','#9333ea','#ea580c','#0891b2','#db2777','#65a30d','#475569'];
-const defaults=()=>({objs:[],axes:'x1',grid:true,traces:false,helpers:true,coords:false,tri:false,R:5,
+const defaults=()=>({objs:[],axes:'x1',grid:true,traces:false,helpers:true,coords:false,tri:false,R:5,rotgruen:false,
   view:{mode:'oblique',az:25,el:18,zoom:1,px:0,py:0},sel:null,fontSize:14,fontBold:false,fontItalic:false});
 let data=defaults();
 
@@ -446,13 +447,61 @@ function buildScene(){ const env={}; scene=[];
   return env; }
 
 /* ================= Ansicht / Projektion ================= */
-let W=300,H=300,cx=0,cy=0,U=20,K=1,B=null,DV=[2,1,1];
+let W=300,H=300,cx=0,cy=0,U=20,K=1,B=null,DV=[2,1,1],DVE=[0,0,1];
+/* --- Räumliches Bild für die Rot-Grün-Brille -----------------------------
+   Dieselbe Szene wird zweimal gezeichnet, für jedes Auge nach der Tiefe
+   versetzt: das linke Bild in Cyan, das rechte in Rot. Übereinander
+   multipliziert lässt die rote Folie nur das eine, die grüne nur das andere
+   durch. Damit nicht alles gleich kräftig wird und in der Brille flimmert,
+   behält jede Farbe ihre Helligkeit - nur ihr Farbton wird ersetzt. */
+const ST3D=0.055;
+let stereo3d=0, tinte3d=null, hilf3d=[null,null];
+function farbWerte(f){
+  if(typeof f!=='string') return null;
+  if(f[0]==='#'){ const t=f.slice(1);
+    if(t.length===3) return {c:[0,1,2].map(i=>parseInt(t[i]+t[i],16)), a:1};
+    if(t.length>=6) return {c:[0,2,4].map(i=>parseInt(t.substr(i,2),16)), a:1}; }
+  const m=f.match(/rgba?\(([^)]+)\)/);
+  if(m){ const q=m[1].split(',').map(x=>parseFloat(x));
+    return {c:[q[0]||0,q[1]||0,q[2]||0], a:q.length>3?q[3]:1}; }
+  return null; }
+const tinteCache=new Map();
+function tinteVon(f){
+  const s=tinte3d+'|'+f, fertig=tinteCache.get(s);
+  if(fertig) return fertig;
+  const q=farbWerte(f), t=farbWerte(tinte3d).c;
+  let aus;
+  if(!q) aus=tinte3d;
+  else { const hell=(0.299*q.c[0]+0.587*q.c[1]+0.114*q.c[2])/255;
+    const n=t.map(x=>Math.round(x+(255-x)*hell));
+    aus='rgba('+n.join(',')+','+q.a+')'; }
+  tinteCache.set(s,aus);
+  return aus; }
+/* Hülle um den Zeichenkontext: Sie färbt jede Farbe um, die gesetzt wird. */
+function huelle3d(c){ return new Proxy(c,{
+  get(t,k){ const v=t[k]; return typeof v==='function'?v.bind(t):v; },
+  set(t,k,v){ if((k==='strokeStyle'||k==='fillStyle')&&typeof v==='string') v=tinteVon(v);
+    t[k]=v; return true; } }); }
+function hilfe3d(nr,dpr){
+  let h=hilf3d[nr];
+  if(!h){ const c=document.createElement('canvas'); h={cv:c, c:null, huelle:null}; hilf3d[nr]=h; }
+  if(h.cv.width!==Math.round(W*dpr)||h.cv.height!==Math.round(H*dpr)){
+    h.cv.width=Math.round(W*dpr); h.cv.height=Math.round(H*dpr);
+    h.c=h.cv.getContext('2d'); h.huelle=huelle3d(h.c); }
+  if(!h.c){ h.c=h.cv.getContext('2d'); h.huelle=huelle3d(h.c); }
+  h.c.setTransform(dpr,0,0,dpr,0,0);
+  h.c.globalCompositeOperation='source-over'; h.c.globalAlpha=1; h.c.setLineDash([]);
+  h.c.fillStyle='#fff'; h.c.fillRect(0,0,W,H);
+  return h; }
 function setupView(){ const v=data.view, RR=data.R; K=(data.fontSize||14)/14;
   U=v.zoom*Math.min(W,H)/(3.3*RR); cx=W/2+v.px; cy=H/2+v.py;
-  if(v.mode==='oblique'){ B=null; DV=[2,1,1]; }
+  if(v.mode==='oblique'){ B=null; DV=[2,1,1]; }                   /* DVE: Blickrichtung der Länge 1 */
   else { const f=v.az*DEG, e=v.el*DEG; B={r:[-Math.sin(f),Math.cos(f),0],u:[-Math.sin(e)*Math.cos(f),-Math.sin(e)*Math.sin(f),Math.cos(e)]};
-    DV=[Math.cos(e)*Math.cos(f),Math.cos(e)*Math.sin(f),Math.sin(e)]; } }
-function P2(p){ let X,Y; if(!B){ X=p[1]-0.5*p[0]; Y=p[2]-0.5*p[0]; } else { X=dot(B.r,p); Y=dot(B.u,p); } return [cx+X*U, cy-Y*U]; }
+    DV=[Math.cos(e)*Math.cos(f),Math.cos(e)*Math.sin(f),Math.sin(e)]; }
+  const dl=Math.sqrt(dot(DV,DV))||1; DVE=mul(DV,1/dl); }
+function P2(p){ let X,Y; if(!B){ X=p[1]-0.5*p[0]; Y=p[2]-0.5*p[0]; } else { X=dot(B.r,p); Y=dot(B.u,p); }
+  if(stereo3d) X+=stereo3d*dot(DVE,p);          /* Rot-Grün: je tiefer, desto weiter versetzt */
+  return [cx+X*U, cy-Y*U]; }
 const depth=p=>dot(p,DV);
 
 /* ================= Geometrie ================= */
@@ -503,7 +552,19 @@ function segOcc(a,b,col,w){ const N=occPlanes.length?90:1; let runStart=0, state
 function arrowHead(a,b,col){ const A=P2(a), Bp=P2(b), ang=Math.atan2(Bp[1]-A[1],Bp[0]-A[0]), s=10*K;
   ctx.beginPath(); ctx.moveTo(Bp[0],Bp[1]); ctx.lineTo(Bp[0]-s*Math.cos(ang-0.38),Bp[1]-s*Math.sin(ang-0.38)); ctx.lineTo(Bp[0]-s*Math.cos(ang+0.38),Bp[1]-s*Math.sin(ang+0.38)); ctx.closePath(); ctx.fillStyle=col; ctx.fill(); }
 function rgba(hex,a){ const h=hex.replace('#',''); return 'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+a+')'; }
-function draw(){ setupView(); ctx.clearRect(0,0,W,H); const RR=data.R, AX='#475569';
+function draw(){
+  if(!data.rotgruen){ ctx=ctx0; stereo3d=0; tinte3d=null; ctx.clearRect(0,0,W,H); szene(); return; }
+  const dpr=window.devicePixelRatio||1;
+  ctx0.setTransform(dpr,0,0,dpr,0,0);
+  ctx0.clearRect(0,0,W,H); ctx0.fillStyle='#fff'; ctx0.fillRect(0,0,W,H);
+  [[ST3D,'#00d2d2'],[-ST3D,'#ff2a2a']].forEach(([st,farbe],nr)=>{
+    const h=hilfe3d(nr,dpr);
+    ctx=h.huelle; stereo3d=st; tinte3d=farbe;
+    try{ szene(); } finally { ctx=ctx0; stereo3d=0; tinte3d=null; }
+    ctx0.save(); ctx0.globalCompositeOperation='multiply';
+    ctx0.drawImage(h.cv,0,0,W,H); ctx0.restore(); }); }
+
+function szene(){ setupView(); const RR=data.R, AX='#475569';
   const items=scene.filter(s=>s.g&&!s.o.hidden);
   // Gitter in der x₁x₂-Ebene
   if(data.grid){ for(let i=-RR;i<=RR;i++){ seg([i,-RR,0],[i,RR,0],'#e5eaf1',1); seg([-RR,i,0],[RR,i,0],'#e5eaf1',1); } }
@@ -626,7 +687,8 @@ function prettyText(t){ let s=String(t).replace(/\*/g,'·').replace(/-/g,'−');
   let out=''; for(let i=0;i<s.length;i++){ const c=s[i], pr=s[i-1]||' ', nx=s[i+1]||' ';
     if(/[xyz]/.test(c)&&!/[A-Za-z]/.test(pr)&&!/[A-Za-z0-9₀-₉]/.test(nx)&&!/[a-z]/.test(pr)){ out+=axN('xyz'.indexOf(c)); continue; } out+=c; }
   return out; }
-function render(){ const r=document.documentElement.style; r.setProperty('--fs',(data.fontSize||14)+'px'); r.setProperty('--fw',data.fontBold?'700':'400'); r.setProperty('--fwb',data.fontBold?'800':'700'); r.setProperty('--fi',data.fontItalic?'italic':'normal');
+function render(){ $('b3d').classList.toggle('on',!!data.rotgruen);
+  const r=document.documentElement.style; r.setProperty('--fs',(data.fontSize||14)+'px'); r.setProperty('--fw',data.fontBold?'700':'400'); r.setProperty('--fwb',data.fontBold?'800':'700'); r.setProperty('--fi',data.fontItalic?'italic':'normal');
   env=buildScene();
   const L=$('list'); L.innerHTML='';
   if(!scene.length){ const d=document.createElement('div'); d.className='g'; d.style.cssText='font-size:.85em;color:#94a3b8'; d.textContent='Noch keine Objekte – oben eingeben oder ein Beispiel antippen.'; L.appendChild(d); }
@@ -700,6 +762,12 @@ $('tAxes').onclick=()=>{ data.axes=data.axes==='xyz'?'x1':'xyz'; render(); if(ke
 $('rM').onclick=()=>{ data.R=Math.max(2,data.R-1); render(); sync(true); };
 $('rP').onclick=()=>{ data.R=Math.min(20,data.R+1); render(); sync(true); };
 $('bObl').onclick=()=>{ data.view={mode:'oblique',az:25,el:18,zoom:1,px:0,py:0}; render(); sync(true); };
+$('b3d').onclick=()=>{ data.rotgruen=!data.rotgruen;
+  $('b3d').classList.toggle('on',data.rotgruen);
+  $('vhint').textContent=data.rotgruen
+    ? 'Rot-Grün-Brille aufsetzen (rotes Glas links) · ziehen = drehen'
+    : 'Ziehen = drehen · zwei Finger = zoomen/verschieben';
+  draw(); sync(true); };
 $('bZm').onclick=()=>{ data.view.zoom=Math.max(0.3,data.view.zoom/1.2); draw(); sync(true); };
 $('bZp').onclick=()=>{ data.view.zoom=Math.min(6,data.view.zoom*1.2); draw(); sync(true); };
 for(const [id,d] of [['bFm',-1],['bFp',1]]) $(id).onclick=()=>{ data.fontSize=Math.max(9,Math.min(32,(data.fontSize||14)+d)); render(); sync(true); };
