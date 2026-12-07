@@ -5636,6 +5636,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       würfelt weiter. Beim Überlegen darf gedreht werden.
     - **Rot-Grün-3D** wie im Reiter „Raum" – mit der Brille sieht man sofort, ob ein Pfeil nach
       vorn oder nach hinten zeigt.
+    - **Fadenstrahlrohr** (Oberstufe): zwei Helmholtz-Spulen, ein gleichmäßiges Feld senkrecht zur
+      Tafelebene und eine Elektronenkanone, die waagrecht hineinschießt. **Spulenstrom** stellt das
+      Feld ein (B = (4/5)^(3/2) · µ₀ · n · I / R mit n = 130 und R = 15 cm), die **Spannung** das
+      Tempo (e · U = ½mv²); daraus folgt der Bahnradius **r = m · v / (e · B)**. Unter der Fläche
+      stehen B, v, r, Umlaufdauer und die **spezifische Ladung e/m = 2U / (B² · r²)**. **Neigung**
+      kippt den Strahl aus der Kreisebene – dann wird aus dem Kreis eine **Schraubenlinie** samt
+      Ganghöhe. **B umkehren** läßt den Strahl andersherum laufen; **Kolben** und **Spulen** lassen
+      sich ausblenden, dann ist die Röhre gedanklich beliebig groß und die Bahn füllt die Fläche.
   - **Reiter „Bewegung" (Physik 8–11): fünf Vorlagen, in denen sich zwei Bewegungen überlagern** –
     **Flussüberquerung** (Boot quer zur Strömung, Abtrift und Überfahrtszeit; der Bug lässt sich
     gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs; ein Knopf neben der
