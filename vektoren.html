@@ -27,7 +27,7 @@
   .panel{display:none;flex:1;min-height:0;flex-direction:column;padding:8px;gap:7px;}
   .panel.on{display:flex;}
   /* ---- Bedienzeilen ---- */
-  .ctrl{display:flex;gap:9px;align-items:center;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;font-size:calc(var(--fs) - 2px);flex:none;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+  .ctrl{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:calc(var(--fs) - 2px);flex:none;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
   .ctrl>*{flex:0 0 auto;}
   .ctrl::-webkit-scrollbar{height:4px;} .ctrl::-webkit-scrollbar-thumb{background:#cfd6e0;border-radius:2px;}
   .ctrl label{display:flex;gap:5px;align-items:center;white-space:nowrap;}
@@ -291,7 +291,7 @@
       <button class="go ghost" id="mHaengen" title="Alle Pfeile rechts der Reihe nach aneinanderhängen">aneinanderhängen</button>
       <button class="go ghost" id="mUm" title="Ausgewählten Pfeil umkehren: aus + wird −">± umkehren</button>
       <button class="go ghost" id="mWeg" title="Ausgewählten Pfeil bzw. Vektor löschen">löschen</button>
-      <button class="go ghost" id="mLeer" title="Rechte Fläche leeren">rechts leeren</button>
+      <button class="go ghost" id="mLeer" title="Rechte Fläche leeren">leeren</button>
       <span class="trenn"></span>
       <button class="go ghost" id="mFit" title="Beide Flächen wieder passend einstellen">1:1</button>
     </div>
@@ -335,6 +335,7 @@
       <span class="st"><b>x</b><button id="rXm">−</button><i id="rXv">4</i><button id="rXp">+</button></span>
       <span class="st"><b>y</b><button id="rYm">−</button><i id="rYv">0</i><button id="rYp">+</button></span>
       <span class="st"><b>z</b><button id="rZm">−</button><i id="rZv">0</i><button id="rZp">+</button></span>
+      <button class="go ghost" id="rZieh" title="Wohin die Spitze beim Ziehen wandert. Ein Tipp auf die Pfeilspitze schaltet genauso um.">Ziehen: x-y-Ebene</button>
       <span class="trenn"></span>
       <button class="sw on" id="rKS" title="Koordinatensystem und Gitter in der x-y-Ebene zeigen">Koordinatensystem</button>
       <button class="sw on" id="rLot" title="Gestrichelte Hilfslinien zu den Achsen – damit lässt sich ablesen, wo eine Spitze im Raum liegt">Hilfslinien</button>
@@ -535,9 +536,13 @@
   <ul>
     <li><b>Worum es geht:</b> Drei Vektoren a, b und c gehen vom Ursprung aus. Was in der Ebene
       nicht geht, steht hier: das <b>Vektorprodukt</b>, der <b>Spat</b> und seine <b>Pyramide</b>.</li>
-    <li><b>Vektoren ändern:</b> eine Pfeilspitze anfassen und ziehen – sie bewegt sich in der
-      Bildebene, bei „Fangen“ auf ganze Zahlen. Im <b>Schrägbild</b> ändern sich dabei y und z,
-      x bleibt; wer x ziehen will, dreht das Bild erst. Genauer geht es mit den Stufenknöpfen
+    <li><b>Vektoren ändern:</b> eine Pfeilspitze anfassen und ziehen, bei „Fangen“ rastet sie
+      auf ganzen Zahlen ein. Im Raum ist dabei immer die Frage, <b>wohin</b> die Spitze darf –
+      ein Bild hat ja nur zwei Richtungen, der Raum drei. Darum gibt es zwei Arten zu ziehen,
+      wie in GeoGebra 3D: <b>in der x-y-Ebene</b> (x und y ändern sich, die Höhe z bleibt) oder
+      <b>entlang z</b> (nur die Höhe ändert sich). Ein kurzer <b>Tipp auf die Pfeilspitze</b>
+      schaltet zwischen beiden um, der Knopf „Ziehen“ genauso; am Zeichen an der Spitze
+      (Ebene oder Doppelpfeil) sieht man, was gerade gilt. Genauer geht es mit den Stufenknöpfen
       für x, y und z; welcher Vektor gemeint ist, sagen die Knöpfe a, b und c.</li>
     <li><b>Ansicht:</b> Ziehen auf freier Fläche dreht das Bild (aus dem Schrägbild wird dabei die
       frei drehbare Ansicht), zwei Finger zoomen und verschieben, Doppeltipp stellt zurück.
@@ -668,7 +673,7 @@ let data={ tab:'mathe',
   raum:{ vorlage:'frei', vek:[{x:4,y:0,z:0},{x:1,y:4,z:0},{x:1,y:1,z:4}],
          ks:true, lot:true, koord:true, raster:true, zc:true,
          sum:false, skal:false, kreuz:false, spat:false, pyr:false,
-         anaglyph:false, sel:0,
+         anaglyph:false, sel:0, zieh:'xy',
          sicht:{schraeg:true, az:25, el:18, zoom:1, px:0, py:0} },
   lorentz:{ modus:'leiter', b:[0,1,0], i:[0,0,1], q:1, feld:true,
             anaglyph:false, aufgabe:null,
@@ -1531,9 +1536,32 @@ function rP2(p){ let X,Y;
   if(rStereo) X+=rStereo*rDot(rDV,p);
   return [rCx+X*rU, rCy-Y*rU]; }
 const rTiefe=p=>rDot(rDV,p);
-/* Welche Weltrichtungen zeigen auf dem Schirm nach rechts und nach oben?
-   Daran hängt das Verschieben einer Pfeilspitze mit dem Finger. */
-const rSchirm=()=>rBase?{r:rBase.r,u:rBase.u}:{r:[0,1,0],u:[0,0,1]};
+/* Mit welchen beiden Linearformen rechnet rP2 die Weltkoordinaten in
+   Bildkoordinaten um? X = rx · p und Y = ry · p. Daran hängt das Verschieben
+   einer Pfeilspitze mit dem Finger. */
+const rFormen=()=>rBase?{rx:rBase.r,ry:rBase.u}:{rx:[-0.5,1,0],ry:[-0.5,0,1]};
+/* Entlang welcher Weltrichtungen darf die angefaßte Spitze wandern, und um
+   wie viele Bildpunkte verschiebt sich die Spitze je Einheit? */
+function rZiehAchsen(){
+  const F=rFormen(), u=rU;
+  const ri=RM().zieh==='z'?[[0,0,1]]:[[1,0,0],[0,1,0]];
+  return ri.map(e=>({e, s:[rDot(F.rx,e)*u, -rDot(F.ry,e)*u]})); }
+/* Gesucht sind die Vielfachen dieser Richtungen, deren Bildverschiebung der
+   Fingerbewegung am nächsten kommt - ein kleines Ausgleichsproblem. Steht die
+   x-y-Ebene fast auf der Kante, ist es schlecht gestellt; der winzige Zuschlag
+   lam hält es zahm: Die Spitze folgt dem Finger dann in der sichtbaren
+   Richtung und bleibt in der unsichtbaren stehen. */
+function rZiehLoesen(achsen,d){
+  const s1=achsen[0].s;
+  const a11=s1[0]*s1[0]+s1[1]*s1[1], b1=s1[0]*d[0]+s1[1]*d[1];
+  if(achsen.length===1) return [a11<1e-9?0:b1/a11];
+  const s2=achsen[1].s;
+  const a22=s2[0]*s2[0]+s2[1]*s2[1], a12=s1[0]*s2[0]+s1[1]*s2[1];
+  const b2=s2[0]*d[0]+s2[1]*d[1];
+  const lam=1e-4*(a11+a22)+1e-9, A11=a11+lam, A22=a22+lam;
+  const det=A11*A22-a12*a12;
+  if(Math.abs(det)<1e-12) return [0,0];
+  return [(b1*A22-b2*a12)/det, (b2*A11-b1*a12)/det]; }
 
 /* --- Zeichenbausteine im Raum --- */
 function rLinie(c,p,q,farbe,dick,dash){
@@ -1622,9 +1650,10 @@ function rSzene(c,w,h){
   const a=rVek(0), b=rVek(1), cv3=rVek(2), zc=R.zc;
   const ab=rAdd(a,b), k=rCross(a,b);
   const spatP=rDot(k,cv3);                 /* Spatprodukt (a × b) · c */
-  titel(c,w,'Raum',R.sicht.schraeg
-    ? 'Schrägbild · ziehen dreht · Spitzen anfassen und ziehen verändert die Vektoren'
-    : 'ziehen dreht · zwei Finger zoomen · Spitzen anfassen und ziehen verändert die Vektoren');
+  titel(c,w,'Raum',(R.sicht.schraeg?'Schrägbild · ':'')
+    +'ziehen dreht · zwei Finger zoomen · Spitze ziehen verändert den Vektor'
+    +' · Tipp auf die Spitze schaltet um: '
+    +(R.zieh==='z'?'entlang z':'in der x-y-Ebene'));
   /* Gitter in der x-y-Ebene */
   if(R.ks){ const st=RR>9?2:1;
     for(let i=-RR;i<=RR;i+=st){
@@ -1677,8 +1706,26 @@ function rSzene(c,w,h){
     if(!R.skal){ const s=Math.max(0.2,weite*0.075), n=rNorm(k);
       rRechtEck(c,O,rNorm(a),n,s,KREUZFARBE);
       rRechtEck(c,O,rNorm(b),n,s,KREUZFARBE); } }
-  /* die drei Vektoren zuletzt - sie gehören obenauf */
+  /* Woran die gewählte Spitze gerade hängt: entweder an der Ebene parallel
+     zur x-y-Ebene oder an der Senkrechten in z-Richtung. Ein Tipp schaltet um
+     (wie in GeoGebra 3D). Das Zeichen liegt unter den Pfeilspitzen. */
   const zeig=zc?[0,1,2]:[0,1];
+  if(zeig.indexOf(R.sel)>=0){
+    const q=rVek(R.sel), f=RFARBEN[R.sel], s=Math.max(0.34,weite*0.13);
+    if(R.zieh==='z'){
+      const e=[0,0,s*1.6];
+      rLinie(c,rSub(q,e),rAdd(q,e),f,1.2,[4,3]);
+      rPfeil(c,q,rAdd(q,e),f,2);
+      rPfeil(c,q,rSub(q,e),f,2);
+      rText(c,rAdd(q,e),'z',f,12,9,-3,true); }
+    else {
+      const e1=[s,0,0], e2=[0,s,0];
+      rFlaeche(c,[rSub(rSub(q,e1),e2),rSub(rAdd(q,e1),e2),
+                  rAdd(rAdd(q,e1),e2),rAdd(rSub(q,e1),e2)],f,0.13,1.2);
+      rPfeil(c,q,rAdd(q,rMul(e1,1.5)),f,2);
+      rPfeil(c,q,rAdd(q,rMul(e2,1.5)),f,2);
+      rText(c,rAdd(q,rMul(e1,1.5)),'x',f,12,9,4,true);
+      rText(c,rAdd(q,rMul(e2,1.5)),'y',f,12,9,4,true); } }
   zeig.forEach(i=>{ const p=rVek(i);
     if(R.lot&&!rNull(p)){
       const f=[p[0],p[1],0], g='#cbd5e1', d=[4,4];
@@ -1796,6 +1843,7 @@ function rKnoepfe(){
   $('rName').textContent=RNAMEN[R.sel];
   $('rName').style.color=RFARBEN[R.sel];
   ['x','y','z'].forEach((k,i)=>{ $('r'+k.toUpperCase()+'v').textContent=ZK(p[i]); });
+  $('rZieh').textContent='Ziehen: '+(R.zieh==='z'?'z-Achse':'x-y-Ebene');
   [0,1,2].forEach(i=>{ const b=$('rSel'+RNAMEN[i].toUpperCase());
     b.style.setProperty('--pf',RFARBEN[i]);
     b.classList.toggle('on',R.sel===i);
@@ -1825,9 +1873,10 @@ function rVorlageSetzen(name){
 function rPassend(){ const v=RM().sicht; v.zoom=1; v.px=0; v.py=0; }
 
 /* --- Bedienung ----------------------------------------------------------- */
-/* Die Spitze eines Pfeils lässt sich anfassen und in der Bildebene verschieben.
-   Im Schrägbild heißt das: y und z ändern sich, x bleibt – wer x ändern will,
-   dreht die Ansicht oder nimmt die Stufenknöpfe. */
+/* Die Spitze eines Pfeils lässt sich anfassen und verschieben. Wohin, sagt der
+   Umschalter „Ziehen“: in einer Ebene parallel zur x-y-Ebene (z bleibt) oder
+   senkrecht dazu entlang z (x und y bleiben). Ein kurzer Tipp auf die Spitze
+   schaltet zwischen beiden um – so wie in GeoGebra 3D. */
 function rTreffer(x,y){
   const R=RM(), zeig=R.zc?[0,1,2]:[0,1];
   let best=-1, ab=15;
@@ -1838,7 +1887,7 @@ function rTreffer(x,y){
 
 function rBedienung(){
   const zeiger=new Map();
-  let griff=null, zwei=null, letzte=null, start=0, bewegt=false;
+  let griff=null, zwei=null, letzte=null, start=0, bewegt=false, warGewaehlt=false, griffWar=false;
   const lage=e=>{ const r=rCv.getBoundingClientRect();
     return {x:e.clientX-r.left, y:e.clientY-r.top, w:r.width, h:r.height}; };
   function stand(){ const q=[...zeiger.values()], v=RM().sicht;
@@ -1854,8 +1903,9 @@ function rBedienung(){
     const i=rTreffer(p.x,p.y);
     /* Gemessen wird vom Griffpunkt aus, nicht von Schritt zu Schritt - sonst
        frißt das Einrasten auf ganze Zahlen jede einzelne kleine Bewegung auf. */
-    griff=i>=0?{i, start:rVek(i), x0:p.x, y0:p.y, u:rU, basis:rSchirm()}:null;
-    if(i>=0&&RM().sel!==i){ RM().sel=i; rMalen(); }
+    warGewaehlt=(i>=0&&RM().sel===i); griffWar=(i>=0);
+    griff=i>=0?{i, start:rVek(i), x0:p.x, y0:p.y, achsen:rZiehAchsen()}:null;
+    if(i>=0&&!warGewaehlt){ RM().sel=i; rMalen(); }
     e.preventDefault(); },{passive:false});
   addEventListener('pointermove',e=>{
     if(!zeiger.has(e.pointerId)) return;
@@ -1868,10 +1918,14 @@ function rBedienung(){
     const dx=p.x-letzte.x, dy=p.y-letzte.y;
     if(Math.abs(dx)+Math.abs(dy)>2) bewegt=true;
     letzte=p;
-    if(griff){ /* Spitze verschieben */
-      const B=griff.basis, u=griff.u||rU;
-      let neu=rAdd(griff.start,rAdd(rMul(B.r,(p.x-griff.x0)/u),rMul(B.u,-(p.y-griff.y0)/u)));
+    if(griff){ /* Spitze verschieben, nur in den erlaubten Richtungen */
+      const A=griff.achsen, t=rZiehLoesen(A,[p.x-griff.x0,p.y-griff.y0]);
+      let neu=griff.start.slice();
+      A.forEach((a,n)=>{ neu=rAdd(neu,rMul(a.e,t[n])); });
       neu=neu.map(q=>R.raster?Math.round(q):Math.round(q*100)/100);
+      /* Was nicht gezogen wird, bleibt unangetastet - auch wenn es keine ganze
+         Zahl ist und „Fangen“ eingeschaltet ist. */
+      [0,1,2].forEach(n=>{ if(!A.some(a=>Math.abs(a.e[n])>1e-9)) neu[n]=griff.start[n]; });
       R.vek[griff.i]={x:neu[0],y:neu[1],z:neu[2]};
       rMalen(); return; }
     /* sonst: drehen */
@@ -1881,7 +1935,10 @@ function rBedienung(){
   const aus=e=>{ if(!zeiger.delete(e.pointerId)) return;
     if(zeiger.size<2) zwei=null;
     if(!zeiger.size){
-      if(griff&&!bewegt&&Date.now()-start<400){ /* kurzer Tipp: nur auswählen */ }
+      /* Kurzer Tipp auf eine schon gewählte Spitze: Ziehrichtung umschalten.
+         Der erste Tipp wählt nur aus, der nächste schaltet. */
+      if(griff&&warGewaehlt&&!bewegt&&Date.now()-start<400){ const R=RM();
+        R.zieh=R.zieh==='z'?'xy':'z'; rMalen(); }
       griff=null; sync(); } };
   rCv.addEventListener('pointerup',aus);
   rCv.addEventListener('pointercancel',aus);
@@ -1890,9 +1947,10 @@ function rBedienung(){
   rCv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   rCv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
   let letzterTipp=0;
+  /* Doppeltipp stellt die Ansicht zurück - aber nicht, wenn er einer Spitze
+     galt, dort schaltet er die Ziehrichtung. */
   rCv.addEventListener('pointerup',()=>{ const n=Date.now();
-    if(n-letzterTipp<340&&!bewegt){ const v=RM().sicht;
-      rPassend(); rMalen(); sync(); }
+    if(n-letzterTipp<340&&!bewegt&&!griffWar){ rPassend(); rMalen(); sync(); }
     letzterTipp=n; });
 }
 rBedienung();
@@ -1911,6 +1969,7 @@ $('rC').onclick=()=>{ const R=RM(); R.zc=!R.zc;
 $('rSchraeg').onclick=()=>{ const v=RM().sicht;
   v.schraeg=!v.schraeg; if(!v.schraeg){ v.az=25; v.el=18; } rMalen(); sync(); };
 $('rFit').onclick=()=>{ rPassend(); rMalen(); sync(); };
+$('rZieh').onclick=()=>{ const R=RM(); R.zieh=R.zieh==='z'?'xy':'z'; rMalen(); sync(); };
 [0,1,2].forEach(i=>{ $('rSel'+RNAMEN[i].toUpperCase()).onclick=()=>{
   RM().sel=i; rMalen(); sync(); }; });
 ['x','y','z'].forEach((k,i)=>{ [['m',-1],['p',1]].forEach(([e,d])=>{
@@ -3262,7 +3321,7 @@ function uebernehmen(d){
       return {x:rz(q.x,0), y:rz(q.y,0), z:rz(q.z,0)}; }),
     ks:rr.ks!==false, lot:rr.lot!==false, koord:rr.koord!==false, raster:rr.raster!==false,
     zc:rr.zc!==false, sum:!!rr.sum, skal:!!rr.skal, kreuz:!!rr.kreuz,
-    spat:!!rr.spat, pyr:!!rr.pyr, anaglyph:!!rr.anaglyph,
+    spat:!!rr.spat, pyr:!!rr.pyr, anaglyph:!!rr.anaglyph, zieh:rr.zieh==='z'?'z':'xy',
     sel:[0,1,2].indexOf(rr.sel|0)>=0?rr.sel|0:0,
     sicht:{ schraeg:rs.schraeg!==false, az:rz(rs.az,25), el:rz(rs.el,18),
             zoom:Math.max(0.25,Math.min(6,rz(rs.zoom,1))), px:rz(rs.px,0), py:rz(rs.py,0) } };

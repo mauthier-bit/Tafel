@@ -5567,9 +5567,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     steht, was die Ebene nicht hergibt. Gezeichnet wird in Parallelprojektion, wahlweise als
     **Schrägbild** (x schräg nach vorn und halb so lang, so wie im Heft) oder **frei drehbar**
     (ziehen dreht, zwei Finger zoomen und verschieben, Doppeltipp stellt zurück).
-    - **Vektoren ändern:** eine Pfeilspitze anfassen und ziehen – sie bewegt sich in der Bildebene,
-      bei **Fangen** auf ganze Zahlen. Im Schrägbild ändern sich dabei y und z, x bleibt; genauer
-      geht es mit den Stufenknopfen für x, y und z.
+    - **Vektoren ändern:** eine Pfeilspitze anfassen und ziehen, bei **Fangen** auf ganze Zahlen.
+      Weil ein Bild nur zwei Richtungen hat, der Raum aber drei, gibt es zwei Arten zu ziehen –
+      wie in GeoGebra 3D: **in der x-y-Ebene** (die Höhe z bleibt) oder **entlang z** (x und y
+      bleiben). Ein kurzer **Tipp auf die Pfeilspitze** schaltet um, der Knopf **Ziehen** genauso;
+      das Zeichen an der Spitze (Ebene oder Doppelpfeil) sagt, was gerade gilt. Genauer geht es
+      mit den Stufenknöpfen für x, y und z.
     - **Summe** hängt b (und c) an den vorigen Pfeil und zeichnet den Ergebnispfeil.
     - **Skalarprodukt** wie in der Ebene: Winkelbogen zwischen a und b, Lot von der Spitze von b auf
       die Gerade von a, Projektion als Maßlinie; unter der Fläche a₁b₁ + a₂b₂ + a₃b₃ und |a| · |b| · cos φ.
