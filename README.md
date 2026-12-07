@@ -5627,6 +5627,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       das **Vorzeichen** umstellbar; bei negativer Ladung zeigt die technische Stromrichtung
       **entgegen** der Bewegung und steht gestrichelt daneben – genau daran scheitert die Regel am
       häufigsten.
+    - **Bewegter Leiter** (Generatorprinzip): kein Strom, sondern ein Leiter, der durch das Feld
+      gezogen wird. Die freien Elektronen fahren mit und spüren F = q · (v × B); weil sie negativ
+      sind, sammeln sie sich am einen Ende – das wird **negativ**, das andere **positiv**, zwischen
+      ihnen liegt U = B · l · v. Die Enden sind im Bild mit **+** und **−** gekennzeichnet, und der
+      Aufgabenteil fragt nach Bewegung, Feld oder Kraft auf die Elektronen.
     - **Sechs Richtungen** für Feld und Strom (rechts, links, oben, unten, heraus, hinein); die
       Kraft ergibt sich. Sind Feld und Strom parallel, wirkt keine Kraft (sin α = 0).
     - **Aufgabenteil:** Von den drei Größen Kraft, Magnetfeld und Stromrichtung (bei der bewegten
