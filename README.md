@@ -5649,12 +5649,26 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       kippt den Strahl aus der Kreisebene – dann wird aus dem Kreis eine **Schraubenlinie** samt
       Ganghöhe. **B umkehren** läßt den Strahl andersherum laufen; **Kolben** und **Spulen** lassen
       sich ausblenden, dann ist die Röhre gedanklich beliebig groß und die Bahn füllt die Fläche.
-  - **Reiter „Bewegung" (Physik 8–11): fünf Vorlagen, in denen sich zwei Bewegungen überlagern** –
+  - **Reiter „Bewegung" (Physik 8–11): acht Vorlagen.** In fünf überlagern sich zwei Bewegungen –
     **Flussüberquerung** (Boot quer zur Strömung, Abtrift und Überfahrtszeit; der Bug lässt sich
     gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs; ein Knopf neben der
     Vorlagenwahl schaltet zwischen **flussabwärts** und **flussaufwärts** um),
     **Rolltreppe** (Gehen auf der fahrenden Treppe, Geschwindigkeit über dem Boden und Höhengewinn),
-    **waagrechter Wurf** und **schiefer Wurf**.
+    **waagrechter Wurf** und **schiefer Wurf**. In den drei übrigen ändert sich die Geschwindigkeit:
+    - **Kreisbewegung:** gleiches Tempo, ständig wechselnde Richtung; der Pfeil für die
+      Zentripetalbeschleunigung zeigt zum Mittelpunkt, sein Maß ist a = v² / r (dazu Umlaufdauer,
+      Frequenz und Winkelgeschwindigkeit).
+    - **Stoß an der Wand:** Der Ball trifft schräg auf und wird im selben Winkel zurückgeworfen.
+      Nur der Anteil quer zur Wand kehrt sich um – deshalb steht Δv senkrecht auf der Wand.
+    - **Gerader Stoß:** zwei Wagen mit einstellbaren Massen und Anfangsgeschwindigkeiten,
+      wahlweise **elastisch** oder **unelastisch**. Der Gesamtimpuls bleibt gleich; beim
+      unelastischen Stoß steht dabei, wieviel Bewegungsenergie verlorengeht.
+    - **Änderung berechnen** öffnet ein Fenster, in das die Geschwindigkeit zu zwei Zeitpunkten
+      übernommen wird (**v₁**, **v₂**). Gezeichnet wird die Vektorsubtraktion **Δv = v₂ − v₁** –
+      beide Pfeile vom selben Punkt aus, der Unterschied von Spitze zu Spitze – und daraus die
+      **mittlere Beschleunigung ā = Δv : Δt**. Wo die Vorlage die Beschleunigung selbst kennt,
+      steht sie zum Vergleich daneben: beim Wurf genau g, bei der Kreisbewegung um so näher an
+      v²/r, je kürzer Δt ist.
     - **▶ Start** lässt die Bewegung ablaufen, der **Zeit**-Regler fährt sie von Hand ab,
       **↺** stellt auf den Anfang zurück. Regler je Vorlage (Geschwindigkeiten, Breite, Länge,
       Neigung, Abwurfwinkel, Höhe …).
