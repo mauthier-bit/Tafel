@@ -5718,6 +5718,49 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       eigenen Regler (20–300 %), der nur bei den Würfen erscheint.
     - Beim Wurf zeigen gestrichelte Linien die beiden Teilbewegungen getrennt: **gleichförmig**
       waagerecht und **freier Fall** senkrecht.
+  - **Reiter „Kräfte & Bewegung" (Physik 8–12): sechs Vorlagen zum Grundgesetz der Mechanik.**
+    Gemeinsam ist allen: **Die Bewegung ändert sich nur, wenn die Kräfte sich nicht aufheben.**
+    Die Bahn ist deshalb nicht vorgegeben, sondern wird aus den Kräften gerechnet – aus allen
+    Kräften F<sub>res</sub>, daraus a = F<sub>res</sub> : m und daraus Schritt für Schritt die
+    Bewegung (Runge-Kutta vierter Ordnung, 900–2400 Schritte, einmal gerechnet und gemerkt).
+    Wo es geschlossen geht (Kreisbewegung, Millikan), nimmt die Vorlage die Formel.
+    - **Im Bild:** alle Kräfte am Körper, ihre Summe **F<sub>res</sub>** (grün) und die
+      Geschwindigkeit **v** (rosa, eigener Maßstab – sie ist keine Kraft). Heben sich die Kräfte
+      auf, steht **F<sub>res</sub> = 0** am Körper. Gleichgerichtete Pfeile lägen übereinander und
+      rücken deshalb nebeneinander, mit dünnem Strich zum Angriffspunkt.
+    - **v-t-Diagramm** rechts oben (Knopf **v-t**): Die Steigung ist die Beschleunigung, eine
+      waagrechte Kurve heißt Kräftegleichgewicht.
+    - **Maßstab der Kraftpfeile:** Bezug ist nicht der höchste Ausschlag, sondern das 92-%-Quantil
+      aller Kraftbeträge der Bahn. Sonst hätte der kurze Öffnungsruck des Fallschirms (rund
+      sechsfache Erdbeschleunigung) alle anderen Pfeile winzig gemacht; so laufen beim Ruck die
+      Pfeile aus dem Bild – was genau die Aussage ist.
+    - **Beschleunigendes Auto:** fester Antrieb, Luftwiderstand ½·c<sub>w</sub>·ρ·A·v². Die
+      übrige Kraft wird immer kleiner, bei Gleichgewicht ist die Höchstgeschwindigkeit erreicht
+      (bei 1200 kg, 1200 N, c<sub>w</sub> 0,30 und 2,2 m²: 55,0 m/s = 198 km/h). Regler für Masse,
+      Antrieb, c<sub>w</sub> und Stirnfläche.
+    - **Fallschirmspringer:** Absprung (a ≈ g) – freier Fall bis zum Gleichgewicht (rund 43 m/s)
+      – Öffnen des Schirms (gut zwei Sekunden Entfaltung, Verzögerung einige g) – Sinken mit
+      offenem Schirm (rund 4,4 m/s). Regler für Masse, Fläche im freien Fall, Schirmfläche,
+      Öffnungszeitpunkt und Absprunghöhe; die Kamera fährt mit, die Höhenskala zieht vorbei.
+    - **Kreisbewegung:** Nur die **Richtung** ändert sich – das kann nur eine Kraft senkrecht zur
+      Geschwindigkeit (F = m·v² : r). Der Schalter **Schnur reißt** zeigt, daß der Körper dann
+      **tangential** geradeaus weiterfliegt und nicht nach außen.
+    - **Geschwindigkeitsfilter (Wien-Filter):** q·E nach unten, q·v·B nach oben; nur bei
+      **v = E : B** heben sie sich auf. Weil in beiden Kräften dieselbe Ladung steckt, gilt das
+      unabhängig von Ladung und Masse – beide Regler ändern nichts an der geraden Bahn (geprüft
+      für 1 e und 3 e, 4 u und 50 u: Ablenkung 0). Andere Geschwindigkeiten laufen in die Platten
+      oder an der Blende vorbei.
+    - **Massenspektrometer:** Filterstufe plus Kammer mit B₂ allein; dort Halbkreis mit
+      r = m·v : (q·B₂), Auftreffen auf dem Schirm im Abstand 2r neben dem Spalt. Schalter
+      **zwei Isotope** läßt ein zweites Ion mitfliegen (Standard 20 u und 22 u: 2r = 20,7 cm und
+      22,8 cm bei B₂ = 400 mT). Aus 2r wird die Masse zurückgerechnet.
+    - **Millikan-Versuch:** Öltröpfchen zwischen waagrechten Platten; Gewichtskraft, elektrische
+      Kraft q·U : d und Stokes-Reibung 6·π·η·r·v. Das Gleichgewicht ist nach rund 10 µs da – das
+      Tröpfchen steigt oder sinkt gleichförmig. Die **Schwebespannung** U₀ = m·g·d : q steht mit
+      unter der Fläche (bei r = 1 µm und q = 3 e: 449 V). Der Auftrieb in Luft ist weggelassen
+      (gut ein Promille der Gewichtskraft), die Dichte des Öls ist 875 kg/m³.
+    - **Einheiten je Vorlage:** Meter und Sekunden beim Auto, Zentimeter und Nanosekunden beim
+      Filter, Mikrometer je Sekunde beim Millikan-Versuch; gerechnet wird immer in SI-Einheiten.
   - Zustand (Vektoren, Kopien, Koordinatensystem, Vorlage, Reglerstände) liegt im Tafelobjekt und geht
     beim Teilen mit; Bildausschnitt und Uhrzeit der Bewegung bleiben dabei draußen, damit der QR-Code
     nicht unnötig dicht wird.
