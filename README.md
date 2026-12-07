@@ -5612,7 +5612,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       über alle Grenzen. **F₁ von Q₁** und **F₂ von Q₂** blenden die beiden Einzelkräfte getrennt
       ein (sie treten bei dieser Vorlage an die Stelle von „Zerlegung“), so daß sich erst die eine
       Ladung allein betrachten läßt und dann die andere dazukommt. **Feldlinien** zeichnet eine
-      Auswahl von Feldlinien ein: je µC etwa zweieinhalb Linien, gleichmäßig um die Ladung verteilt
+      Auswahl von Feldlinien ein: je µC so viele Linien, wie der Regler **Liniendichte** daneben
+      angibt (1 bis 8 je µC, Standard zweieinhalb, mindestens zwei Linien je Ladung; der Regler
+      erscheint, sobald die Feldlinien eingeschaltet sind), gleichmäßig um die Ladung verteilt
       und Schritt für Schritt der Feldrichtung nach verfolgt (Mittelpunktsverfahren, 0,5 cm pro
       Schritt); von einer negativen Ladung aus rückwärts verfolgte Linien, die an einer positiven
       enden, werden weggelassen, sonst lägen sie doppelt. Pfeilspitzen auf den Linien zeigen die

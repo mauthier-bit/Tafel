@@ -69,6 +69,7 @@
   .sw.falsch{background:#fee2e2;border-color:#fca5a5;color:#b91c1c;}
   #lFrei,#lQbox,#lRichtAnt,#lQAnt,#lFsr,#lZwei,#kCoul{display:flex;gap:9px;align-items:center;}
   #lZwei input[type=range]{width:72px;}
+  #kCoul input[type=range]{width:74px;}
   /* drei Regler in einer Zeile: schmaler, damit die Leiste einzeilig bleibt */
   #lFsr input[type=range]{width:84px;}
   #lRichtAnt,#lQAnt{gap:5px;}
@@ -380,6 +381,9 @@
         <button class="sw on" id="kF1" title="Die Kraft zeigen, die Q₁ allein auf die Probeladung ausübt">F₁ von Q₁</button>
         <button class="sw on" id="kF2" title="Die Kraft zeigen, die Q₂ allein auf die Probeladung ausübt">F₂ von Q₂</button>
         <button class="sw" id="kFeld" title="Eine Auswahl von Feldlinien einzeichnen – je größer die Ladung, desto mehr Linien">Feldlinien</button>
+        <div class="reg" id="kDichteBox" hidden><b>Liniendichte <i id="kDichteV">2,5 je µC</i></b>
+          <input type="range" id="kDichte" min="1" max="8" step="0.5" value="2.5"
+            title="Wie viele Feldlinien je Mikrocoulomb gezeichnet werden"></div>
       </span>
       <button class="sw on" id="kRes" title="Die Resultierende aus den gegebenen Kräften zeigen">Resultierende</button>
       <button class="sw" id="kPar" title="Hilfslinien des Kräfteparallelogramms">Parallelogramm</button>
@@ -649,6 +653,12 @@
           positive Probeladung geschoben würde. <b>Je größer die Ladung, desto mehr Linien</b> –
           an der Dichte der Linien sieht man also, wie stark das Feld ist. Die Probeladung zählt
           dabei nicht mit, sie tastet das Feld nur ab.</li>
+        <li>Der Regler <b>Liniendichte</b> daneben (1 bis 8 Linien je µC) sagt, wie dicht
+          gezeichnet wird. Wenige Linien halten das Bild übersichtlich, viele zeigen den Verlauf
+          genauer. Gezeichnet werden mindestens zwei Linien je Ladung. Wie <i>viele</i> Linien man
+          malt, ist eine Frage der Darstellung – das Feld selbst ändert sich dadurch nicht; nur
+          das Verhältnis der Linienzahlen zueinander verrät etwas, nämlich das Verhältnis der
+          Ladungen.</li>
       </ul></li>
     <li><b>Kräftemaßstab oben rechts:</b> Alle Pfeile eines Bildes haben denselben Maßstab; damit
       die größte Kraft immer hineinpasst, ändert er sich mit den Kräften. Der Balken zeigt, wie
@@ -829,7 +839,7 @@ let data={ tab:'mathe',
             zwei:{ strom:10, abstand:5, gleich:true, an1:true, an2:true, ebene:false },
             sicht:{schraeg:false, az:-28, el:16, zoom:1, px:0, py:0} },
   kraft:{ vorlage:'ebene', zerl:true, res:true, par:false, werte:true, skala:100,
-          f1:true, f2:true, feldlinien:false, werk:{} },
+          f1:true, f2:true, feldlinien:false, dichte:2.5, werk:{} },
   bew:{ vorlage:'fluss', bahn:true, skala:100, skalaA:100, t:0, werk:{}, pf:{},
         dv:{auf:false, v1:null, v2:null} },
   fontSize:15, fontBold:false, fontItalic:false };
@@ -2411,13 +2421,13 @@ coulomb:{ name:'Coulombkraft auf eine Probeladung',
     const F=Math.hypot(fx,fy);
     return {teil,fx,fy,F, E:F/q, winkel:Math.atan2(fy,fx)/RAD}; },
   /* --- Feldlinien ---------------------------------------------------------
-     Gezeichnet wird eine Auswahl: je Mikrocoulomb etwa zweieinhalb Linien,
-     gleichmäßig um die Ladung verteilt - so sieht man an der Liniendichte, wie
-     groß die Ladung ist. Jede Linie wird Schritt für Schritt der Feldrichtung
+     Gezeichnet wird eine Auswahl: je Mikrocoulomb so viele Linien, wie der
+     Regler "Liniendichte" angibt (Standard zweieinhalb), gleichmäßig um die
+     Ladung verteilt - so sieht man an der Liniendichte, wie groß die Ladung ist. Jede Linie wird Schritt für Schritt der Feldrichtung
      nach verfolgt (Mittelpunktsverfahren, Schrittweite 0,5 cm): von einer
      positiven Ladung weg, zu einer negativen hin. Die Probeladung zählt dabei
      nicht mit - sie soll das Feld ja nur abtasten. */
-  feldlinien(c,w,h,p){
+  feldlinien(c,w,h,p,dichte){
     const a=this.abb(w,h,p), halb=p.d/2;
     const LA=[{x:-halb,y:0,Q:p.Q1},{x:halb,y:0,Q:p.Q2}].filter(q=>Math.abs(q.Q)>0.05);
     if(!LA.length) return;
@@ -2440,7 +2450,8 @@ coulomb:{ name:'Coulombkraft auf eine Probeladung',
         if(Math.abs(x)>randX||y>randO||y<-randU){ ende='rand'; break; } }
       return {pk,ende}; };
     const linien=[];
-    LA.forEach(q=>{ const n=Math.max(2,Math.round(Math.abs(q.Q)*2.5)), vz=q.Q>0?1:-1;
+    const je=Math.max(1,Math.min(8,dichte||2.5));
+    LA.forEach(q=>{ const n=Math.max(2,Math.round(Math.abs(q.Q)*je)), vz=q.Q>0?1:-1;
       for(let i=0;i<n;i++){ const wi=2*Math.PI*(i+0.5)/n;
         const sp=spur(q.x+r0*Math.cos(wi), q.y+r0*Math.sin(wi), vz);
         /* Von einer negativen Ladung aus rückwärts verfolgte Linien, die an einer
@@ -2465,7 +2476,7 @@ coulomb:{ name:'Coulombkraft auf eine Probeladung',
   mal(c,w,h,p,r,o){
     const a=this.abb(w,h,p), halb=p.d/2;
     const qx=a.X(p.px), qy=a.Y(p.py);
-    if(o.feldlinien) this.feldlinien(c,w,h,p);
+    if(o.feldlinien) this.feldlinien(c,w,h,p,o.dichte);
     c.save();
     /* Verbindung der beiden Ladungen und die beiden Abstände zur Probeladung */
     c.strokeStyle='#cbd5e1'; c.lineWidth=1.3; c.setLineDash([5,5]);
@@ -2681,6 +2692,7 @@ function kMalen(){
   /* gemeinsamer Maßstab: der längste Pfeil wird etwa 115 px lang */
   const o={ zerl:k.zerl, res:k.res, par:k.par,
     f1:k.f1!==false, f2:k.f2!==false, feldlinien:!!k.feldlinien,
+    dichte:+k.dichte||2.5,
     skala:(maxF)=>{ const sk=(115*(k.skala/100))/Math.max(1e-6,maxF);
       o.zuletzt=sk; return sk; },
     kraft:(cc,x,y,dx,dy,farbe,basis,index,betrag)=>kraftPfeil(cc,x,y,dx,dy,farbe,basis,index,betrag,k.werte) };
@@ -2698,6 +2710,11 @@ function kMalen(){
   $('kF1').classList.toggle('on',k.f1!==false);
   $('kF2').classList.toggle('on',k.f2!==false);
   $('kFeld').classList.toggle('on',!!k.feldlinien);
+  /* Der Dichteregler kommt erst zum Vorschein, wenn Feldlinien gezeichnet werden. */
+  $('kDichteBox').hidden=!coul||!k.feldlinien;
+  const je=+k.dichte||2.5;
+  if(document.activeElement!==$('kDichte')&&+$('kDichte').value!==je) $('kDichte').value=je;
+  $('kDichteV').textContent=Z(je,1)+' je µC';
   const zeilen=v.werte(p,r).map(z=>z[0]+' = <b>'+z[1]+'</b>');
   $('kInfo').innerHTML=zeilen.join(' · '); }
 
@@ -2723,6 +2740,7 @@ $('kVorlage').onchange=()=>{ K().vorlage=$('kVorlage').value; kReglerBauen(); kM
 ['kF1','kF2','kFeld'].forEach((id,i)=>$(id).onclick=()=>{
   const k=K(), feld=['f1','f2','feldlinien'][i];
   k[feld]=(feld==='feldlinien')?!k[feld]:k[feld]===false; kMalen(); sync(); });
+$('kDichte').addEventListener('input',()=>{ K().dichte=+$('kDichte').value; kMalen(); sync(); });
 $('kSkala').addEventListener('input',()=>{ K().skala=+$('kSkala').value; kMalen(); sync(); });
 
 /* =================== Reiter „Lorentzkraft“ ===================
@@ -4225,6 +4243,7 @@ function uebernehmen(d){
   data.kraft={ vorlage:VORLAGEN[k.vorlage]?k.vorlage:'ebene',
     zerl:k.zerl!==false, res:k.res!==false, par:!!k.par, werte:k.werte!==false,
     f1:k.f1!==false, f2:k.f2!==false, feldlinien:!!k.feldlinien,
+    dichte:Math.max(1,Math.min(8,+k.dichte||2.5)),
     skala:Math.max(40,Math.min(220,k.skala||100)),
     werk:(k.werk&&typeof k.werk==='object')?JSON.parse(JSON.stringify(k.werk)):{} };
   const bw=(d.bew&&typeof d.bew==='object')?d.bew:{};
