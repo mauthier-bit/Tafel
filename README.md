@@ -5637,6 +5637,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       Stromstärke und Abstand sind einstellbar. Unter der Fläche stehen B = µ₀ · I / (2π · d) und
       die Kraft je Meter F / l = µ₀ · I₁ · I₂ / (2π · d) – die Festlegung, aus der das Ampere kommt.
       Feldringe um jeden Leiter zeigen, woher der Feldpfeil am Ort des Nachbarn kommt.
+      **I₁** und **I₂** schalten den Strom in jedem Leiter einzeln ein und aus – mit nur einem
+      Strom sieht man das Feld ohne Kraft (F = I · l · B mit I = 0); **Ebene** blendet die Fläche
+      ein, in der die Feldringe liegen (senkrecht zu den Leitern).
     - **Sechs Richtungen** für Feld und Strom (rechts, links, oben, unten, heraus, hinein); die
       Kraft ergibt sich. Sind Feld und Strom parallel, wirkt keine Kraft (sin α = 0).
     - **Aufgabenteil:** Von den drei Größen Kraft, Magnetfeld und Stromrichtung (bei der bewegten
@@ -5669,7 +5672,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       wahlweise **elastisch** oder **unelastisch**. Der Gesamtimpuls bleibt gleich; beim
       unelastischen Stoß steht dabei, wieviel Bewegungsenergie verlorengeht.
     - **Änderung berechnen** öffnet ein Fenster, in das die Geschwindigkeit zu zwei Zeitpunkten
-      übernommen wird (**v₁**, **v₂**). Gezeichnet wird die Vektorsubtraktion **Δv = v₂ − v₁** –
+      übernommen wird (**vₐ** für den Anfang, **vₑ** für das Ende – v₁ und v₂ sind beim geraden Stoß
+      schon die beiden Wagen). Gezeichnet wird die Vektorsubtraktion **Δv = vₑ − vₐ** –
       beide Pfeile vom selben Punkt aus, der Unterschied von Spitze zu Spitze – und daraus die
       **mittlere Beschleunigung ā = Δv : Δt**. Wo die Vorlage die Beschleunigung selbst kennt,
       steht sie zum Vergleich daneben: beim Wurf genau g, bei der Kreisbewegung um so näher an
