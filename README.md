@@ -5609,7 +5609,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       die Gesamtkraft, die Feldstärke E = F/q am Ort der Probeladung und k = 8,99 · 10⁹ N·m²/C².
       Gerechnet wird in Mikrocoulomb und Zentimetern, damit die Kräfte im Bereich einiger Newton
       liegen. Die Probeladung hält 3 cm Abstand zu den Ladungen – direkt darauf wüchse die Kraft
-      über alle Grenzen.
+      über alle Grenzen. **F₁ von Q₁** und **F₂ von Q₂** blenden die beiden Einzelkräfte getrennt
+      ein (sie treten bei dieser Vorlage an die Stelle von „Zerlegung“), so daß sich erst die eine
+      Ladung allein betrachten läßt und dann die andere dazukommt. **Feldlinien** zeichnet eine
+      Auswahl von Feldlinien ein: je µC etwa zweieinhalb Linien, gleichmäßig um die Ladung verteilt
+      und Schritt für Schritt der Feldrichtung nach verfolgt (Mittelpunktsverfahren, 0,5 cm pro
+      Schritt); von einer negativen Ladung aus rückwärts verfolgte Linien, die an einer positiven
+      enden, werden weggelassen, sonst lägen sie doppelt. Pfeilspitzen auf den Linien zeigen die
+      Feldrichtung; die Probeladung erzeugt kein Feld.
     - **Kräftemaßstab oben rechts:** Alle Pfeile eines Bildes haben denselben Maßstab, und damit die
       größte Kraft hineinpasst, ändert er sich mit den Kräften. Der Balken zeigt eine runde Kraft in
       genau diesem Maßstab. Ohne ihn sah es bei der Slackline so aus, als würde die **Gewichtskraft**
@@ -5668,12 +5675,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       Frequenz und Winkelgeschwindigkeit).
     - **Stoß an der Wand:** Der Ball trifft schräg auf und wird im selben Winkel zurückgeworfen.
       Nur der Anteil quer zur Wand kehrt sich um – deshalb steht Δv senkrecht auf der Wand.
-    - **Gerader Stoß:** zwei Wagen mit einstellbaren Massen und Anfangsgeschwindigkeiten,
+    - **Gerader Stoß:** zwei **Kugeln** mit einstellbaren Massen und Anfangsgeschwindigkeiten,
       wahlweise **elastisch** oder **unelastisch**. Der Gesamtimpuls bleibt gleich; beim
-      unelastischen Stoß steht dabei, wieviel Bewegungsenergie verlorengeht.
+      unelastischen Stoß steht dabei, wieviel Bewegungsenergie verlorengeht. Die Kugeln haben
+      eine Ausdehnung: Der Radius folgt aus der Masse (gleiche Dichte, r = 0,42 m · ∛(m/kg)), und
+      der Stoß geschieht, sobald sich die Oberflächen berühren (Abstand der Mittelpunkte
+      r₁ + r₂) – vorher durchdrangen sich die Körper bis zum Mittelpunkt.
     - **Änderung berechnen** öffnet ein Fenster, in das die Geschwindigkeit zu zwei Zeitpunkten
       übernommen wird (**vₐ** für den Anfang, **vₑ** für das Ende – v₁ und v₂ sind beim geraden Stoß
-      schon die beiden Wagen). Gezeichnet wird die Vektorsubtraktion **Δv = vₑ − vₐ** –
+      schon die beiden Kugeln). Gezeichnet wird die Vektorsubtraktion **Δv = vₑ − vₐ** –
       beide Pfeile vom selben Punkt aus, der Unterschied von Spitze zu Spitze – und daraus die
       **mittlere Beschleunigung ā = Δv : Δt**. Wo die Vorlage die Beschleunigung selbst kennt,
       steht sie zum Vergleich daneben: beim Wurf genau g, bei der Kreisbewegung um so näher an
