@@ -5632,6 +5632,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       sind, sammeln sie sich am einen Ende – das wird **negativ**, das andere **positiv**, zwischen
       ihnen liegt U = B · l · v. Die Enden sind im Bild mit **+** und **−** gekennzeichnet, und der
       Aufgabenteil fragt nach Bewegung, Feld oder Kraft auf die Elektronen.
+    - **Zwei parallele Leiter:** beide Leiter stehen im Feld des jeweils anderen. Gleichgerichtete
+      Ströme ziehen sich **an**, entgegengesetzte **stoßen sich ab** (ein Knopf schaltet um);
+      Stromstärke und Abstand sind einstellbar. Unter der Fläche stehen B = µ₀ · I / (2π · d) und
+      die Kraft je Meter F / l = µ₀ · I₁ · I₂ / (2π · d) – die Festlegung, aus der das Ampere kommt.
+      Feldringe um jeden Leiter zeigen, woher der Feldpfeil am Ort des Nachbarn kommt.
     - **Sechs Richtungen** für Feld und Strom (rechts, links, oben, unten, heraus, hinein); die
       Kraft ergibt sich. Sind Feld und Strom parallel, wirkt keine Kraft (sin α = 0).
     - **Aufgabenteil:** Von den drei Größen Kraft, Magnetfeld und Stromrichtung (bei der bewegten

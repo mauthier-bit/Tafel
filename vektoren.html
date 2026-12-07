@@ -67,7 +67,8 @@
   #mBuehne canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;}
   @media (max-width:640px){ #mBuehne{flex-direction:column;} }
   .sw.falsch{background:#fee2e2;border-color:#fca5a5;color:#b91c1c;}
-  #lFrei,#lQbox,#lRichtAnt,#lQAnt,#lFsr{display:flex;gap:9px;align-items:center;}
+  #lFrei,#lQbox,#lRichtAnt,#lQAnt,#lFsr,#lZwei{display:flex;gap:9px;align-items:center;}
+  #lZwei input[type=range]{width:88px;}
   /* drei Regler in einer Zeile: schmaler, damit die Leiste einzeilig bleibt */
   #lFsr input[type=range]{width:84px;}
   #lRichtAnt,#lQAnt{gap:5px;}
@@ -394,12 +395,13 @@
           <option value="leiter">Leiter mit Strom</option>
           <option value="ladung">Bewegte Ladung</option>
           <option value="bewegt">Bewegter Leiter</option>
+          <option value="zwei">Zwei parallele Leiter</option>
           <option value="fsr">Fadenstrahlrohr</option>
         </select>
       </label>
       <span class="trenn"></span>
       <span id="lFrei">
-        <label>Magnetfeld B
+        <label id="lBbox">Magnetfeld B
           <select id="lB">
             <option value="0">rechts →</option>
             <option value="1">links ←</option>
@@ -435,6 +437,13 @@
         <button class="go ghost" id="lUm" title="Die Stromrichtung in den Spulen umkehren – dann läuft der Strahl andersherum">B umkehren</button>
         <button class="sw on" id="lKolben" title="Den Glaskolben zeigen. Ohne ihn darf man sich die Röhre beliebig groß denken – die Bahn wird dann nicht mehr abgeschnitten.">Kolben</button>
         <button class="sw on" id="lSpulen" title="Das Helmholtz-Spulenpaar zeigen. Ohne die Spulen füllt die Bahn die ganze Fläche.">Spulen</button>
+      </span>
+      <span id="lZwei" hidden>
+        <button class="sw on" id="lGleich" title="Fließen beide Ströme in dieselbe Richtung oder entgegengesetzt?">gleiche Richtung</button>
+        <div class="reg"><b>Stromstärke <i id="lZIv">10 A</i></b>
+          <input type="range" id="lZI" min="1" max="30" step="1" value="10"></div>
+        <div class="reg"><b>Abstand <i id="lZDv">5 cm</i></b>
+          <input type="range" id="lZD" min="1" max="20" step="1" value="5"></div>
       </span>
       <span class="trenn"></span>
       <button class="sw on" id="lFeld" title="Das Magnetfeld mit mehreren Feldpfeilen zeigen">Feldlinien</button>
@@ -679,6 +688,23 @@
         <li><b>Von vorn</b> gibt das gewohnte Bild: Man blickt längs des Feldes, die Feldpfeile
           werden zu ⊙, und der Kreis liegt unverzerrt vor einem.</li>
       </ul></li>
+    <li><b>Zwei parallele Leiter:</b> die Vorlage, aus der die Einheit Ampere kommt. Jeder der
+      beiden Leiter baut ein Magnetfeld auf, das den anderen umringt – und jeder stellt sich damit
+      in das Feld des anderen. Deshalb wirkt auf beide eine Kraft, und zwar nach dem dritten
+      Newtonschen Gesetz gleich groß und entgegengerichtet.
+      <ul>
+        <li><b>Gleiche Richtung</b> → die Leiter <b>ziehen sich an</b>,
+          <b>entgegengesetzte Richtung</b> → sie <b>stoßen sich ab</b>. Der Knopf schaltet um.
+          Das ist genau andersherum, als man es von zwei Ladungen oder zwei Magnetpolen gewohnt ist
+          – ein beliebter Fehler.</li>
+        <li><b>Stromstärke</b> und <b>Abstand</b> lassen sich einstellen. Unter der Fläche stehen das
+          Feld des ersten Leiters am Ort des zweiten, B = µ₀ · I / (2π · d), und die Kraft je Meter
+          Leiterlänge, F / l = µ₀ · I₁ · I₂ / (2π · d): doppelter Abstand → halbe Kraft,
+          doppelte Stromstärke → vierfache Kraft.</li>
+        <li>Die <b>Feldringe</b> zeigen, wie das Feld jeden Leiter umläuft; am Ort des Nachbarn
+          steht der Feldpfeil <b>B₁</b> bzw. <b>B₂</b>, aus dem sich mit der rechten Hand die Kraft
+          ergibt. <b>Von vorn</b> gibt das Bild, das an der Tafel üblich ist.</li>
+      </ul></li>
     <li><b>Die Regel:</b> F = I · l · B · sin α bzw. F = q · v · B · sin α. Die Richtung sagt die
       <b>rechte Hand</b>: Daumen in die technische Stromrichtung, Zeigefinger in Richtung B,
       der Mittelfinger zeigt dann die Kraft.</li>
@@ -769,6 +795,7 @@ let data={ tab:'mathe',
   lorentz:{ modus:'leiter', b:[0,1,0], i:[0,0,1], q:1, feld:true,
             anaglyph:false, aufgabe:null,
             fsr:{ strom:1.2, spannung:200, neigung:0, feldRi:1, kolben:true, spulen:true },
+            zwei:{ strom:10, abstand:5, gleich:true },
             sicht:{schraeg:false, az:-28, el:16, zoom:1, px:0, py:0} },
   kraft:{ vorlage:'ebene', zerl:true, res:true, par:false, werte:true, skala:100,
           werk:{} },
@@ -2873,10 +2900,74 @@ function lSzeneBewegt(c,w,h){
   else rText(c,rMul(ach,1.1),'F = ?',LKRAFT,16,0,-14);
 }
 
+/* --- Zwei parallele Leiter ------------------------------------------------
+   Jeder Leiter steht im Feld des anderen - und spürt dort die Lorentzkraft.
+   Fließen die Ströme gleichgerichtet, ziehen sich die Leiter an, sonst stoßen
+   sie sich ab. Gerechnet wird mit F/l = µ₀ · I₁ · I₂ / (2π · d); genau darauf
+   beruhte früher die Festlegung des Ampere. */
+const MU0_=4*Math.PI*1e-7;
+/* Quer zum Leiter, möglichst in der Tafelebene - dort sieht man die beiden
+   Leiter nebeneinander statt hintereinander. */
+function lQuer(ri){
+  if(Math.abs(ri[0])>0.5) return [0,1,0];
+  if(Math.abs(ri[1])>0.5) return [0,0,1];
+  return [0,1,0]; }
+function lZweiWerte(){
+  const z=LO().zwei, I=z.strom, d=z.abstand/100;
+  return { I, d, B:MU0_*I/(2*Math.PI*d), Fl:MU0_*I*I/(2*Math.PI*d) }; }
+
+/* Eine Feldlinie um einen Leiter: ein Kreis quer zum Draht. */
+function lFeldRing(c,mitte,ri,rad,farbe){
+  const u=lQuer(ri), v=rCross(ri,u), pk=[];
+  for(let i=0;i<=48;i++){ const w=2*Math.PI*i/48;
+    pk.push(rAdd(mitte,rAdd(rMul(u,rad*Math.cos(w)),rMul(v,rad*Math.sin(w))))); }
+  c.save(); c.strokeStyle=rF(farbe); c.lineWidth=1.4; c.globalAlpha=0.75;
+  c.beginPath();
+  pk.forEach((q,i)=>{ const P=rP2(q); i?c.lineTo(P[0],P[1]):c.moveTo(P[0],P[1]); });
+  c.stroke(); c.restore();
+  /* ein Pfeil auf dem Ring zeigt den Umlaufsinn (rechte Hand) */
+  const w=0.62*Math.PI;
+  const m=rAdd(mitte,rAdd(rMul(u,rad*Math.cos(w)),rMul(v,rad*Math.sin(w))));
+  const t=rMul(rNorm(rAdd(rMul(u,-Math.sin(w)),rMul(v,Math.cos(w)))),rad*0.5);
+  rPfeil(c,rSub(m,rMul(t,0.5)),rAdd(m,rMul(t,0.5)),farbe,1.8); }
+
+function lSzeneZwei(c,w,h){
+  const L=LO(), z=L.zwei, O=[0,0,0];
+  rSetup(L.sicht,w,h,2.95);
+  titel(c,w,'Zwei parallele Leiter',
+    'ziehen dreht · '+(z.gleich?'gleiche Stromrichtung: die Leiter ziehen sich an'
+                              :'entgegengesetzte Ströme: die Leiter stoßen sich ab'));
+  const ri=L.i, qu=lQuer(ri);
+  /* Der gezeichnete Abstand folgt dem eingestellten - so sieht man, daß die
+     Kraft größer wird, wenn die Leiter näher zusammenrücken. */
+  const a=0.45+1.05*(z.abstand/20);
+  const m1=rMul(qu,-a), m2=rMul(qu,a);
+  const ri2=z.gleich?ri:rMul(ri,-1);
+  /* Feldlinien: der Ring durch den jeweils anderen Leiter */
+  if(L.feld){ lFeldRing(c,m1,ri,2*a,LFELD); lFeldRing(c,m2,ri2,2*a,LFELD); }
+  /* die beiden Drähte */
+  [[m1,ri,'1'],[m2,ri2,'2']].forEach(([m,d,nr])=>{
+    c.save(); c.strokeStyle=rF(LLEITER); c.lineWidth=9; c.lineCap='round';
+    const P=rP2(rAdd(m,rMul(d,-2.2))), Q=rP2(rAdd(m,rMul(d,2.2)));
+    c.beginPath(); c.moveTo(P[0],P[1]); c.lineTo(Q[0],Q[1]); c.stroke(); c.restore();
+    lRiPfeil(c,rAdd(m,rMul(d,-0.3)),d,1.7,LSTROM,3.4,'I'+(nr==='1'?'\u2081':'\u2082')); });
+  /* das Feld des einen Leiters am Ort des anderen */
+  const B1=rNorm(rCross(ri,qu));                 /* Feld von 1 bei 2 */
+  const B2=rNorm(rCross(ri2,rMul(qu,-1)));       /* Feld von 2 bei 1 */
+  lRiPfeil(c,rSub(m2,rMul(B1,0.55)),B1,1.1,LFELD,2.4,'B\u2081');
+  lRiPfeil(c,rSub(m1,rMul(B2,0.55)),B2,1.1,LFELD,2.4,'B\u2082');
+  /* die Kräfte: F = I · l × B, also quer zu beiden Drähten */
+  const F2=rNorm(rCross(ri2,B1)), F1=rNorm(rCross(ri,B2));
+  /* ein Stück neben den Feldpfeilen, sonst liegt alles übereinander */
+  const ab=rMul(ri,-1.15);
+  lRiPfeil(c,rAdd(m2,ab),F2,1.25,LKRAFT,4.2,'F');
+  lRiPfeil(c,rAdd(m1,ab),F1,1.25,LKRAFT,4.2,'F'); }
+
 function lSzene(c,w,h){
   const L=LO(), O=[0,0,0], A=L.aufgabe;
   if(L.modus==='fsr'){ lSzeneFsr(c,w,h); return; }
   if(L.modus==='bewegt'){ lSzeneBewegt(c,w,h); return; }
+  if(L.modus==='zwei'){ lSzeneZwei(c,w,h); return; }
   const zeig=x=>!A||A.auf||A.gesucht!==x;      /* was in der Aufgabe noch fehlt */
   rSetup(L.sicht,w,h,2.95);
   titel(c,w,'Lorentzkraft',
@@ -2972,6 +3063,7 @@ function lInfoSetzen(){
   const L=LO(), A=L.aufgabe, F=lKraft(), z=[];
   if(L.modus==='fsr'){ lInfoFsr(); return; }
   if(L.modus==='bewegt'){ lInfoBewegt(); return; }
+  if(L.modus==='zwei'){ lInfoZwei(); return; }
   const ladung=L.modus==='ladung';
   if(A){
     let t='<b>Aufgabe:</b> '+lFrageText(A.gesucht);
@@ -3037,6 +3129,21 @@ function lInfoBewegt(){
     +'F\u00fcr sie gilt F = q \u00b7 (v \u00d7 B) \u2013 und sie sind <b>negativ</b> geladen.</span>');
   $('lInfo').innerHTML=z.join('<br>'); }
 
+/* Die Zeilen unter der Fläche bei zwei parallelen Leitern. */
+function lInfoZwei(){
+  const L=LO(), z=L.zwei, r=lZweiWerte(), aus=[];
+  aus.push('Stromrichtung <b>'+lName(L.i)+'</b> \u00b7 beide Str\u00f6me <b>'
+    +(z.gleich?'gleichgerichtet':'entgegengesetzt')+'</b> \u2192 die Leiter <b>'
+    +(z.gleich?'ziehen sich an':'sto\u00dfen sich ab')+'</b>');
+  aus.push('<span style="color:#64748b">Jeder Leiter steht im Feld des anderen: '
+    +'B = \u00b5\u2080 \u00b7 I / (2\u03c0 \u00b7 d) = <b>'+Z1(r.B*1000)+' mT</b> \u2013 '
+    +'und sp\u00fcrt dort die Lorentzkraft. Beide Kr\u00e4fte sind gleich gro\u00df und '
+    +'einander entgegengerichtet.</span>');
+  aus.push('<span style="color:'+LKRAFT+'"><b>F / l = \u00b5\u2080 \u00b7 I\u2081 \u00b7 I\u2082 / (2\u03c0 \u00b7 d) = '
+    +Z1(r.Fl*1000)+' mN/m</b> bei I = '+Z(r.I,0)+' A und d = '+Z(z.abstand,0)+' cm \u00b7 '
+    +'doppelter Abstand \u2192 halbe Kraft, doppelte Stromst\u00e4rke \u2192 vierfache Kraft</span>');
+  $('lInfo').innerHTML=aus.join('<br>'); }
+
 /* --- Knöpfe --- */
 function lKnoepfe(){
   const L=LO(), A=L.aufgabe;
@@ -3046,11 +3153,19 @@ function lKnoepfe(){
   $('lAufg').classList.toggle('on',!!A);
   $('lQplus').classList.toggle('on',L.q>0);
   $('lQminus').classList.toggle('on',L.q<0);
-  const fsr=L.modus==='fsr';
+  const fsr=L.modus==='fsr', zwei=L.modus==='zwei';
   $('lQbox').hidden=L.modus!=='ladung'||!!A;
   $('lFrei').hidden=!!A||fsr;
+  $('lBbox').hidden=zwei;                 /* das Feld kommt vom Nachbarleiter */
   $('lFsr').hidden=!fsr;
-  $('lAufg').hidden=fsr;
+  $('lZwei').hidden=!zwei;
+  $('lAufg').hidden=fsr||zwei;
+  if(zwei){ const z=L.zwei;
+    $('lGleich').classList.toggle('on',z.gleich);
+    $('lGleich').textContent=z.gleich?'gleiche Richtung':'entgegengesetzt';
+    $('lZI').value=String(z.strom); $('lZD').value=String(z.abstand);
+    $('lZIv').textContent=Z(z.strom,0)+' A';
+    $('lZDv').textContent=Z(z.abstand,0)+' cm'; }
   if(fsr){ const f=L.fsr;
     $('lIs').value=String(Math.round(f.strom*10));
     $('lU').value=String(f.spannung);
@@ -3063,7 +3178,7 @@ function lKnoepfe(){
   $('lAufgZeile').hidden=!A;
   $('lB').value=String(lIndex(L.b));
   $('lI').value=String(lIndex(L.i));
-  $('lIlabel').textContent=L.modus==='leiter'?'Strom I':'Bewegung v';
+  $('lIlabel').textContent=(L.modus==='leiter'||L.modus==='zwei')?'Strom I\u2081':'Bewegung v';
   if(A){
     $('lFrage').textContent=lFrageText(A.gesucht);
     $('lRichtAnt').hidden=A.gesucht==='q';
@@ -3124,7 +3239,7 @@ const lSichtVorn=()=>({schraeg:false, az:0, el:0, zoom:1, px:0, py:0});
 
 /* --- Knopfbelegung --- */
 $('lModus').onchange=()=>{ const L=LO(); const w=$('lModus').value;
-  L.modus=['ladung','fsr','bewegt'].indexOf(w)>=0?w:'leiter';
+  L.modus=['ladung','fsr','bewegt','zwei'].indexOf(w)>=0?w:'leiter';
   if(L.modus!=='ladung') L.q=1;
   /* Das Fadenstrahlrohr hat keinen Aufgabenteil - es zeigt eine ganze Bahn. */
   if(L.modus==='fsr'){ L.aufgabe=null; L.sicht=lSichtStd(); }
@@ -3133,6 +3248,9 @@ $('lIs').addEventListener('input',()=>{ LO().fsr.strom=+$('lIs').value/10; lMale
 $('lU').addEventListener('input',()=>{ LO().fsr.spannung=+$('lU').value; lMalen(); sync(); });
 $('lN').addEventListener('input',()=>{ LO().fsr.neigung=+$('lN').value; lMalen(); sync(); });
 $('lUm').onclick=()=>{ const f=LO().fsr; f.feldRi=-f.feldRi; lMalen(); sync(); };
+$('lGleich').onclick=()=>{ const z=LO().zwei; z.gleich=!z.gleich; lMalen(); sync(); };
+$('lZI').addEventListener('input',()=>{ LO().zwei.strom=+$('lZI').value; lMalen(); sync(); });
+$('lZD').addEventListener('input',()=>{ LO().zwei.abstand=+$('lZD').value; lMalen(); sync(); });
 [['lKolben','kolben'],['lSpulen','spulen']].forEach(([id,k])=>{
   $(id).onclick=()=>{ const f=LO().fsr; f[k]=!f[k]; lMalen(); sync(); }; });
 $('lFeld').onclick=()=>{ const L=LO(); L.feld=!L.feld; lMalen(); sync(); };
@@ -3940,7 +4058,11 @@ function uebernehmen(d){
   const ls=(lo.sicht&&typeof lo.sicht==='object')?lo.sicht:{};
   const la=(lo.aufgabe&&typeof lo.aufgabe==='object')?lo.aufgabe:null;
   const lf=(lo.fsr&&typeof lo.fsr==='object')?lo.fsr:{};
-  data.lorentz={ modus:['ladung','fsr','bewegt'].indexOf(lo.modus)>=0?lo.modus:'leiter',
+  const lz=(lo.zwei&&typeof lo.zwei==='object')?lo.zwei:{};
+  data.lorentz={ modus:['ladung','fsr','bewegt','zwei'].indexOf(lo.modus)>=0?lo.modus:'leiter',
+    zwei:{ strom:Math.max(1,Math.min(30,Math.round(rz(lz.strom,10)))),
+           abstand:Math.max(1,Math.min(20,Math.round(rz(lz.abstand,5)))),
+           gleich:lz.gleich!==false },
     fsr:{ strom:Math.max(0.8,Math.min(4,rz(lf.strom,1.2))),
           spannung:Math.max(100,Math.min(300,rz(lf.spannung,200))),
           neigung:Math.max(0,Math.min(15,rz(lf.neigung,0))),
