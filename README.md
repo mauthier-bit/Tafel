@@ -1355,7 +1355,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   zeigt einen **QR-Code**. Wer ihn mit der Kamera scannt, öffnet **dasselbe Werkzeug mit genau der
   Aufgabe**, die an der Tafel eingestellt ist – ohne Konto, ohne Anmeldung, ohne Server.
   Dabei sind: **Zuordnen**, **Reihenfolge**, **Lückentext**, **Stromkreis**, **Wellenwanne**,
-  **Optiklabor**, **Term-Umformer**, **Figuren und Körper**, **Vierecke**, **Messwert-Analyse**,
+  **Optiklabor**, **Term-Umformer**, **Figuren und Körper**, **Vierecke** (mit Geobrett), **Messwert-Analyse**,
   **Stellenwerttafel**, **Strahlensätze**, **Baumdiagramm**, **Vierfeldertafel**,
   **Kreuzworträtsel**, **Buchstabengitter**, **Galgenmännchen**, **Glossar**, **Lernlandkarte**,
   **Begriffsnetz**, **Pinnwand**, **Wortwolke**, **Zeitleiste**, **Diagramm**,
@@ -3155,8 +3155,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Beim Benutzen** bleibt die **ganze Bedienzeile** stehen (gleiche Seite, 3. Strahl,
     3. Parallele, V F X Z, Berechnen, Leeren) – nur **A−/A+**, **🖼 Tafel** und **📋 Kopieren**
     verschwinden. Der **Teilen-Knopf** bleibt ebenfalls.
-- **Vierecke** (Mathe & Physik, ab Jgst. 7): ein Gitter aus Vierecken, von denen alle angetippt
-  werden sollen, auf die die Aufgabe zutrifft – zum Beispiel „Tippe alle Rauten an“.
+- **Vierecke** (Mathe & Physik, ab Jgst. 7): zwei Reiter – **Vierecke** (Figuren antippen) und
+  **Geobrett** (Figuren über Pins spannen). Im Reiter **Vierecke** ein Gitter aus Vierecken, von denen
+  alle angetippt werden sollen, auf die die Aufgabe zutrifft – zum Beispiel „Tippe alle Rauten an“.
   - **21 Aufgaben** in vier Gruppen, im Auswahlfeld **Aufgabe**: *Vierecksarten* (Quadrate,
     Rechtecke, Rauten, Parallelogramme, Trapeze, gleichschenklige Trapeze, Drachenvierecke),
     *Symmetrie* (ohne Achse, genau eine Achse, zwei und mehr Achsen, punktsymmetrisch),
@@ -3187,6 +3188,37 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **Lösung**, **Neu** und **⚙**.
   - **Beim Benutzen** bleiben **Aufgabe**, **Neu**, **Prüfen**, **Lösung** und **Leeren** stehen,
     nur **A−/A+**, **⚙**, **🖼 Tafel** und **📋 Kopieren** verschwinden.
+  - **Reiter Geobrett**: Pins in einem Gitter, zwischen die mit dem Finger Gummibänder gespannt
+    werden – Ziehen von Pin zu Pin, ein Tipp auf den **ersten** Pin schließt die Figur.
+    - **Gitterstruktur** wählbar: **Quadrate**, **gleichseitige Dreiecke** oder **Sechsecke**
+      (Wabengitter). **Größe** von 3×3 bis 10×10 Pins. Sechs **Farben** für nebeneinander liegende
+      Figuren; wer den Finger woanders aufsetzt, beginnt ein neues Band, das alte bleibt offen
+      liegen und lässt sich an seinem Endpunkt wieder aufnehmen.
+    - **Die Figur wird erkannt** und unter dem Brett benannt – Dreiecke (gleichseitig,
+      gleichschenklig, rechtwinklig, spitz-/stumpfwinklig), Vierecke wie im ersten Reiter und
+      beliebige n-Ecke (auch „regelmäßig“ und „nicht konvex“), dazu die Zahl der
+      **Symmetrieachsen**, **punktsymmetrisch** und der **Flächeninhalt**. Gerechnet wird aus den
+      Eckpunkten: Zwischenpins auf einer Strecke zählen nicht als Ecke, überschlagene Figuren
+      werden als solche gemeldet.
+    - **Flächeninhalt** im Quadratgitter in **Kästchen** (Vielfache von 0,5), in den anderen Gittern
+      in **kleinen Gitterdreiecken** – beides exakt (Gaußsche Trapezformel), keine Schätzung.
+    - **27 Aufgaben** im Auswahlfeld, nach Gitter gruppiert: Quadrat, schräges Quadrat, Rechteck,
+      Parallelogramm, Drachenviereck, Trapez, rechtwinkliges und gleichschenkliges Dreieck,
+      Figuren mit vorgegebenem Flächeninhalt, Fünfeck mit genau einer Symmetrieachse, Fünfeck mit
+      einspringender Ecke, punktsymmetrische Figur mit sechs Ecken; im Dreiecksgitter
+      gleichseitiges Dreieck, Raute, gleichschenkliges Trapez, regelmäßiges Sechseck; im
+      Wabengitter Sechseck, gleichseitiges Dreieck, punktsymmetrische Figur. Die Aufgabe stellt
+      das passende Gitter und die nötige Mindestgröße selbst ein.
+    - **Ergänzungsaufgaben** (fünf Stück): Ein Teil der Figur ist schon **grau gespannt** und steckt
+      als festes Anfangsstück im Gummiband – weitergezogen wird vom markierten Endpunkt.
+      **Prüfen** verlangt, dass die vorgegebenen Strecken wirklich zur fertigen Figur gehören.
+    - **Prüfen** meldet, ob eine der gespannten Figuren die Aufgabe erfüllt, und benennt sonst,
+      was gespannt wurde; **Lösung** spannt eine mögliche Figur; **Zurück** nimmt den letzten Pin
+      zurück (danach die letzte fertige Figur), **Fertig** schließt das Band, **Leeren** räumt das
+      Brett (die Vorgabe bleibt). Im **⚙** lassen sich die Gitterlinien und die Angabe des
+      Flächeninhalts abschalten.
+    - **Teilen** gibt Gitter, Größe und Aufgabe weiter – nicht die Figuren; die Klasse zeichnet
+      selbst. In der geteilten Fassung fehlen die Reiter, **Lösung**, **⚙** und die Auswahlfelder.
 - **Zufall** (Mathe & Physik, Würfel-Symbol mit fünf Augen): ein Werkzeug mit **sieben Reitern**.
   Die früheren Einzelwerkzeuge „Würfel" und „Glücksrad" stecken darin; **alte Tafelseiten werden beim
   Laden automatisch umgestellt** und öffnen gleich im passenden Reiter.
