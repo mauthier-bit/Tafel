@@ -41,7 +41,10 @@
   .icon-btn:active{transform:scale(.94);}
 
   .topbar{display:flex; align-items:center; justify-content:space-between; padding:10px 14px calc(6px + env(safe-area-inset-top)); gap:10px;}
-  .opp{display:flex; align-items:center; gap:10px; color:#fff; min-width:0;}
+  .opp{display:flex; align-items:center; gap:14px; color:#fff; min-width:0; flex-wrap:wrap;}
+  .oppbox{display:flex; align-items:center; gap:8px; min-width:0;}
+  .oppbox.dran .who{opacity:1;}
+  .oppbox .pfeil{font-size:13px; opacity:.9;}
   .opp .who{font-weight:700; font-size:15px; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .opp-cards{display:flex;}
   .opp-cards .mini{width:24px; height:34px; border-radius:6px; margin-left:-12px; background:linear-gradient(135deg,#4a3a68,#2c2438); border:1.5px solid rgba(255,255,255,.25); box-shadow:0 2px 5px rgba(0,0,0,.3);}
@@ -406,7 +409,7 @@
       <li>Passt nichts, ziehst du eine Karte. Passt sie, darfst du sie sofort legen – sonst beendest du den Zug.</li>
       <li><b>Aktionskarten passen immer:</b></li>
       <li>· <b>Umkehr ⇅</b> – die Richtung dreht sich: Ab jetzt geht es <b>abwärts ↓</b>, es darf nur noch kleiner oder gleich gelegt werden – bis jemand die nächste Umkehrkarte legt.</li>
-      <li>· <b>2 Ziehen</b> – der andere zieht 2 Karten und ist danach ganz normal dran.</li>
+      <li>· <b>2 Ziehen</b> – der Nächste zieht 2 Karten und ist danach ganz normal dran.</li>
       <li>· <b>Joker</b> – danach passt jeder Wert; die gelegte Karte ist der neue Bezugswert, die Richtung bleibt.</li>
       <li>Nur noch eine Karte? Dann heißt es <b>Bruno!</b></li>
     </ul>
@@ -424,15 +427,25 @@
 
     <h2>Modus</h2>
     <div class="seg" id="modeSeg">
-      <button data-mode="duo" class="active">Zu zweit</button>
+      <button data-mode="duo" class="active">Alle am iPad</button>
       <button data-mode="solo">Gegen Computer</button>
     </div>
 
-    <h2>Spieler</h2>
-    <div class="name-row" style="display:flex; gap:10px;">
-      <input id="p1name" type="text" maxlength="14" placeholder="Spieler 1" value="Spieler 1">
-      <input id="p2name" type="text" maxlength="14" placeholder="Spieler 2" value="Spieler 2">
+    <h2>Wie viele spielen mit?</h2>
+    <div class="seg" id="countSeg">
+      <button data-count="2" class="active">2</button>
+      <button data-count="3">3</button>
+      <button data-count="4">4</button>
+      <button data-count="5">5</button>
     </div>
+    <div class="name-row" id="nameRow" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+      <input id="p1name" type="text" maxlength="14" placeholder="Spieler 1" value="Spieler 1" style="flex:1 1 130px;">
+      <input id="p2name" type="text" maxlength="14" placeholder="Spieler 2" value="Spieler 2" style="flex:1 1 130px;">
+      <input id="p3name" type="text" maxlength="14" placeholder="Spieler 3" value="Spieler 3" style="flex:1 1 130px;">
+      <input id="p4name" type="text" maxlength="14" placeholder="Spieler 4" value="Spieler 4" style="flex:1 1 130px;">
+      <input id="p5name" type="text" maxlength="14" placeholder="Spieler 5" value="Spieler 5" style="flex:1 1 130px;">
+    </div>
+    <p style="margin:6px 0 0; color:#6b6478; font-size:13.5px;" id="countHint"></p>
 
     <h2>Schwierigkeit</h2>
     <div class="seg" id="levelSeg">
@@ -514,7 +527,7 @@ const S = {
   currentSet: STD_SET.einfach.map(x=>x.slice()),
   opts:{erweitert:true, darstellung:true, dezimal:false, gemischt:false,
         ops:{add:false, sub:false, mul:false, div:false, pow:false}, highlight:false},
-  names:["Spieler 1","Spieler 2"],
+  names:["Spieler 1","Spieler 2","Spieler 3","Spieler 4","Spieler 5"], anzahl:2,
   phase:"setup"
 };
 
@@ -783,17 +796,27 @@ function hintTile(){
 }
 
 function render(){
-  const me=S.players[S.current], opp=S.players[1-S.current];
+  const me=S.players[S.current];
   const top=S.discard[S.discard.length-1];
   const hl=S.opts.highlight;
   app.innerHTML="";
 
   const topbar=document.createElement("div"); topbar.className="topbar";
   const oppWrap=document.createElement("div"); oppWrap.className="opp";
-  const minis=document.createElement("div"); minis.className="opp-cards";
-  for(let i=0;i<Math.min(opp.hand.length,8);i++){ const m=document.createElement("div"); m.className="mini"; minis.appendChild(m); }
-  oppWrap.innerHTML=`<span class="who">${escapeHtml(opp.name)}</span>`; oppWrap.appendChild(minis);
-  const cnt=document.createElement("span"); cnt.className="who"; cnt.textContent=opp.hand.length+" Karten"; oppWrap.appendChild(cnt);
+  /* alle Mitspielenden in der Reihenfolge, in der sie drankommen */
+  const andere=[]; for(let i=1;i<S.players.length;i++) andere.push(S.players[(S.current+i)%S.players.length]);
+  const maxMini = andere.length>2 ? 4 : 8;
+  andere.forEach((o,k)=>{
+    const box=document.createElement("div"); box.className="oppbox"+(k===0&&andere.length>1?" dran":"");
+    box.innerHTML=(k===0&&andere.length>1?'<span class="pfeil">▶</span>':"")+
+      `<span class="who">${escapeHtml(o.name)}</span>`;
+    const minis=document.createElement("div"); minis.className="opp-cards";
+    for(let i=0;i<Math.min(o.hand.length,maxMini);i++){ const m=document.createElement("div"); m.className="mini"; minis.appendChild(m); }
+    box.appendChild(minis);
+    const cnt=document.createElement("span"); cnt.className="who";
+    cnt.textContent=o.hand.length+(andere.length>1?"":" Karten"); box.appendChild(cnt);
+    oppWrap.appendChild(box);
+  });
   const menu=document.createElement("div"); menu.className="menu";
   menu.innerHTML=`${brandSmall()}<button class="icon-btn" id="btnHelp">?</button><button class="icon-btn" id="btnRestart">↺</button>`;
   topbar.appendChild(oppWrap); topbar.appendChild(menu); app.appendChild(topbar);
@@ -835,9 +858,18 @@ function escapeHtml(s){ return String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":
 function newGame(){
   BASE_VALUES = S.currentSet.map(x=>x.slice());
   S.draw = buildDeck(S.opts); S.discard=[];
-  const p2 = S.mode==="solo" ? "Computer 🤖" : (S.names[1]||"Spieler 2");
-  S.players=[ {name:S.names[0]||"Spieler 1", hand:[]}, {name:p2, hand:[]} ];
-  for(let i=0;i<7;i++){ S.players[0].hand.push(S.draw.pop()); S.players[1].hand.push(S.draw.pop()); }
+  /* Mit vier oder fünf Mitspielenden wäre der Stapel nach dem Geben fast leer –
+     dann kommt ein zweiter Satz Karten dazu. */
+  while(S.draw.length < 7*S.anzahl + 24) S.draw = shuffle(S.draw.concat(buildDeck(S.opts)));
+  /* zwei bis fünf Mitspielende; im Modus „Gegen Computer" sind alle außer dem ersten Computer */
+  S.players=[];
+  for(let i=0;i<S.anzahl;i++){
+    const cpu = S.mode==="solo" && i>0;
+    const name = cpu ? (S.anzahl===2 ? "Computer 🤖" : "Computer "+i+" 🤖")
+                     : (S.names[i]||("Spieler "+(i+1)));
+    S.players.push({name, hand:[], cpu});
+  }
+  for(let i=0;i<7;i++) S.players.forEach(p=>p.hand.push(S.draw.pop()));
   // Startkarte möglichst aus der Mitte der Werte – sonst ist sofort Schluss nach oben
   const mid=[...BASE_VALUES].sort((a,b)=>numOf(a)-numOf(b))[Math.floor(BASE_VALUES.length/2)];
   const cand=S.draw.map((c,i)=>[c,i]).filter(([c])=>c.kind==="bruch")
@@ -877,16 +909,18 @@ function afterPlay(card, again){
   if(me.hand.length===0) return win();
   if(me.hand.length===1) brunoBanner();
   if(card.kind==="aktion" && card.act==="ziehzwei"){
-    drawCards(S.players[1-S.current],2); flash(`${S.players[1-S.current].name} zieht 2 Karten`); return endTurn(false);
+    drawCards(S.players[nextIdx(S.current)],2); flash(`${S.players[nextIdx(S.current)].name} zieht 2 Karten`); return endTurn(false);
   }
   if(again){ flash("Gleicher Wert – du darfst nochmal"); return endTurn(true); }
   return endTurn(false);
 }
+function nextIdx(i){ return (i+1)%S.players.length; }
 function endTurn(keepTurn){
   S.hasDrawn=false;
-  if(keepTurn){ if(S.mode==="solo" && S.current===1) return runCpuTurn(); render(); return; }
-  S.current=1-S.current;
-  if(S.mode==="solo"){ if(S.current===1) return runCpuTurn(); render(); return; }
+  if(!keepTurn) S.current=nextIdx(S.current);
+  if(S.players[S.current].cpu) return runCpuTurn();
+  hide("cpuOverlay");
+  if(keepTurn || S.mode==="solo"){ render(); return; }
   showHandoff();
 }
 function win(){ S.phase="gameover"; $("#winName").textContent=S.players[S.current].name; $("#winSub").textContent="Alle Karten abgelegt – super gerechnet!"; show("winOverlay"); }
@@ -929,12 +963,12 @@ function updateCpu(msg){
   const c1=document.createElement("div"); c1.className="col"; c1.appendChild(cardNode(S.discard[S.discard.length-1],{}));
   c1.insertAdjacentHTML("beforeend",`<span class="lbl">Ablage</span>`);
   const c2=document.createElement("div"); c2.className="col";
-  c2.insertAdjacentHTML("beforeend",`<div class="cnt">🤖 ${S.players[1].hand.length}</div><span class="lbl">Computer-Karten</span>`);
+  c2.insertAdjacentHTML("beforeend",`<div class="cnt">🤖 ${S.players[S.current].hand.length}</div><span class="lbl">${escapeHtml(S.players[S.current].name)}</span>`);
   mini.appendChild(c1); mini.appendChild(c2);
 }
-function runCpuTurn(){ show("cpuOverlay"); updateCpu("🤖 Computer ist am Zug …"); clearTimeout(cpuTimer); cpuTimer=setTimeout(cpuStep,CPU_DELAY); }
+function runCpuTurn(){ show("cpuOverlay"); updateCpu(S.players[S.current].name+" ist am Zug …"); clearTimeout(cpuTimer); cpuTimer=setTimeout(cpuStep,CPU_DELAY); }
 function cpuStep(){
-  const cpu=S.players[1];
+  const cpu=S.players[S.current];
   const card=cpuChooseCard(cpu.hand);
   if(!card){
     refillDrawIfNeeded();
@@ -952,13 +986,18 @@ function cpuStep(){
   }
   else if(card.act==="joker"){ S.need={type:"free"}; updateCpu("🤖 Computer legt Joker – jeder Wert passt"); }
   else if(card.act==="umkehr"){ S.dir=-S.dir; updateCpu("🤖 Computer dreht um – jetzt "+(S.dir>0?"größer ↑":"kleiner ↓")); }
-  else if(card.act==="ziehzwei"){ drawCards(S.players[0],2); updateCpu("🤖 Computer legt 2 Ziehen – du ziehst 2 Karten"); }
+  else if(card.act==="ziehzwei"){ drawCards(S.players[nextIdx(S.current)],2); updateCpu(S.players[S.current].name+" legt 2 Ziehen – "+S.players[nextIdx(S.current)].name+" zieht 2 Karten"); }
   if(cpu.hand.length===0) return cpuWin();
   if(cpu.hand.length===1) brunoBanner();
   clearTimeout(cpuTimer); cpuTimer=setTimeout(again?cpuStep:cpuFinish,CPU_DELAY);
 }
-function cpuFinish(){ S.hasDrawn=false; S.current=0; hide("cpuOverlay"); render(); }
-function cpuWin(){ hide("cpuOverlay"); S.phase="gameover"; $("#winName").textContent=S.players[1].name; $("#winSub").textContent="Der Computer war schneller – Revanche?"; show("winOverlay"); }
+function cpuFinish(){
+  S.hasDrawn=false; S.current=nextIdx(S.current);
+  if(S.players[S.current].cpu){ updateCpu(S.players[S.current].name+" ist am Zug …");
+    clearTimeout(cpuTimer); cpuTimer=setTimeout(cpuStep,CPU_DELAY); return; }
+  hide("cpuOverlay"); render();
+}
+function cpuWin(){ hide("cpuOverlay"); S.phase="gameover"; $("#winName").textContent=S.players[S.current].name; $("#winSub").textContent="Der Computer war schneller – Revanche?"; show("winOverlay"); }
 
 /* ============ UI-Helfer ============ */
 let toastT,flashT,brunoT;
@@ -973,12 +1012,19 @@ function openStart(){ clearTimeout(cpuTimer); ["winOverlay","helpOverlay","hando
 function syncSettings(){
   document.querySelectorAll("#startOverlay .opt").forEach(o=>{ const k=o.dataset.opt; const on=k==="highlight"?S.opts.highlight:S.opts[k]; o.querySelector(".switch").classList.toggle("on",!!on); });
   document.querySelectorAll("#startOverlay .chk").forEach(c=>c.classList.toggle("on", !!S.opts.ops[c.dataset.op]));
-  $("#p1name").value=S.names[0]; $("#p2name").value=S.names[1];
+  for(let i=1;i<=5;i++) $("#p"+i+"name").value=S.names[i-1]||("Spieler "+i);
+  segSet("countSeg","count",String(S.anzahl));
   segSet("modeSeg","mode",S.mode); segSet("levelSeg","level",S.level); segSet("setSeg","set",S.cardset);
   applyModeUI(); applyLevelUI(); refreshPreview();
 }
 function segSet(id,attr,val){ document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("active", b.dataset[attr]===val)); }
-function applyModeUI(){ $("#p2name").classList.toggle("hidden", S.mode==="solo"); }
+function applyModeUI(){
+  for(let i=1;i<=5;i++) $("#p"+i+"name").classList.toggle("hidden", i>S.anzahl || (S.mode==="solo"&&i>1));
+  $("#countHint").textContent = S.mode==="solo"
+    ? (S.anzahl===2 ? "Du spielst gegen den Computer."
+                    : "Du spielst gegen "+(S.anzahl-1)+" Computergegner.")
+    : "Das iPad wandert reihum – jeder sieht nur die eigenen Karten.";
+}
 function applyLevelUI(){ $("#levelHint").textContent = S.level==="einfach" ? "Einfache Brüche: Halbe, Drittel, Viertel, Fünftel …" : "Schwierigere Brüche: Sechstel, Achtel, Zwölftel, unechte Brüche …"; }
 function refreshPreview(){
   const prev=$("#setPreview"); prev.innerHTML="";
@@ -1007,12 +1053,13 @@ document.querySelectorAll("#startOverlay .chk").forEach(c=>c.addEventListener("c
   const now=!c.classList.contains("on"); c.classList.toggle("on",now); S.opts.ops[c.dataset.op]=now;
 }));
 document.querySelectorAll("#modeSeg button").forEach(b=>b.addEventListener("click",()=>{ S.mode=b.dataset.mode; segSet("modeSeg","mode",S.mode); applyModeUI(); }));
+document.querySelectorAll("#countSeg button").forEach(b=>b.addEventListener("click",()=>{ S.anzahl=+b.dataset.count; segSet("countSeg","count",String(S.anzahl)); applyModeUI(); }));
 document.querySelectorAll("#levelSeg button").forEach(b=>b.addEventListener("click",()=>{ S.level=b.dataset.level; segSet("levelSeg","level",S.level); applyLevelUI(); updateSetForMode(); }));
 document.querySelectorAll("#setSeg button").forEach(b=>b.addEventListener("click",()=>{ S.cardset=b.dataset.set; segSet("setSeg","set",S.cardset); updateSetForMode(); }));
 $("#rerollBtn").addEventListener("click",()=>{ S.cardset="zufall"; segSet("setSeg","set","zufall"); S.currentSet=randomSet(S.level); refreshPreview(); });
 
 $("#startBtn").addEventListener("click",()=>{
-  S.names=[ $("#p1name").value.trim()||"Spieler 1", $("#p2name").value.trim()||"Spieler 2" ];
+  S.names=[1,2,3,4,5].map(i=>$("#p"+i+"name").value.trim()||("Spieler "+i));
   hide("startOverlay"); newGame(); if(S.mode==="duo") showHandoff();
 });
 $("#startHelp").addEventListener("click",()=>show("helpOverlay"));

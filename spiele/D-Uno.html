@@ -38,7 +38,10 @@
   .icon-btn:active{transform:scale(.94);}
 
   .topbar{display:flex; align-items:center; justify-content:space-between; padding:10px 14px calc(6px + env(safe-area-inset-top)); gap:10px;}
-  .opp{display:flex; align-items:center; gap:10px; color:#fff; min-width:0;}
+  .opp{display:flex; align-items:center; gap:14px; color:#fff; min-width:0; flex-wrap:wrap;}
+  .oppbox{display:flex; align-items:center; gap:8px; min-width:0;}
+  .oppbox.dran .who{opacity:1;}
+  .oppbox .pfeil{font-size:13px; opacity:.9;}
   .opp .who{font-weight:700; font-size:15px; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .opp-cards{display:flex;}
   .opp-cards .mini{width:24px; height:34px; border-radius:6px; margin-left:-12px; background:linear-gradient(135deg,#4a3a68,#2c2438); border:1.5px solid rgba(255,255,255,.25); box-shadow:0 2px 5px rgba(0,0,0,.3);}
@@ -448,15 +451,25 @@
 
     <h2>Modus</h2>
     <div class="seg" id="modeSeg">
-      <button data-mode="duo" class="active">Zu zweit</button>
+      <button data-mode="duo" class="active">Alle am iPad</button>
       <button data-mode="solo">Gegen Computer</button>
     </div>
 
-    <h2>Spieler</h2>
-    <div class="name-row" style="display:flex; gap:10px;">
-      <input id="p1name" type="text" maxlength="14" placeholder="Spieler 1" value="Spieler 1">
-      <input id="p2name" type="text" maxlength="14" placeholder="Spieler 2" value="Spieler 2">
+    <h2>Wie viele spielen mit?</h2>
+    <div class="seg" id="countSeg">
+      <button data-count="2" class="active">2</button>
+      <button data-count="3">3</button>
+      <button data-count="4">4</button>
+      <button data-count="5">5</button>
     </div>
+    <div class="name-row" id="nameRow" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+      <input id="p1name" type="text" maxlength="14" placeholder="Spieler 1" value="Spieler 1" style="flex:1 1 130px;">
+      <input id="p2name" type="text" maxlength="14" placeholder="Spieler 2" value="Spieler 2" style="flex:1 1 130px;">
+      <input id="p3name" type="text" maxlength="14" placeholder="Spieler 3" value="Spieler 3" style="flex:1 1 130px;">
+      <input id="p4name" type="text" maxlength="14" placeholder="Spieler 4" value="Spieler 4" style="flex:1 1 130px;">
+      <input id="p5name" type="text" maxlength="14" placeholder="Spieler 5" value="Spieler 5" style="flex:1 1 130px;">
+    </div>
+    <p style="margin:6px 0 0; color:#6b6478; font-size:13.5px;" id="countHint"></p>
 
     <h2>Schwierigkeit</h2>
     <div class="seg" id="levelSeg">
@@ -584,7 +597,7 @@ const S = {
   grade:"kl5", mode:"duo", level:"einfach", cardset:"standard",
   currentSet: STD_SET.kl5.einfach.map(cloneIdn),
   opts:{ klammer:true, multi:true, muster:true, brueche:true, dezimal:true, minus:false, drei:false, negativ:false, highlight:false },
-  names:["Spieler 1","Spieler 2"],
+  names:["Spieler 1","Spieler 2","Spieler 3","Spieler 4","Spieler 5"], anzahl:2,
   phase:"setup"
 };
 
@@ -774,15 +787,25 @@ function hintTile(){
 }
 
 function render(){
-  const me=S.players[S.current], opp=S.players[1-S.current];
+  const me=S.players[S.current];
   const top=S.discard[S.discard.length-1]; const hl=S.opts.highlight;
   app.innerHTML="";
   const topbar=document.createElement("div"); topbar.className="topbar";
   const oppWrap=document.createElement("div"); oppWrap.className="opp";
-  const minis=document.createElement("div"); minis.className="opp-cards";
-  for(let i=0;i<Math.min(opp.hand.length,8);i++){ const m=document.createElement("div"); m.className="mini"; minis.appendChild(m); }
-  oppWrap.innerHTML=`<span class="who">${escapeHtml(opp.name)}</span>`; oppWrap.appendChild(minis);
-  const cnt=document.createElement("span"); cnt.className="who"; cnt.textContent=opp.hand.length+" Karten"; oppWrap.appendChild(cnt);
+  /* alle Mitspielenden in der Reihenfolge, in der sie drankommen */
+  const andere=[]; for(let i=1;i<S.players.length;i++) andere.push(S.players[(S.current+i)%S.players.length]);
+  const maxMini = andere.length>2 ? 4 : 8;
+  andere.forEach((o,k)=>{
+    const box=document.createElement("div"); box.className="oppbox"+(k===0&&andere.length>1?" dran":"");
+    box.innerHTML=(k===0&&andere.length>1?'<span class="pfeil">▶</span>':"")+
+      `<span class="who">${escapeHtml(o.name)}</span>`;
+    const minis=document.createElement("div"); minis.className="opp-cards";
+    for(let i=0;i<Math.min(o.hand.length,maxMini);i++){ const m=document.createElement("div"); m.className="mini"; minis.appendChild(m); }
+    box.appendChild(minis);
+    const cnt=document.createElement("span"); cnt.className="who";
+    cnt.textContent=o.hand.length+(andere.length>1?"":" Karten"); box.appendChild(cnt);
+    oppWrap.appendChild(box);
+  });
   const menu=document.createElement("div"); menu.className="menu";
   menu.innerHTML=`${brandSmall()}<button class="icon-btn" id="btnHelp">?</button><button class="icon-btn" id="btnRestart">↺</button>`;
   topbar.appendChild(oppWrap); topbar.appendChild(menu); app.appendChild(topbar);
@@ -820,9 +843,18 @@ function escapeHtml(s){ return String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":
 function newGame(){
   BASE = S.currentSet.map(cloneIdn);
   S.draw = buildDeck(); S.discard=[];
-  const p2 = S.mode==="solo" ? "Computer 🤖" : (S.names[1]||"Spieler 2");
-  S.players=[ {name:S.names[0]||"Spieler 1", hand:[]}, {name:p2, hand:[]} ];
-  for(let i=0;i<7;i++){ S.players[0].hand.push(S.draw.pop()); S.players[1].hand.push(S.draw.pop()); }
+  /* Mit vier oder fünf Mitspielenden wäre der Stapel nach dem Geben fast leer –
+     dann kommt ein zweiter Satz Karten dazu. */
+  while(S.draw.length < 7*S.anzahl + 24) S.draw = shuffle(S.draw.concat(buildDeck()));
+  /* zwei bis fünf Mitspielende; im Modus „Gegen Computer" sind alle außer dem ersten Computer */
+  S.players=[];
+  for(let i=0;i<S.anzahl;i++){
+    const cpu = S.mode==="solo" && i>0;
+    const name = cpu ? (S.anzahl===2 ? "Computer 🤖" : "Computer "+i+" 🤖")
+                     : (S.names[i]||("Spieler "+(i+1)));
+    S.players.push({name, hand:[], cpu});
+  }
+  for(let i=0;i<7;i++) S.players.forEach(p=>p.hand.push(S.draw.pop()));
   let idx=S.draw.findIndex(c=>c.kind==="ident"); if(idx<0) idx=S.draw.length-1;
   const first=S.draw.splice(idx,1)[0]; S.discard.push(first); S.need={type:"card",card:first};
   S.current=0; S.hasDrawn=false; S.phase="turn"; render();
@@ -856,15 +888,17 @@ function afterPlay(card, bonusAgain){
   const me=S.players[S.current];
   if(me.hand.length===0) return win();
   if(me.hand.length===1) dunoBanner();
-  if(card.kind==="aktion" && card.act==="ziehzwei"){ drawCards(S.players[1-S.current],2); flash(`${S.players[1-S.current].name} zieht 2 Karten`); return endTurn(false); }
+  if(card.kind==="aktion" && card.act==="ziehzwei"){ drawCards(S.players[nextIdx(S.current)],2); flash(`${S.players[nextIdx(S.current)].name} zieht 2 Karten`); return endTurn(false); }
   if(bonusAgain){ flash("🔁 Ganzes Distributivgesetz – du darfst nochmal legen!"); return endTurn(true); }
   return endTurn(false);
 }
+function nextIdx(i){ return (i+1)%S.players.length; }
 function endTurn(keepTurn){
   S.hasDrawn=false;
-  if(keepTurn){ if(S.mode==="solo"&&S.current===1) return runCpuTurn(); render(); return; }
-  S.current=1-S.current;
-  if(S.mode==="solo"){ if(S.current===1) return runCpuTurn(); render(); return; }
+  if(!keepTurn) S.current=nextIdx(S.current);
+  if(S.players[S.current].cpu) return runCpuTurn();
+  hide("cpuOverlay");
+  if(keepTurn || S.mode==="solo"){ render(); return; }
   showHandoff();
 }
 function win(){ S.phase="gameover"; $("#winName").textContent=S.players[S.current].name; $("#winSub").textContent="Alle Karten abgelegt – super gerechnet!"; show("winOverlay"); }
@@ -884,7 +918,7 @@ function showHandoff(){ app.innerHTML=""; $("#handoffName").textContent="an "+S.
 let CPU_DELAY=800, cpuTimer=null;
 function cpuChooseCard(hand){ const playable=hand.filter(c=>canPlay(c,S.need)); if(!playable.length) return null;
   const idents=playable.filter(c=>c.kind==="ident"); return pick(idents.length?idents:playable); }
-function cpuWish(){ const cpu=S.players[1], counts={}; cpu.hand.forEach(c=>{ if(c.kind==="ident"){ const k=factorKey(c); counts[k]=(counts[k]||0)+1; } });
+function cpuWish(){ const cpu=S.players[S.current], counts={}; cpu.hand.forEach(c=>{ if(c.kind==="ident"){ const k=factorKey(c); counts[k]=(counts[k]||0)+1; } });
   let best=null,bn=-1; S.factorOpts.forEach(f=>{ const n=counts[f.key]||0; if(n>bn){bn=n;best=f;} }); return best||S.factorOpts[0]; }
 function updateCpu(msg){
   $("#cpuMsg").textContent=msg;
@@ -892,12 +926,12 @@ function updateCpu(msg){
   const c1=document.createElement("div"); c1.className="col"; c1.appendChild(cardNode(S.discard[S.discard.length-1],{}));
   c1.insertAdjacentHTML("beforeend",`<span class="lbl">Ablage</span>`);
   const c2=document.createElement("div"); c2.className="col";
-  c2.insertAdjacentHTML("beforeend",`<div class="cnt">🤖 ${S.players[1].hand.length}</div><span class="lbl">Computer-Karten</span>`);
+  c2.insertAdjacentHTML("beforeend",`<div class="cnt">🤖 ${S.players[S.current].hand.length}</div><span class="lbl">${escapeHtml(S.players[S.current].name)}</span>`);
   mini.appendChild(c1); mini.appendChild(c2);
 }
-function runCpuTurn(){ show("cpuOverlay"); updateCpu("🤖 Computer ist am Zug …"); clearTimeout(cpuTimer); cpuTimer=setTimeout(cpuStep,CPU_DELAY); }
+function runCpuTurn(){ show("cpuOverlay"); updateCpu(S.players[S.current].name+" ist am Zug …"); clearTimeout(cpuTimer); cpuTimer=setTimeout(cpuStep,CPU_DELAY); }
 function cpuStep(){
-  const cpu=S.players[1]; const card=cpuChooseCard(cpu.hand);
+  const cpu=S.players[S.current]; const card=cpuChooseCard(cpu.hand);
   if(!card){ refillDrawIfNeeded(); if(!S.draw.length) return cpuFinish();
     const drawn=S.draw.pop(); cpu.hand.push(drawn); updateCpu("🤖 Computer zieht eine Karte");
     clearTimeout(cpuTimer); cpuTimer=setTimeout(canPlay(drawn,S.need)?cpuStep:cpuFinish,CPU_DELAY); return; }
@@ -907,14 +941,19 @@ function cpuStep(){
   if(card.kind==="ident"){ const bonus=isFullLaw(card,prevNeed); S.need={type:"card",card};
     updateCpu(`🤖 Computer legt ${plainVal(card)}`+(bonus?" – nochmal!":"")); if(bonus) again=true; }
   else if(card.act==="joker"){ S.need={type:"free"}; updateCpu("🤖 Computer legt Joker"); }
-  else if(card.act==="ziehzwei"){ drawCards(S.players[0],2); updateCpu("🤖 Computer legt 2 Ziehen – du ziehst 2 Karten"); }
+  else if(card.act==="ziehzwei"){ drawCards(S.players[nextIdx(S.current)],2); updateCpu(S.players[S.current].name+" legt 2 Ziehen – "+S.players[nextIdx(S.current)].name+" zieht 2 Karten"); }
   else if(card.act==="wunschF"){ const f=cpuWish(); S.need={type:"factor",key:f.key,display:numHTML(f.num)}; updateCpu(`🤖 Computer wünscht einen Faktor`); }
   if(cpu.hand.length===0) return cpuWin();
   if(cpu.hand.length===1) dunoBanner();
   clearTimeout(cpuTimer); cpuTimer=setTimeout(again?cpuStep:cpuFinish,CPU_DELAY);
 }
-function cpuFinish(){ S.hasDrawn=false; S.current=0; hide("cpuOverlay"); render(); }
-function cpuWin(){ hide("cpuOverlay"); S.phase="gameover"; $("#winName").textContent=S.players[1].name; $("#winSub").textContent="Der Computer war schneller – Revanche?"; show("winOverlay"); }
+function cpuFinish(){
+  S.hasDrawn=false; S.current=nextIdx(S.current);
+  if(S.players[S.current].cpu){ updateCpu(S.players[S.current].name+" ist am Zug …");
+    clearTimeout(cpuTimer); cpuTimer=setTimeout(cpuStep,CPU_DELAY); return; }
+  hide("cpuOverlay"); render();
+}
+function cpuWin(){ hide("cpuOverlay"); S.phase="gameover"; $("#winName").textContent=S.players[S.current].name; $("#winSub").textContent="Der Computer war schneller – Revanche?"; show("winOverlay"); }
 
 /* ============ UI-Helfer ============ */
 let toastT,flashT,dunoT;
@@ -983,13 +1022,13 @@ function buildRules(){
 
     <h2>Aktionskarten (passen immer)</h2>
     <div class="rule-box">
-      <p><b>+2 · 2 Ziehen</b> – der andere zieht 2 Karten und ist danach ganz normal dran.</p>
+      <p><b>+2 · 2 Ziehen</b> – der Nächste zieht 2 Karten und ist danach ganz normal dran.</p>
       <p><b>★ Joker</b> – danach passt jede Karte.</p>
     </div>
     <div class="rule-box hi">
       <h3>a? · Wunschfaktor ⭐</h3>
       <p>Du bestimmst einen <span class="kw-fac">Faktor</span>. Die <b>nächste</b> Karte muss genau diesen <span class="kw-fac">Faktor</span> haben.</p>
-      <p style="color:#6b6478; font-size:13px; margin-top:8px;">Tipp: Wünsch dir den <span class="kw-fac">Faktor</span>, von dem <b>du</b> viele Karten hast – oder einen, der deinem Gegner schwerfällt.</p>
+      <p style="color:#6b6478; font-size:13px; margin-top:8px;">Tipp: Wünsch dir den <span class="kw-fac">Faktor</span>, von dem <b>du</b> viele Karten hast – oder einen, der den anderen schwerfällt.</p>
     </div>
 
     <p style="font-weight:800; margin-top:10px;">Nur noch eine Karte? Dann heißt es <b>D-Uno!</b> 🎉</p>
@@ -1015,12 +1054,19 @@ function syncSettings(){
   document.querySelectorAll("#startOverlay .chk[data-form]").forEach(c=>c.classList.toggle("on", !!S.opts[c.dataset.form]));
   document.querySelectorAll("#startOverlay .chk[data-num]").forEach(c=>c.classList.toggle("on", !!S.opts[c.dataset.num]));
   document.querySelectorAll("#startOverlay .chk[data-var]").forEach(c=>c.classList.toggle("on", !!S.opts[c.dataset.var]));
-  $("#p1name").value=S.names[0]; $("#p2name").value=S.names[1];
+  for(let i=1;i<=5;i++) $("#p"+i+"name").value=S.names[i-1]||("Spieler "+i);
+  segSet("countSeg","count",String(S.anzahl));
   segSet("modeSeg","mode",S.mode); segSet("levelSeg","level",S.level); segSet("setSeg","set",S.cardset);
   applyModeUI(); applyLevelUI(); refreshPreview();
 }
 function segSet(id,attr,val){ document.querySelectorAll("#"+id+" button").forEach(b=>b.classList.toggle("active", b.dataset[attr]===val)); }
-function applyModeUI(){ $("#p2name").classList.toggle("hidden", S.mode==="solo"); }
+function applyModeUI(){
+  for(let i=1;i<=5;i++) $("#p"+i+"name").classList.toggle("hidden", i>S.anzahl || (S.mode==="solo"&&i>1));
+  $("#countHint").textContent = S.mode==="solo"
+    ? (S.anzahl===2 ? "Du spielst gegen den Computer."
+                    : "Du spielst gegen "+(S.anzahl-1)+" Computergegner.")
+    : "Das iPad wandert reihum – jeder sieht nur die eigenen Karten.";
+}
 function applyLevelUI(){ $("#levelHint").textContent = S.level==="einfach" ? "Kleinere Zahlen." : "Größere Zahlen und mehr Auswahl."; }
 function refreshPreview(){
   const prev=$("#setPreview"); prev.innerHTML="";
@@ -1054,12 +1100,13 @@ document.querySelectorAll("#startOverlay .chk[data-num]").forEach(c=>c.addEventL
 document.querySelectorAll("#startOverlay .chk[data-var]").forEach(c=>c.addEventListener("click",()=>{
   const now=!c.classList.contains("on"); c.classList.toggle("on",now); S.opts[c.dataset.var]=now; regenIfRandom(); }));
 document.querySelectorAll("#modeSeg button").forEach(b=>b.addEventListener("click",()=>{ S.mode=b.dataset.mode; segSet("modeSeg","mode",S.mode); applyModeUI(); }));
+document.querySelectorAll("#countSeg button").forEach(b=>b.addEventListener("click",()=>{ S.anzahl=+b.dataset.count; segSet("countSeg","count",String(S.anzahl)); applyModeUI(); }));
 document.querySelectorAll("#levelSeg button").forEach(b=>b.addEventListener("click",()=>{ S.level=b.dataset.level; segSet("levelSeg","level",S.level); applyLevelUI(); updateSetForMode(); }));
 document.querySelectorAll("#setSeg button").forEach(b=>b.addEventListener("click",()=>{ S.cardset=b.dataset.set; segSet("setSeg","set",S.cardset); updateSetForMode(); }));
 $("#rerollBtn").addEventListener("click",()=>{ S.cardset="zufall"; segSet("setSeg","set","zufall"); S.currentSet=randomSet(); refreshPreview(); });
 
 $("#startBtn").addEventListener("click",()=>{
-  S.names=[ $("#p1name").value.trim()||"Spieler 1", $("#p2name").value.trim()||"Spieler 2" ];
+  S.names=[1,2,3,4,5].map(i=>$("#p"+i+"name").value.trim()||("Spieler "+i));
   hide("startOverlay"); newGame(); if(S.mode==="duo") showHandoff();
 });
 $("#startHelp").addEventListener("click",()=>{ buildRules(); show("helpOverlay"); });
