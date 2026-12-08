@@ -1351,11 +1351,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Begriffslisten in alle sieben Werkzeuge übernehmen.
   Die Begriffe folgen den Lernbereichen des Lehrplans, die **Erklärungen sind eigens für die Tafel
   geschrieben** (kurze, schülergerechte Sätze) – der Lehrplantext selbst wird nicht wiedergegeben.
-- **Teilen per QR-Code** (28 Werkzeuge): Der Knopf **„Teilen"** (Pfeil aus dem offenen Kasten)
+- **Teilen per QR-Code** (29 Werkzeuge): Der Knopf **„Teilen"** (Pfeil aus dem offenen Kasten)
   zeigt einen **QR-Code**. Wer ihn mit der Kamera scannt, öffnet **dasselbe Werkzeug mit genau der
   Aufgabe**, die an der Tafel eingestellt ist – ohne Konto, ohne Anmeldung, ohne Server.
   Dabei sind: **Zuordnen**, **Reihenfolge**, **Lückentext**, **Stromkreis**, **Wellenwanne**,
-  **Optiklabor**, **Term-Umformer**, **Figuren und Körper**, **Messwert-Analyse**,
+  **Optiklabor**, **Term-Umformer**, **Figuren und Körper**, **Vierecke**, **Messwert-Analyse**,
   **Stellenwerttafel**, **Strahlensätze**, **Baumdiagramm**, **Vierfeldertafel**,
   **Kreuzworträtsel**, **Buchstabengitter**, **Galgenmännchen**, **Glossar**, **Lernlandkarte**,
   **Begriffsnetz**, **Pinnwand**, **Wortwolke**, **Zeitleiste**, **Diagramm**,
@@ -3109,10 +3109,10 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
    **und** Kreis, Gerade, Zirkel, Zahlenstrahl, Koordinatensystem (alle Knöpfe gleich groß);
    ein **Zeit**-Button (Uhr, Stoppuhr, Timer);
    ein **Klasse & Interaktion**-Button (Sozialform, Gruppen bilden, Umfrage, Zufälliger Name, Punktestand)
-   und ein **Mathe & Physik**-Button mit 30 Werkzeugen in **sechs Reihen**, vom Rechnen zur Physik geordnet:
+   und ein **Mathe & Physik**-Button mit 31 Werkzeugen in **sechs Reihen**, vom Rechnen zur Physik geordnet:
    **1.** Stellenwerttafel · Bruch · Term-Umformer · Gleichungslöser (mit Waage, Umkehraufgabe und
    **Formel umstellen**) · Funktionsplotter — **2.** Ableitungen · Einheitskreis · Strahlensätze ·
-   Figuren & Körper · 3D-Koordinatensystem — **3.** GeoGebra-App · CODAP · Diagramm · Zufall ·
+   Figuren & Körper · **Vierecke** · 3D-Koordinatensystem — **3.** GeoGebra-App · CODAP · Diagramm · Zufall ·
    Vierfeldertafel — **4.** Baumdiagramm · Wahrscheinlichkeitsrechner · **Tabellenkalkulation** ·
    Motion-Tracker · **Bewegungsdiagramme** · **Mathe und Physik Geschichte** — **5.** Stromkreis ·
    Optiklabor · Wellenwanne · **Atomphysik** · **Induktion** · **Energieumwandlung** ·
@@ -3155,6 +3155,38 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Beim Benutzen** bleibt die **ganze Bedienzeile** stehen (gleiche Seite, 3. Strahl,
     3. Parallele, V F X Z, Berechnen, Leeren) – nur **A−/A+**, **🖼 Tafel** und **📋 Kopieren**
     verschwinden. Der **Teilen-Knopf** bleibt ebenfalls.
+- **Vierecke** (Mathe & Physik, ab Jgst. 7): ein Gitter aus Vierecken, von denen alle angetippt
+  werden sollen, auf die die Aufgabe zutrifft – zum Beispiel „Tippe alle Rauten an“.
+  - **21 Aufgaben** in vier Gruppen, im Auswahlfeld **Aufgabe**: *Vierecksarten* (Quadrate,
+    Rechtecke, Rauten, Parallelogramme, Trapeze, gleichschenklige Trapeze, Drachenvierecke),
+    *Symmetrie* (ohne Achse, genau eine Achse, zwei und mehr Achsen, punktsymmetrisch),
+    *Seiten und Winkel* (vier gleich lange Seiten, gleich lange Nachbarseiten, zwei Paare parallel,
+    genau ein Paar parallel, vier rechte Winkel, mindestens ein rechter Winkel, gegenüberliegende
+    Winkel gleich groß) und *Diagonalen* (senkrecht, gleich lang, halbieren einander).
+  - **Oberbegriffe zählen mit**: Jedes Quadrat ist auch ein Rechteck, eine Raute, ein
+    Parallelogramm, ein Trapez und ein Drachenviereck. Wo das für die Aufgabe wichtig ist, steht
+    es als Hinweiszeile unter der Aufgabe, damit nichts zu raten bleibt.
+  - **Prüfen** färbt die angetippten Figuren grün (richtig) oder rot (falsch) und zählt daneben aus;
+    **Lösung** zeigt zusätzlich die übersehenen mit gestricheltem grünem Rand. Ein weiterer Tipp
+    nimmt die Färbung zurück, man kann also sofort weitersuchen. **Leeren** setzt nur die Auswahl
+    zurück, **Neu** lost neue Figuren aus.
+  - Die Figuren kommen aus **28 Grundformen** und werden jedes Mal **gedreht, gespiegelt und
+    unterschiedlich groß** gezeigt – die Art ist also nie an der Lage zu erkennen. Welche Figur zu
+    welcher Art gehört, **rechnet das Werkzeug aus den Eckpunkten aus** (Seitenlängen, Winkel,
+    Parallelität, Symmetrieachsen, Diagonalen); es steht nirgends als Etikett daneben.
+    Wie viele Figuren passen, wechselt von Runde zu Runde.
+  - **Beim Wechsel der Aufgabe bleiben die Figuren stehen**, solange die neue Frage zu ihnen passt –
+    dieselbe Reihe lässt sich so nacheinander nach Art, Symmetrie, Seiten, Winkeln und Diagonalen
+    durchgehen. Nur wenn keine oder alle Figuren passen würden, wird neu ausgelost.
+  - Im **⚙** die Anzahl der Figuren (8 bis 24), die Nummerierung und – standardmäßig aus – die
+    **nicht konvexen** Vierecke (Pfeildrachen). Das Gitter rechnet die Spaltenzahl so aus, dass alle
+    Figuren **ohne Scrollen** sichtbar und dabei **so groß wie möglich** sind.
+  - Dazu **A− / A+**, **Auf Tafel**, **Kopieren** und **Teilen** (QR-Code). Der geteilte Link enthält
+    nur den **Startwert des Zufalls**, nicht die Figurenliste – der QR-Code bleibt klein, und auf den
+    Schülergeräten entstehen daraus **genau dieselben** Figuren. In der geteilten Fassung fehlen
+    **Lösung**, **Neu** und **⚙**.
+  - **Beim Benutzen** bleiben **Aufgabe**, **Neu**, **Prüfen**, **Lösung** und **Leeren** stehen,
+    nur **A−/A+**, **⚙**, **🖼 Tafel** und **📋 Kopieren** verschwinden.
 - **Zufall** (Mathe & Physik, Würfel-Symbol mit fünf Augen): ein Werkzeug mit **sieben Reitern**.
   Die früheren Einzelwerkzeuge „Würfel" und „Glücksrad" stecken darin; **alte Tafelseiten werden beim
   Laden automatisch umgestellt** und öffnen gleich im passenden Reiter.
