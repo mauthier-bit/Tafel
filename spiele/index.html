@@ -96,6 +96,8 @@
   .btn:active{transform:scale(.985);}
   .btn.play{background:var(--gc); color:#fff; border-color:var(--gc);}
   .btn.info{flex:0 0 auto; background:transparent; color:var(--ink2); border-color:var(--line2); padding:13px 18px;}
+  .btn.teilen{flex:0 0 auto; background:transparent; color:var(--ink2); border-color:var(--line2); padding:13px 15px;}
+  .btn.teilen svg{width:19px; height:19px; display:block;}
   .empty{grid-column:1/-1; text-align:center; color:var(--ink2); padding:50px 20px;
     border:2px dashed var(--line2); border-radius:var(--radius);}
 
@@ -803,6 +805,17 @@ function matches(g){
   return true;
 }
 
+/* Teilen: Jede Karte bekommt einen QR-Code auf genau dieses Spiel. Die Adresse
+   baut der gemeinsame Teilen-Baustein weiter unten (ShareQR) - aus der Adresse
+   dieser Seite, wenn sie im Netz liegt, sonst aus der veroeffentlichten Fassung. */
+const QR_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+  '<path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5z' +
+  'm8-2h3v3h-3v-3zm5 0h3v3h-3v-3zm-5 5h3v3h-3v-3zm5 0h3v3h-3v-3z"/></svg>';
+function spielTeilen(g){
+  if (!window.ShareQR) return;
+  ShareQR.open(g.file, g.title);
+}
+
 function card(g){
   const el = document.createElement("article");
   el.className = "game";
@@ -823,8 +836,11 @@ function card(g){
     '<div class="actions">' +
       '<a class="btn play" href="' + encodeURI(g.file) + '" target="_blank" rel="noopener">Spiel öffnen</a>' +
       '<button class="btn info" type="button">Details</button>' +
+      '<button class="btn teilen" type="button" aria-label="Dieses Spiel teilen" ' +
+        'title="QR-Code: dieses Spiel an die Klasse geben">' + QR_ICON + '</button>' +
     '</div>';
   el.querySelector(".btn.info").addEventListener("click", () => openDetails(g));
+  el.querySelector(".btn.teilen").addEventListener("click", () => spielTeilen(g));
   return el;
 }
 
@@ -871,9 +887,12 @@ function openDetails(g){
     '</div>' +
     '<div class="sfoot">' +
       '<button class="btn info" type="button" id="mClose" style="flex:0 0 auto;">Schließen</button>' +
+      '<button class="btn teilen" type="button" id="mShare" ' +
+        'title="QR-Code: dieses Spiel an die Klasse geben">' + QR_ICON + '<span>Teilen</span></button>' +
       '<a class="btn play" href="' + encodeURI(g.file) + '" target="_blank" rel="noopener">Spiel öffnen</a>' +
     '</div>';
   sheet.querySelector("#mClose").addEventListener("click", closeDetails);
+  sheet.querySelector("#mShare").addEventListener("click", () => spielTeilen(g));
   $("#modal").classList.add("on");
 }
 function closeDetails(){ $("#modal").classList.remove("on"); }
@@ -951,9 +970,13 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     try{ name=decodeURIComponent(name); }catch(e){}
     return /^[\w.%+ -]{1,80}\.html?$/i.test(name) ? name : "index.html";
   }
-  function adresse(){
-    if(location.protocol==="http:"||location.protocol==="https:") return location.href.split("#")[0];
-    return basis()+encodeURIComponent(dateiname());
+  /* Ohne Angabe: diese Seite. Mit Dateinamen: ein einzelnes Spiel aus der Übersicht. */
+  function adresse(datei){
+    if(location.protocol==="http:"||location.protocol==="https:"){
+      return datei ? new URL(encodeURI(datei),location.href).href.split("#")[0]
+                   : location.href.split("#")[0];
+    }
+    return basis()+encodeURIComponent(datei||dateiname());
   }
 
   /* ---------------- QR-Code zeichnen ---------------- */
@@ -1003,17 +1026,17 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     });
   }
   function fuelle(){
-    var url=adresse();
-    var t=(document.title||"").split(/[\u2013\u2014|\u00b7]/)[0].trim();
+    var url=adresse(frei?frei.datei:null);
+    var t=frei ? frei.titel : (document.title||"").split(/[\u2013\u2014|\u00b7]/)[0].trim();
     ov.querySelector("#sqTitle").textContent=(t||"Diese Seite")+" teilen";
     zeichneCode(ov.querySelector("#sqCode"), url);
     ov.querySelector("#sqUrl").textContent=url;
     ov.querySelector("#sqNote").innerHTML = (location.protocol==="http:"||location.protocol==="https:")
-      ? "Das ist die Adresse dieser Seite."
+      ? (frei ? "Das ist die Adresse dieses Spiels." : "Das ist die Adresse dieser Seite.")
       : "Die Datei liegt lokal auf diesem Gerät. Der Code zeigt deshalb auf die veröffentlichte Fassung – über „Adresse ändern“ anpassbar.";
   }
   function kopiereLink(btn){
-    var url=adresse();
+    var url=adresse(frei?frei.datei:null);
     function melde(ok){
       btn.textContent = ok ? "Kopiert \u2713" : "Bitte von Hand kopieren";
       btn.classList.toggle("sq-ok", !!ok);
@@ -1043,7 +1066,13 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
       navigator.clipboard.writeText(url).then(function(){ melde(true); }, altweg);
     } else altweg();
   }
-  function auf(){ if(!ov) baueOverlay(); fuelle(); ov.classList.add("on"); }
+  /* auf() ohne Angabe teilt diese Seite; auf("Bruno.html","Bruno") ein einzelnes
+     Spiel. Der Knopf unten ruft auf() als Ereignisbehandler auf - deshalb wird
+     nur eine echte Zeichenkette als Dateiname genommen. */
+  var frei=null;
+  function auf(datei,titel){
+    frei=(typeof datei==="string"&&datei) ? {datei:datei, titel:titel||datei} : null;
+    if(!ov) baueOverlay(); fuelle(); ov.classList.add("on"); }
   function zu(){ if(ov) ov.classList.remove("on"); }
 
   var ICON='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h3v3h-3v-3zm5 0h3v3h-3v-3zm-5 5h3v3h-3v-3zm5 0h3v3h-3v-3z"/></svg>';
