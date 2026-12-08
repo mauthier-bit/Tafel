@@ -3202,7 +3202,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       werden als solche gemeldet.
     - **Flächeninhalt** im Quadratgitter in **Kästchen** (Vielfache von 0,5), in den anderen Gittern
       in **kleinen Gitterdreiecken** – beides exakt (Gaußsche Trapezformel), keine Schätzung.
-    - **27 Aufgaben** im Auswahlfeld, nach Gitter gruppiert: Quadrat, schräges Quadrat, Rechteck,
+    - **34 Aufgaben** im Auswahlfeld, nach Gitter gruppiert: Quadrat, schräges Quadrat, Rechteck,
       Parallelogramm, Drachenviereck, Trapez, rechtwinkliges und gleichschenkliges Dreieck,
       Figuren mit vorgegebenem Flächeninhalt, Fünfeck mit genau einer Symmetrieachse, Fünfeck mit
       einspringender Ecke, punktsymmetrische Figur mit sechs Ecken; im Dreiecksgitter
@@ -3212,13 +3212,23 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     - **Ergänzungsaufgaben** (fünf Stück): Ein Teil der Figur ist schon **grau gespannt** und steckt
       als festes Anfangsstück im Gummiband – weitergezogen wird vom markierten Endpunkt.
       **Prüfen** verlangt, dass die vorgegebenen Strecken wirklich zur fertigen Figur gehören.
+    - **Zieh-Aufgaben** (acht Stück, Gruppe *Ecke ziehen*): Die Figur ist schon fertig gespannt und
+      hat an jeder Ecke einen **weißen Griff**. Die Aufgabe sagt, was daraus werden soll – aus dem
+      Trapez ein Rechteck, ein gleichschenkliges Trapez oder ein Parallelogramm, aus dem
+      Drachenviereck eine Raute, ein rechter Winkel im Dreieck, im Dreiecksgitter ein
+      gleichseitiges Dreieck – oder die Ecke soll so wandern, dass sich der **Flächeninhalt nicht
+      ändert** (Dreieck und Viereck). Erlaubt ist dabei **genau eine** bewegte Ecke; **Prüfen**
+      sagt es, wenn noch nichts oder zu viel bewegt wurde. **Zurück** nimmt den letzten Zug
+      zurück, **Leeren** stellt die Ausgangsfigur wieder her.
     - **Prüfen** meldet, ob eine der gespannten Figuren die Aufgabe erfüllt, und benennt sonst,
       was gespannt wurde; **Lösung** spannt eine mögliche Figur; **Zurück** nimmt den letzten Pin
       zurück (danach die letzte fertige Figur), **Fertig** schließt das Band, **Leeren** räumt das
       Brett (die Vorgabe bleibt). Im **⚙** lassen sich die Gitterlinien und die Angabe des
       Flächeninhalts abschalten.
-    - **Teilen** gibt Gitter, Größe und Aufgabe weiter – nicht die Figuren; die Klasse zeichnet
-      selbst. In der geteilten Fassung fehlen die Reiter, **Lösung**, **⚙** und die Auswahlfelder.
+    - Die **Rückmeldung** zur Aufgabe steht in einer eigenen Zeile **unter dem Brett**, nicht in
+      der Bedienzeile – sie bleibt also auch in schmalen Fenstern ohne Scrollen sichtbar.
+    - **Teilen** gibt Gitter, Größe und Aufgabe weiter – bei den Zieh-Aufgaben auch die
+      Ausgangsfigur, sonst nicht die Figuren; die Klasse zeichnet selbst. In der geteilten Fassung fehlen die Reiter, **Lösung**, **⚙** und die Auswahlfelder.
 - **Zufall** (Mathe & Physik, Würfel-Symbol mit fünf Augen): ein Werkzeug mit **sieben Reitern**.
   Die früheren Einzelwerkzeuge „Würfel" und „Glücksrad" stecken darin; **alte Tafelseiten werden beim
   Laden automatisch umgestellt** und öffnen gleich im passenden Reiter.

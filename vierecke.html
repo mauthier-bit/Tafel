@@ -29,7 +29,10 @@
   #kopf{flex:none;padding:9px 12px 2px;}
   #kopf h2{margin:0;font-size:1.22em;line-height:1.25;}
   #kopf .hinweis{color:#8a93a2;font-size:.84em;margin-top:2px;}
-  #stand{font-weight:700;}
+  /* Rueckmeldung: steht unter dem Brett, nicht in der scrollenden Leiste -
+     in schmalen Fenstern waere sie dort nur durch Schieben zu sehen. */
+  #fuss{flex:none;padding:8px 12px 11px;border-top:1px solid #e2e7ef;background:#f8fafc;}
+  #stand{font-weight:700;font-size:1.02em;line-height:1.3;}
   #stand.gut{color:#16a34a;} #stand.schlecht{color:#dc2626;}
 
   #gitter{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:9px 12px 20px;
@@ -290,13 +293,12 @@
     <select id="geoGroesse" class="nurG" title="Größe des Geobretts"></select>
     <span class="lbl nurG" id="lblGeoAufgabe">Aufgabe</span>
     <select id="geoAufgabe" class="nurG" title="Aufgabe wählen"></select>
-    <span class="sep"></span>
-    <span id="stand" class="lbl"></span>
     <span class="grow"></span>
   </div>
   <div id="kopf"><h2 id="titel"></h2><div class="hinweis" id="hinweis"></div></div>
   <div id="gitter"></div>
   <div id="geo" hidden><div id="geoWrap"><canvas id="geoCv"></canvas></div><div id="geoInfo"></div></div>
+  <div id="fuss" hidden><span id="stand"></span></div>
 </div>
 
 <div class="over" id="hilfe"><div class="kasten">
@@ -333,6 +335,14 @@
     <h4>Ergänzen</h4>
     <p>Bei manchen Aufgaben ist ein Teil der Figur schon grau gespannt. Dieser Teil bleibt stehen – ziehe vom
        letzten Pin weiter und schließe die Figur wieder beim ersten.</p>
+    <h4>Ecke ziehen</h4>
+    <p>In der Aufgabengruppe <b>Ecke ziehen</b> steht die Figur schon fertig da; ihre Ecken sind weiße Griffe.
+       Fass einen Griff an und zieh ihn auf einen anderen Pin. <b>Genau eine</b> Ecke darf wandern – wer mehr
+       verschiebt, bekommt das beim Prüfen gesagt. <b>Zurück</b> nimmt den letzten Zug zurück, <b>Leeren</b>
+       stellt die Ausgangsfigur wieder her.</p>
+    <p>Zwei Aufgaben fragen nach dem <b>Flächeninhalt</b>: Die Figur soll anders aussehen, aber gleich groß
+       bleiben. Das geht, wenn die Ecke <b>parallel</b> zu der Verbindung ihrer beiden Nachbarecken wandert –
+       beim Dreieck also parallel zur gegenüberliegenden Seite.</p>
     <h4>Flächeninhalt</h4>
     <p>Im Quadratgitter wird in <b>Kästchen</b> gezählt (also in Gitterquadraten), in den anderen Gittern in
        <b>kleinen Dreiecken</b> des Gitters. Beides sind exakte Werte, keine Schätzungen.</p>
@@ -721,16 +731,17 @@ function markieren(){
     b.setAttribute('aria-pressed', gew?'true':'false');
   }
 }
+function fussZeigen(){ const f=$('fuss'); if(f) f.hidden=!$('stand').textContent; }
 function stand(){
-  const s=$('stand'); s.className='lbl';
-  if(!D.figuren.length){ s.textContent=''; return; }
+  const s=$('stand'); s.className='';
+  if(!D.figuren.length){ s.textContent=''; fussZeigen(); return; }
   const ri=richtige();
-  if(!(D.geprueft||D.loesung)){ s.textContent=D.gewaehlt.length?D.gewaehlt.length+' angetippt':''; return; }
+  if(!(D.geprueft||D.loesung)){ s.textContent=D.gewaehlt.length?D.gewaehlt.length+' angetippt':''; fussZeigen(); return; }
   const tr=D.gewaehlt.filter(i=>ri.indexOf(i)>=0).length;
   const fa=D.gewaehlt.length-tr, fe=ri.length-tr;
-  if(!fa&&!fe){ s.textContent='Alles richtig – '+ri.length+' von '+ri.length+' gefunden'; s.className='lbl gut'; return; }
+  if(!fa&&!fe){ s.textContent='Alles richtig – '+ri.length+' von '+ri.length+' gefunden'; s.className='gut'; fussZeigen(); return; }
   s.textContent=tr+' von '+ri.length+' richtig'+(fe?' · '+fe+(fe>1?' fehlen':' fehlt'):'')+(fa?' · '+fa+' zu viel':'');
-  s.className='lbl schlecht';
+  s.className='schlecht'; fussZeigen();
 }
 function renderV(){
   const auf=aufgabe();
@@ -840,7 +851,10 @@ function geteiltLaden(p){
     if(a&&a.mind&&D.geo.groesse<a.mind) D.geo.groesse=a.mind;
     gitterBauen();
     D.geo.vor=(a&&a.vor)?gids(a.vor):[];
-    D.geo.figuren=[]; D.geo.band=geoVorgabeBand(); D.geo.stand=''; D.geo.standArt='';
+    D.geo.ziehStart=(a&&a.zieh)?gids(a.zieh):[];
+    D.geo.stand=''; D.geo.standArt='';
+    if(D.geo.ziehStart.length>=3) geoZiehAufbauen();
+    else { D.geo.figuren=[]; D.geo.band=geoVorgabeBand(); }
     render(); return true;
   }
   if(p.w!=='v') return false;
@@ -1040,8 +1054,40 @@ const GAUFG=[
   bsp:[[2,0],[1,2],[0,1]]},
  {k:'s-punkt', gi:'s', g:'Sechseckgitter', n:'punktsymmetrische Figur', mind:4,
   t:'Spanne eine punktsymmetrische Figur mit mindestens vier Ecken.',
-  f:e=>e.ecken>=4&&e.punkt, bsp:[[1,0],[2,0],[2,1],[1,2],[0,2],[0,1]]}
+  f:e=>e.ecken>=4&&e.punkt, bsp:[[1,0],[2,0],[2,1],[1,2],[0,2],[0,1]]},
+
+ /* Ecke ziehen: Die Figur steht schon da, genau eine Ecke darf an einen anderen
+    Pin wandern. Die Bedingung f bekommt zusaetzlich die Ausgangsfigur - damit
+    laesst sich auch "der Flaecheninhalt bleibt gleich" pruefen. */
+ {k:'z-trapez-recht', gi:'q', g:'Ecke ziehen', n:'Trapez → Rechteck', mind:5,
+  t:'Zieh genau eine Ecke so, dass aus dem Trapez ein Rechteck wird.',
+  zieh:[[0,0],[4,0],[3,2],[0,2]], f:e=>e.rechteck, bsp:[[0,0],[4,0],[4,2],[0,2]]},
+ {k:'z-trapez-gls', gi:'q', g:'Ecke ziehen', n:'Trapez → gleichschenkliges Trapez', mind:5,
+  t:'Zieh genau eine Ecke so, dass ein gleichschenkliges Trapez entsteht.',
+  zieh:[[0,0],[4,0],[3,2],[0,2]], f:e=>e.gltrapez&&!e.paral, bsp:[[0,0],[4,0],[3,2],[1,2]]},
+ {k:'z-trapez-paral', gi:'q', g:'Ecke ziehen', n:'Trapez → Parallelogramm', mind:6,
+  t:'Zieh genau eine Ecke so, dass aus dem gleichschenkligen Trapez ein Parallelogramm wird.',
+  zieh:[[0,0],[4,0],[3,2],[1,2]], f:e=>e.paral&&!e.rechteck, bsp:[[0,0],[4,0],[5,2],[1,2]]},
+ {k:'z-drachen-raute', gi:'q', g:'Ecke ziehen', n:'Drachenviereck → Raute', mind:6,
+  t:'Zieh genau eine Ecke so, dass aus dem Drachenviereck eine Raute wird.',
+  zieh:[[2,0],[3,2],[2,5],[1,2]], f:e=>e.raute, bsp:[[2,0],[3,2],[2,4],[1,2]]},
+ {k:'z-dreieck-rw', gi:'q', g:'Ecke ziehen', n:'Dreieck → rechtwinklig', mind:5,
+  t:'Zieh genau eine Ecke so, dass das Dreieck einen rechten Winkel bekommt.',
+  zieh:[[0,0],[4,0],[3,3]], f:e=>e.ecken===3&&e.rechtwinklig, bsp:[[0,0],[4,0],[4,3]]},
+ {k:'z-dreieck-flaeche', gi:'q', g:'Ecke ziehen', n:'Dreieck, Fläche bleibt', mind:5,
+  t:'Zieh genau eine Ecke so, dass das Dreieck anders aussieht, der Flächeninhalt aber gleich bleibt.',
+  zieh:[[0,0],[4,0],[1,3]], f:(e,s)=>e.ecken===3&&Math.abs(e.flaeche-s.flaeche)<1e-9,
+  bsp:[[0,0],[4,0],[3,3]]},
+ {k:'z-viereck-flaeche', gi:'q', g:'Ecke ziehen', n:'Viereck, Fläche bleibt', mind:5,
+  t:'Zieh genau eine Ecke so, dass das Viereck anders aussieht, der Flächeninhalt aber gleich bleibt.',
+  zieh:[[0,0],[4,0],[4,2],[0,2]], f:(e,s)=>e.ecken===4&&Math.abs(e.flaeche-s.flaeche)<1e-9,
+  bsp:[[0,0],[4,0],[2,3],[0,2]]},
+ {k:'z-d-gleichseitig', gi:'d', g:'Ecke ziehen', n:'Dreieck → gleichseitig', mind:4,
+  t:'Zieh genau eine Ecke so, dass das Dreieck gleichseitig wird.',
+  zieh:[[0,0],[2,0],[0,2]], f:e=>e.ecken===3&&e.gleichseitig, bsp:[[0,0],[2,0],[1,2]]}
 ];
+function geoZiehAufgabe(){ const a=geoAufgabe(); return (a&&a.zieh)?a:null; }
+function geoZiehFigur(){ return geoZiehAufgabe()?D.geo.figuren[0]:null; }
 function geoFindeAufgabe(k){ return GAUFG.find(a=>a.k===k)||null; }
 function geoAufgabe(){ return geoFindeAufgabe(D.geo.aufgabe)||GAUFG[0]; }
 
@@ -1076,6 +1122,13 @@ function geoFertigeFiguren(){
 function geoVorgabeBand(){
   const v=D.geo.vor||[];
   return v.length>=2 ? {f:D.geo.farbe|0, p:v.slice(), fest:v.length, zu:false} : null;
+}
+/* Ausgangsfigur einer Zieh-Aufgabe (geschlossen, Ecken sind Griffe) */
+function geoZiehAufbauen(){
+  const st=D.geo.ziehStart||[];
+  D.geo.ziehHist=[];
+  D.geo.figuren = st.length>=3 ? [{f:D.geo.farbe|0, p:st.slice(), fest:0, zu:true, zieh:true}] : [];
+  D.geo.band=null;
 }
 function geoVorgabeDrin(fig){
   const v=D.geo.vor||[];
@@ -1122,6 +1175,10 @@ function geoBandMalen(c,f,aktiv){
     c.closePath();
     c.fillStyle=farbe+'2e'; c.fill();
     c.strokeStyle=farbe; c.stroke();
+    /* Zieh-Aufgabe: Ecken als Griffe kennzeichnen */
+    if(f.zieh) pts.forEach(p=>{
+      c.beginPath(); c.arc(GX(p),GY(p),dick*1.45,0,7);
+      c.fillStyle='#fff'; c.fill(); c.strokeStyle=farbe; c.stroke(); });
     return;
   }
   const fest=Math.min(f.fest|0,pts.length);
@@ -1188,6 +1245,7 @@ function geoFarbenUI(){
 function geoInfoUI(){
   const box=$('geoInfo'); box.innerHTML='';
   const liste=geoFertigeFiguren();
+  if(!liste.length&&geoZiehAufgabe()){ geoZiehAufbauen(); geoMal(); return geoInfoUI(); }
   if(!liste.length){
     const s=document.createElement('span'); s.className='lbl'; s.style.fontWeight='400';
     s.textContent=(D.geo.band&&D.geo.band.p.length>1)
@@ -1213,13 +1271,16 @@ function geoInfoUI(){
 }
 function geoStand(){
   const s=$('stand');
-  s.className='lbl'+(D.geo.standArt==='gut'?' gut':D.geo.standArt==='schlecht'?' schlecht':'');
+  s.className=(D.geo.standArt==='gut'?'gut':D.geo.standArt==='schlecht'?'schlecht':'');
   s.textContent=D.geo.stand||'';
+  fussZeigen();
 }
 function geoRender(){
   const a=geoAufgabe();
   $('titel').textContent=a.t;
-  $('hinweis').textContent=a.vor
+  $('hinweis').textContent=a.zieh
+    ? 'Die Figur steht schon da. Fass einen weissen Griff an und zieh ihn auf einen anderen Pin – nur eine Ecke darf wandern.'
+    : a.vor
     ? 'Der graue Teil ist schon gespannt und bleibt stehen – zieh vom Endpunkt weiter.'
     : (a.k==='frei' ? 'Gitter, Größe und Farbe stehen in der Leiste. Unten steht, was entstanden ist.' : '');
   if($('geoAufgabe').value!==a.k) $('geoAufgabe').value=a.k;
@@ -1235,6 +1296,7 @@ function geoFarbeSetzen(i){
   geoFarbenUI(); geoMal(); sync();
 }
 function geoFertig(){
+  if(geoZiehAufgabe()){ toast('Hier wird nichts gespannt – zieh eine Ecke an einen anderen Pin'); return false; }
   const b=D.geo.band;
   if(!b){ toast('Spanne erst ein Gummiband'); return false; }
   if(b.p.length<3){ toast('Eine Figur braucht mindestens drei Pins'); return false; }
@@ -1277,6 +1339,13 @@ function geoTipp(id,start){
   geoMal(); geoStand(); geoInfoUI(); sync(); return '';
 }
 function geoZurueck(){
+  if(geoZiehAufgabe()){
+    const h=D.geo.ziehHist||[], fig=geoZiehFigur();
+    if(!h.length||!fig){ toast('Nichts zum Zurücknehmen'); return; }
+    fig.p=h.pop();
+    D.geo.stand=''; D.geo.standArt='';
+    geoRender(); sync(); return;
+  }
   const b=D.geo.band;
   if(b&&!b.zu&&b.p.length>Math.max(1,b.fest|0)){ b.p.pop(); if(b.p.length<2&&!(b.fest|0)) D.geo.band=null; }
   else if(b&&!b.zu&&!(b.fest|0)) D.geo.band=null;
@@ -1286,13 +1355,15 @@ function geoZurueck(){
   geoRender(); sync();
 }
 function geoLeeren(){
-  D.geo.figuren=[]; D.geo.band=geoVorgabeBand();
+  if(geoZiehAufgabe()) geoZiehAufbauen();
+  else { D.geo.figuren=[]; D.geo.band=geoVorgabeBand(); }
   D.geo.stand=''; D.geo.standArt='';
   geoRender(); sync();
 }
 function geoPruefen(){
   const a=geoAufgabe();
   if(a.k==='frei'||!a.f){ toast('Hier gibt es nichts zu prüfen – wähle oben eine Aufgabe'); return; }
+  if(a.zieh){ geoZiehPruefen(a); return; }
   const zu=geoFertigeFiguren();
   if(!zu.length){
     D.geo.stand='Noch keine geschlossene Figur'; D.geo.standArt='schlecht';
@@ -1316,11 +1387,37 @@ function geoPruefen(){
   }
   geoStand(); sync();
 }
+/* Zieh-Aufgabe: genau eine Ecke darf an einem anderen Pin stehen. */
+function geoZiehPruefen(a){
+  const fig=geoZiehFigur(), st=D.geo.ziehStart||[];
+  if(!fig||fig.p.length!==st.length){ geoZiehAufbauen(); geoRender(); return; }
+  const anders=fig.p.filter((id,i)=>id!==st[i]).length;
+  if(!anders){
+    D.geo.stand='Noch nichts bewegt – zieh eine Ecke an einen anderen Pin'; D.geo.standArt='schlecht';
+  } else if(anders>1){
+    D.geo.stand=anders+' Ecken stehen woanders – erlaubt ist genau eine'; D.geo.standArt='schlecht';
+  } else {
+    const e=geoFigInfo(fig);
+    e.flaecheE=geoEinheit(e.flaeche);
+    const start=polyInfo(st.map(gkoord).filter(Boolean));
+    start.flaecheE=geoEinheit(start.flaeche);
+    if(!e.gueltig) D.geo.stand='Das ist keine saubere Figur mehr: '+e.art, D.geo.standArt='schlecht';
+    else if(a.f(e,start)){ D.geo.stand='Geschafft – '+e.art; D.geo.standArt='gut'; }
+    else { D.geo.stand='Noch nicht – das ist '+e.art; D.geo.standArt='schlecht'; }
+  }
+  geoStand(); sync();
+}
 function geoLoesung(){
   const a=geoAufgabe();
   if(!a.bsp){ toast('Für „frei zeichnen“ gibt es keine Lösung'); return; }
   const ids=gids(a.bsp);
   if(ids.length!==a.bsp.length){ toast('Das Gitter ist zu klein für die Lösung'); return; }
+  if(a.zieh){
+    const fig=geoZiehFigur();
+    if(fig){ (D.geo.ziehHist=D.geo.ziehHist||[]).push(fig.p.slice()); fig.p=ids; }
+    D.geo.stand='Eine mögliche Lösung'; D.geo.standArt='gut';
+    geoRender(); sync(); return;
+  }
   D.geo.figuren=[{f:D.geo.farbe|0, p:ids, fest:0, zu:true}];
   D.geo.band=null;
   D.geo.stand='Eine mögliche Lösung'; D.geo.standArt='gut';
@@ -1334,6 +1431,7 @@ function geoAufgabeSetzen(k){
   if(a.mind&&D.geo.groesse<a.mind) D.geo.groesse=a.mind;
   gitterBauen();
   D.geo.vor=a.vor?gids(a.vor):[];
+  D.geo.ziehStart=a.zieh?gids(a.zieh):[];
   geoLeeren();
 }
 function geoGitterSetzen(t){
@@ -1342,7 +1440,7 @@ function geoGitterSetzen(t){
   const a=geoAufgabe();
   if(a.k!=='frei'&&a.gi!==t) D.geo.aufgabe='frei';
   gitterBauen();
-  D.geo.vor=[]; geoLeeren();
+  D.geo.vor=[]; D.geo.ziehStart=[]; geoLeeren();
 }
 function geoGroesseSetzen(g){
   g=Math.max(3,Math.min(10,g|0));
@@ -1353,6 +1451,7 @@ function geoGroesseSetzen(g){
   D.geo.groesse=g;
   gitterBauen();
   D.geo.vor=a.vor?gids(a.vor):[];
+  D.geo.ziehStart=a.zieh?gids(a.zieh):[];
   geoLeeren();
 }
 function geoAuswahlBauen(){
@@ -1382,14 +1481,21 @@ function geoZustandPruefen(){
   if(a.mind&&g.groesse<a.mind) g.groesse=a.mind;
   gitterBauen();
   g.vor=a.vor?gids(a.vor):[];
+  g.ziehStart=a.zieh?gids(a.zieh):[];
+  if(!Array.isArray(g.ziehHist)) g.ziehHist=[];
   if(!Array.isArray(g.figuren)) g.figuren=[];
   g.figuren=g.figuren
     .filter(f=>f&&Array.isArray(f.p)&&f.p.length>=2&&f.p.every(i=>GP[i]))
-    .map(f=>({f:f.f|0, p:f.p.slice(), fest:f.fest|0, zu:!!f.zu}));
+    .map(f=>({f:f.f|0, p:f.p.slice(), fest:f.fest|0, zu:!!f.zu, zieh:!!f.zieh}));
   const b=g.band;
   g.band=(b&&Array.isArray(b.p)&&b.p.length&&b.p.every(i=>GP[i]))
     ? {f:b.f|0, p:b.p.slice(), fest:b.fest|0, zu:!!b.zu} : null;
-  if(!g.band&&g.vor.length&&!g.figuren.length) g.band=geoVorgabeBand();
+  if(g.ziehStart.length>=3){
+    const f0=g.figuren[0];
+    if(!f0||!f0.zieh||f0.p.length!==g.ziehStart.length) geoZiehAufbauen();
+    else { g.figuren=[f0]; g.band=null; }
+  }
+  else if(!g.band&&g.vor.length&&!g.figuren.length) g.band=geoVorgabeBand();
   if(typeof g.stand!=='string') g.stand='';
   if(typeof g.standArt!=='string') g.standArt='';
 }
@@ -1422,16 +1528,36 @@ $('geoAufgabe').onchange=()=>geoAufgabeSetzen($('geoAufgabe').value);
 $('geoGitter').onchange=()=>geoGitterSetzen($('geoGitter').value);
 $('geoGroesse').onchange=()=>geoGroesseSetzen(+$('geoGroesse').value);
 
+/* Eine Ecke der vorgegebenen Figur auf einen anderen Pin setzen. */
+function geoEckeZiehen(idx,id,ersterZug){
+  const fig=geoZiehFigur();
+  if(!fig||idx<0||idx>=fig.p.length||!GP[id]) return false;
+  if(fig.p[idx]===id) return false;
+  if(fig.p.indexOf(id)>=0) return false;          /* Pin ist schon eine andere Ecke */
+  if(ersterZug) (D.geo.ziehHist=D.geo.ziehHist||[]).push(fig.p.slice());
+  fig.p[idx]=id;
+  D.geo.stand=''; D.geo.standArt='';
+  geoMal(); geoStand();
+  return true;
+}
+
 /* Finger über die Pins ziehen. Kein setPointerCapture (Safari), pointerdown am
    Canvas, pointermove/up am Fenster. */
 (function(){
   const cv=$('geoCv');
-  let zieht=false, letzt=-1;
+  let zieht=false, letzt=-1, ecke=-1, ersterZug=false;
   function stelle(ev){ const r=cv.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
   cv.addEventListener('pointerdown',ev=>{
     const q=stelle(ev), id=geoTreffer(q[0],q[1]);
     if(id<0) return;
     ev.preventDefault();
+    if(geoZiehAufgabe()){                       /* Zieh-Aufgabe: nur Ecken anfassen */
+      const fig=geoZiehFigur();
+      ecke=fig?fig.p.indexOf(id):-1;
+      if(ecke<0){ toast('Fass einen der weißen Griffe an den Ecken an'); return; }
+      zieht=true; ersterZug=true; letzt=id;
+      return;
+    }
     zieht=true; letzt=id;
     if(geoTipp(id,true)==='fertig'){ zieht=false; letzt=-1; }
   });
@@ -1439,11 +1565,19 @@ $('geoGroesse').onchange=()=>geoGroesseSetzen(+$('geoGroesse').value);
     if(!zieht) return;
     const q=stelle(ev), id=geoTreffer(q[0],q[1]);
     if(id<0||id===letzt) return;
+    if(ecke>=0){
+      if(geoEckeZiehen(ecke,id,ersterZug)){ ersterZug=false; letzt=id; }
+      return;
+    }
     letzt=id;
     if(geoTipp(id,false)==='fertig'){ zieht=false; letzt=-1; }
   });
-  addEventListener('pointerup',()=>{ if(!zieht) return; zieht=false; letzt=-1; geoInfoUI(); });
-  addEventListener('pointercancel',()=>{ zieht=false; letzt=-1; });
+  addEventListener('pointerup',()=>{
+    if(!zieht) return;
+    zieht=false; letzt=-1; ecke=-1; ersterZug=false;
+    geoInfoUI(); sync();
+  });
+  addEventListener('pointercancel',()=>{ zieht=false; letzt=-1; ecke=-1; ersterZug=false; });
 })();
 
 /* Prüfhilfe für den Funktionstest – zeigt die errechneten Eigenschaften */
@@ -1452,6 +1586,8 @@ window.__VIERECKE__={D:()=>D, FORMEN:FORMEN, raster:raster, eigenschaften:eigens
   polyInfo:polyInfo, GAUFG:GAUFG, GP:()=>GP, GKANTEN:()=>GKANTEN, gids:gids,
   geoFigInfo:geoFigInfo, geoAufgabeSetzen:geoAufgabeSetzen, geoPruefen:geoPruefen,
   geoLoesung:geoLoesung, geoTipp:geoTipp, geoLeeren:geoLeeren, tabSetzen:tabSetzen,
-  geoVorgabeDrin:geoVorgabeDrin, geoEinheit:geoEinheit};
+  geoVorgabeDrin:geoVorgabeDrin, geoEinheit:geoEinheit,
+  geoEckeZiehen:geoEckeZiehen, geoZiehFigur:geoZiehFigur, geoZiehAufgabe:geoZiehAufgabe,
+  geoZurueck:geoZurueck, geoFertig:geoFertig};
 </script>
 </body></html>
