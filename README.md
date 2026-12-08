@@ -659,15 +659,24 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Die Tabelle nutzt bis zu **86 % der Bildschirmhöhe**, damit möglichst viele Namen auf einmal
     zu sehen sind (dasselbe gilt für den Stundenplan im selben Fenster).
     - **Art der Kategorie:** *Zähler* (Zelle antippen = **+1**), *Haken* (Zelle antippen =
-      **✓ setzen/entfernen**), *Karten*, *Noten* oder *Frei*. Standard: ⚠️ Verwarnung, 👍 Lob,
-      ℹ️ Hinweis, 📚 Keine Hausaufgabe (Zähler), 🟨 **Karten**, 📝 **Noten** und ✏️ **Frei**;
-      die Art lässt sich unter „Kategorien" umstellen.
+      **✓ setzen/entfernen**), *Karten*, *Joker*, *Noten* oder *Frei*. Standard: ⚠️ Verwarnung,
+      👍 Lob, ℹ️ Hinweis, 📚 Keine Hausaufgabe (Zähler), 🟨 **Karten**, 🃏 **Joker**, 📝 **Noten**
+      und ✏️ **Frei**; die Art lässt sich unter „Kategorien" umstellen.
     - **Karten:** gelbe und rote Karten wie beim Sport. Zelle (oder im Namensmenü die Kategorie)
       antippen → kleines Fenster mit **🟨 gelbe Karte** und **🟥 rote Karte**; beide lassen sich
       **mehrfach** geben. In der Zelle stehen sie als **farbige Kärtchen** nebeneinander (Datum beim
       Antippen/Überfahren), im selben Fenster zeigt eine Liste alle Karten mit Datum, **×** nimmt eine
       einzelne wieder zurück. Sortiert wird nach Gewicht – eine **rote Karte zählt doppelt**; im
       Ausdruck steht z. B. „2× gelb, 1× rot".
+    - **Joker:** jedes Kind hat zu Beginn **drei Joker** – etwa „einmal die Hausaufgabe nachreichen".
+      In der Zelle stehen sie als **Kärtchen**: volle sind noch da, blasse sind eingelöst. Zelle
+      antippen → kleines Fenster mit **🃏 Joker einlösen** und **✨ Joker verdienen**; verdiente Joker
+      kommen zu den drei dazu, die Gesamtzahl wächst also („2 von 4 frei"). Ist keiner mehr übrig,
+      ist „einlösen" grau. Eine Liste zeigt jede Buchung mit Datum, **×** nimmt sie zurück. Im
+      Namensmenü löst ein Tipp auf die Kategorie einen Joker ein, **✨** daneben verdient einen.
+      Sortiert wird nach den **noch freien** Jokern (die meisten zuerst); im Ausdruck steht z. B.
+      „1 von 4, 3× eingelöst, 1× verdient". Wie viele Joker es zu Beginn gibt (0 bis 9), steht unter
+      „Kategorien" in einem Feld neben der Art – die Vorgabe ist 3.
     - **Frei:** eine freie Textzeile je Kind. Zelle antippen → Eingabefeld direkt in der Tabelle,
       **Enter** oder Wegtippen speichert, **Esc** bricht ab. Lange Texte werden gekürzt angezeigt
       (vollständig beim Bearbeiten und im Druck). Sortiert wird alphabetisch nach dem Text, leere
@@ -679,7 +688,8 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       löschen – bei verborgener Klassenliste erst nach „Bisherige Noten anzeigen". Sortiert wird eine
       Notenspalte nach dem **ungewichteten Schnitt** (bester zuerst, Kinder ohne Note am Ende).
     - **Direkt in den Spalten eintragen:** Jede Zelle einer sichtbaren Spalte ist antippbar; leere
-      Zellen zeigen dafür ein blasses **+** (Zähler, Noten), **○** (Haken) bzw. **✎** (Frei).
+      Zellen zeigen dafür ein blasses **+** (Zähler, Noten), **○** (Haken) bzw. **✎** (Frei);
+      eine Joker-Spalte zeigt immer den Vorrat, auch wenn noch nichts gebucht wurde.
     - **Name antippen** öffnet alle Kategorien des Kindes (auch ausgeblendete) mit **+1 / −1** bzw.
       **✓ / ✕**.
     - **Spaltenkopf antippen** sortiert nach dieser Kategorie (erst meiste/abgehakte oben, erneut

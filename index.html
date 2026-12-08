@@ -818,6 +818,15 @@
   #planTable td.plFach input:focus{border-color:#cfd6e0;background:#fff;outline:none;}
   .ka{display:inline-block;width:13px;height:18px;margin:1px 2px;border-radius:3px;vertical-align:-3px;box-shadow:0 1px 2px rgba(15,23,42,.3);}
   .ka.g{background:#facc15;} .ka.r{background:#dc2626;}
+  /* Joker: je Karte ein Kaestchen - volle sind noch da, blasse sind eingeloest */
+  .jk{display:inline-block;position:relative;width:13px;height:18px;margin:1px 2px;border-radius:3px;vertical-align:-3px;background:#7c3aed;box-shadow:0 1px 2px rgba(15,23,42,.3);}
+  .jk::after{content:'\2605';position:absolute;inset:0;color:#fff;font-size:9px;line-height:18px;text-align:center;}
+  .jk.weg{background:#eceef3;box-shadow:inset 0 0 0 1.5px #d4dae4;}
+  .jk.weg::after{color:#b6bdc9;}
+  #mkTable td.mkCell.joker{min-width:66px;white-space:nowrap;}
+  #gradeDlg .kBtn.ein{background:#f5f3ff;border-color:#a78bfa;}
+  #gradeDlg .kBtn.ver{background:#f0fdf4;border-color:#86efac;}
+  #gradeDlg .kBtn[disabled]{opacity:.45;cursor:default;}
   #mkTable td.mkCell.text{min-width:100px;max-width:230px;text-align:left;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #mkTable input.mkTxtIn,#markMenu input.mmTxtIn{width:100%;min-width:0;padding:5px 7px;font-size:14px;border:1.5px solid #93b4f5;border-radius:7px;}
   #markMenu input.mmTxtIn{flex:1;width:auto;padding:8px;}
@@ -1612,7 +1621,7 @@
       <div class="row fill mkBar" style="gap:6px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="mkAdd" title="Einzelnen Namen zur Klassenliste ergänzen (mehrere mit Semikolon trennen)">＋ Name</button><button class="btn" id="mkShow">👁 Anzeigen</button><button class="btn" id="mkCatsBtn">Kategorien</button><button class="btn" id="mkReset" title="Alle Einträge dieser Klassenliste zurücksetzen" aria-label="Zurücksetzen">🧹</button><button class="btn" id="mkPrint">🖨 Drucken</button><button class="btn" id="mkPdf" title="Klassenliste als PDF-Datei – teilen oder sichern">📄 PDF</button><div class="mkSearch"><input id="mkSearch" type="search" placeholder="🔍 Name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="btn" id="mkSearchX" title="Suche leeren" hidden>×</button></div></div>
       <div id="mkCatEdit" hidden></div>
       <div id="mkChips" hidden></div>
-      <div class="hint" style="margin:6px 0 6px">Zelle antippen = +1, Haken, Note oder Text eintragen · Name antippen = alle Kategorien (auch −1) · Spaltenkopf antippen = sortieren</div>
+      <div class="hint" style="margin:6px 0 6px">Zelle antippen = +1, Haken, Karte, Joker, Note oder Text eintragen · Name antippen = alle Kategorien (auch −1) · Spaltenkopf antippen = sortieren</div>
       <div id="mkNames"></div>
     </div>
     <div id="clsPlan" hidden>
@@ -6329,18 +6338,20 @@ addEventListener('resize',socialMiniHalten);
 
 /* ============ Klasse: Sticker & Klassenliste (je Projekt = Klasse gespeichert) ============ */
 const STICKERS=['⭐','🌟','🏆','👑','🎉','👍','😊','💎','🚀','🌈','🍀','🦄','🦋','🐱','🐝','❤️'];
-const MARK_DEF=()=>[{id:'warn',name:'Verwarnung',icon:'⚠️'},{id:'lob',name:'Lob',icon:'👍'},{id:'hint',name:'Hinweis',icon:'ℹ️'},{id:'hw',name:'Keine Hausaufgabe',icon:'📚'},{id:'karten',name:'Karten',icon:'🟨',type:'cards'},{id:'noten',name:'Noten',icon:'📝',type:'grade'},{id:'frei',name:'Frei',icon:'✏️',type:'text'}];
-const MARK_ICONS=['⚠️','👍','ℹ️','⭐','❗','✅','📚','📝','✏️','🗣️','⏰','🧹','🤝','❌','🟨','🟥'];
+const MARK_DEF=()=>[{id:'warn',name:'Verwarnung',icon:'⚠️'},{id:'lob',name:'Lob',icon:'👍'},{id:'hint',name:'Hinweis',icon:'ℹ️'},{id:'hw',name:'Keine Hausaufgabe',icon:'📚'},{id:'karten',name:'Karten',icon:'🟨',type:'cards'},{id:'joker',name:'Joker',icon:'🃏',type:'joker'},{id:'noten',name:'Noten',icon:'📝',type:'grade'},{id:'frei',name:'Frei',icon:'✏️',type:'text'}];
+const MARK_ICONS=['⚠️','👍','ℹ️','⭐','❗','✅','📚','📝','✏️','🗣️','⏰','🧹','🤝','❌','🟨','🟥','🃏','✨'];
 let quietRun={active:false,red:false,ticks:0,mic:0}, redRun=0;
 let stkEditing=false, mkShow=false, mkCatOpen=false, celT=null;
 function ensureClassData(){ if(!Array.isArray(doc.stickers))doc.stickers=[];
-  if(!doc.marks||!Array.isArray(doc.marks.cats))doc.marks={cats:MARK_DEF(),counts:{},grades:{},texts:{},v:4}; if(!doc.marks.counts)doc.marks.counts={};
+  if(!doc.marks||!Array.isArray(doc.marks.cats))doc.marks={cats:MARK_DEF(),counts:{},grades:{},texts:{},cards:{},joker:{},v:6}; if(!doc.marks.counts)doc.marks.counts={};
   if(!doc.marks.v){ if(!doc.marks.cats.some(c=>c.id==='hw')) doc.marks.cats.push({id:'hw',name:'Keine Hausaufgabe',icon:'📚'}); doc.marks.v=2; }   // neue Standardkategorie einmalig ergänzen
   if(doc.marks.v<3){ if(!doc.marks.cats.some(c=>c.id==='noten')) doc.marks.cats.push({id:'noten',name:'Noten',icon:'📝',type:'grade'}); doc.marks.v=3; }
   if(doc.marks.v<4){ if(!doc.marks.cats.some(c=>c.id==='frei')) doc.marks.cats.push({id:'frei',name:'Frei',icon:'✏️',type:'text'}); doc.marks.v=4; }
   if(doc.marks.v<5){ if(!doc.marks.cats.some(c=>c.id==='karten')){ const i=doc.marks.cats.findIndex(c=>c.id==='noten');   // vor den Noten einsortieren
       doc.marks.cats.splice(i<0?doc.marks.cats.length:i,0,{id:'karten',name:'Karten',icon:'🟨',type:'cards'}); } doc.marks.v=5; }
-  if(!doc.marks.grades) doc.marks.grades={}; if(!doc.marks.texts) doc.marks.texts={}; if(!doc.marks.cards) doc.marks.cards={};
+  if(doc.marks.v<6){ if(!doc.marks.cats.some(c=>c.id==='joker')){ const i=doc.marks.cats.findIndex(c=>c.id==='noten');   // hinter die Karten, vor die Noten
+      doc.marks.cats.splice(i<0?doc.marks.cats.length:i,0,{id:'joker',name:'Joker',icon:'🃏',type:'joker'}); } doc.marks.v=6; }
+  if(!doc.marks.grades) doc.marks.grades={}; if(!doc.marks.texts) doc.marks.texts={}; if(!doc.marks.cards) doc.marks.cards={}; if(!doc.marks.joker) doc.marks.joker={};
 }
 function openClassWin(){ ensureClassData(); $('clsNoteText').value=doc.notes||''; if(!$('clsDates').hidden){ initEvForm(); renderDuty(); renderCal(); } if(!$('clsSeats').hidden) renderSeats(); $('clsName').textContent=doc.name?('· '+doc.name):''; renderStickers(); renderMarks(); if(!$('clsPlan').hidden) renderPlan(); if(mkCatOpen)renderCatEdit(); }
 $('w-class').onclick=()=>{ openClassWin(); toggleWin('win-class'); requestAnimationFrame(mkFitTable); };
@@ -6457,7 +6468,7 @@ function quietDone(){ const q=quietRun; quietRun={active:false,red:false,ticks:0
   addSticker('⭐','Super leise gearbeitet!'); }
 /* --- Klassenliste als Tabelle: Namen alphabetisch, Kategorien als Spalten (Zähler, Haken oder Noten) --- */
 let mkSort={key:'name',dir:1}, mkOrder=null, gdState=null, gdLastArt='kLN';
-const catType=c=>({check:'check',grade:'grade',text:'text',cards:'cards'})[c.type]||'count';
+const catType=c=>({check:'check',grade:'grade',text:'text',cards:'cards',joker:'joker'})[c.type]||'count';
 /* Karten: je Name und Kategorie eine Liste { k:'g'|'r', d:Datum } – gelbe und rote Karten, mehrfach möglich */
 const KARTE={g:{name:'gelbe Karte',ic:'🟨'}, r:{name:'rote Karte',ic:'🟥'}};
 const cardList=(n,c)=>(((doc.marks.cards||{})[n]||{})[c.id])||[];
@@ -6466,6 +6477,29 @@ function setCards(n,c,list){ const C=doc.marks.cards=doc.marks.cards||{}, m=C[n]
 const cardScore=(n,c)=>cardList(n,c).reduce((s,x)=>s+(x.k==='r'?2:1),0);     // rote Karte wiegt schwerer
 function cardChips(host,list){ list.forEach(x=>{ const sp=document.createElement('span'); sp.className='ka '+x.k;
   sp.title=KARTE[x.k].name+' · '+fmtDateDe(x.d); host.appendChild(sp); }); }
+/* --- Joker: jede/r faengt mit drei Karten an (je Kategorie einstellbar).
+   Gespeichert wird, was passiert ist: { k:'e' (eingeloest) | 'v' (verdient), d:Datum }.
+   Frei = Startzahl + verdiente - eingeloeste. So bleibt nachvollziehbar, wann ein
+   Joker gezogen und wann einer dazuverdient wurde. --- */
+const JOKER_STD=3;
+const jokerStart=c=>{ const v=(c.start===undefined||c.start===null)?JOKER_STD:(c.start|0); return Math.max(0,Math.min(9,v)); };
+const jokerList=(n,c)=>(((doc.marks.joker||{})[n]||{})[c.id])||[];
+function setJoker(n,c,list){ const J=doc.marks.joker=doc.marks.joker||{}, m=J[n]=J[n]||{};
+  if(list.length) m[c.id]=list; else delete m[c.id]; if(!Object.keys(m).length) delete J[n]; scheduleAutosave(); }
+const jokerZahl=(n,c,k)=>jokerList(n,c).filter(x=>x.k===k).length;
+const jokerGesamt=(n,c)=>jokerStart(c)+jokerZahl(n,c,'v');
+const jokerFrei=(n,c)=>Math.max(0,jokerGesamt(n,c)-jokerZahl(n,c,'e'));
+const JOKERART={e:{name:'eingelöst',ic:'🃏'},v:{name:'verdient',ic:'✨'}};
+function jokerText(n,c){ const e=jokerZahl(n,c,'e'), v=jokerZahl(n,c,'v');
+  return jokerFrei(n,c)+' von '+jokerGesamt(n,c)+' Jokern frei'
+    +(e?(' · '+e+'× eingelöst'):'')+(v?(' · '+v+'× verdient'):''); }
+function jokerChips(host,n,c){ const frei=jokerFrei(n,c), weg=Math.min(jokerZahl(n,c,'e'),jokerGesamt(n,c));
+  if(frei+weg>6){                                            // viele Karten: eine zeigen, Rest als Zahl
+    const sp=document.createElement('span'); sp.className='jk'+(frei?'':' weg'); host.appendChild(sp);
+    const b=document.createElement('b'); b.style.cssText='font-weight:800;font-size:12.5px;padding-left:3px'; b.textContent='×'+frei; host.appendChild(b); return; }
+  for(let i=0;i<frei;i++){ const sp=document.createElement('span'); sp.className='jk'; host.appendChild(sp); }
+  for(let i=0;i<weg;i++){ const sp=document.createElement('span'); sp.className='jk weg'; host.appendChild(sp); }
+  if(!frei&&!weg){ const b=document.createElement('b'); b.style.cssText='font-weight:600;color:#b6bdc9'; b.textContent='–'; host.appendChild(b); } }
 const textVal=(n,c)=>(((doc.marks.texts||{})[n]||{})[c.id])||'';
 function setText(n,c,v){ const T=doc.marks.texts=doc.marks.texts||{}, m=T[n]=T[n]||{};
   if(v) m[c.id]=v; else delete m[c.id]; if(!Object.keys(m).length) delete T[n]; scheduleAutosave(); }
@@ -6484,6 +6518,7 @@ function mkComputeOrder(names,cols){ const col=cols.find(c=>c.id===mkSort.key);
     if(catType(col)==='grade'){ const A=gradeAvg(a,col), B=gradeAvg(b,col);           // Noten: bester Schnitt zuerst, ohne Note ans Ende
       if(A===null&&B===null) return byName(a,b); if(A===null) return 1; if(B===null) return -1; return ((A-B)*mkSort.dir)||byName(a,b); }
     if(catType(col)==='cards'){ const d=(cardScore(b,col)-cardScore(a,col))*mkSort.dir; return d||byName(a,b); }
+    if(catType(col)==='joker'){ const d=(jokerFrei(b,col)-jokerFrei(a,col))*mkSort.dir; return d||byName(a,b); }
     if(catType(col)==='text'){ const A=textVal(a,col), B=textVal(b,col);                      // Freitext: alphabetisch, leer ans Ende
       if(!A&&!B) return byName(a,b); if(!A) return 1; if(!B) return -1; return (A.localeCompare(B,'de',{sensitivity:'base'})*mkSort.dir)||byName(a,b); }
     const d=(markVal(b,col)-markVal(a,col))*mkSort.dir; return d||byName(a,b); }); }
@@ -6518,7 +6553,8 @@ function renderMarks(){ ensureClassData(); const host=$('mkNames');
   th0.onclick=()=>{ if(mkSort.key==='name') mkSort.dir*=-1; else mkSort={key:'name',dir:1}; mkOrder=null; renderMarks(); };
   const thN=document.createElement('th'); thN.className='mkNrH'; thN.textContent='Nr.'; hr.append(thN,th0);
   cols.forEach(c=>{ const ty=catType(c), th=document.createElement('th');
-    th.title=c.name+({count:' (Zähler)',check:' (Haken)',grade:' (Noten, sortiert nach Schnitt)',text:' (freier Text)',cards:' (gelbe und rote Karten)'}[ty])+' – antippen zum Sortieren';
+    th.title=c.name+({count:' (Zähler)',check:' (Haken)',grade:' (Noten, sortiert nach Schnitt)',text:' (freier Text)',cards:' (gelbe und rote Karten)',
+      joker:' (Joker, '+jokerStart(c)+' zu Beginn)'}[ty])+' – antippen zum Sortieren';
     const ic=document.createElement('span'); ic.className='ic'; ic.textContent=c.icon;
     const nm=document.createElement('span'); nm.className='nm'; nm.textContent=c.name+arrow(c.id); th.append(ic,nm);
     th.onclick=()=>{ if(mkSort.key===c.id) mkSort.dir*=-1; else mkSort={key:c.id,dir:1}; mkOrder=null; renderMarks(); };
@@ -6536,6 +6572,9 @@ function renderMarks(){ ensureClassData(); const host=$('mkNames');
       if(ty==='cards'){ const l=cardList(n,c); td.className='mkCell cards'+(l.length?' has':'');
         if(l.length) cardChips(td,l); else td.appendChild(addHint('+'));
         td.title='antippen = Karte geben oder zurücknehmen'; td.onclick=e=>{ e.stopPropagation(); openCardDlg(n,c,td); }; return; }
+      if(ty==='joker'){ td.className='mkCell joker'+(jokerFrei(n,c)?' has':'');
+        jokerChips(td,n,c); td.title=jokerText(n,c)+' – antippen = einlösen oder verdienen';
+        td.onclick=e=>{ e.stopPropagation(); openJokerDlg(n,c,td); }; return; }
       if(ty==='grade'){ const l=gradeList(n,c); td.className='mkCell grade'+(l.length?' has':'');
         if(l.length) gradeChips(td,l); else td.appendChild(addHint('+'));
         td.title='antippen = Note eintragen'; td.onclick=e=>{ e.stopPropagation(); openGradeDlg(n,c,td); }; return; }
@@ -6581,6 +6620,10 @@ function openMarkMenu(name,anchor){ closeGradeDlg(); const m=$('markMenu'); m.in
     else if(ty==='cards'){ if(mkShow){ const l=cardList(name,cat); if(l.length) cardChips(b,l); else { const bb=document.createElement('b'); bb.textContent='–'; b.appendChild(bb); } }
       b.onclick=e=>{ e.stopPropagation(); openCardDlg(name,cat,anchor); };
       mi.textContent='✎'; mi.title='Karten geben oder zurücknehmen'; mi.onclick=b.onclick; }
+    else if(ty==='joker'){ if(mkShow){ const bb=document.createElement('b'); bb.textContent=jokerFrei(name,cat)+'/'+jokerGesamt(name,cat); b.appendChild(bb); }
+      b.title='Joker einlösen'; b.onclick=e=>{ e.stopPropagation(); jokerBuchen(name,cat,'e'); closeMarkMenu(); };
+      mi.textContent='✨'; mi.title='Joker verdienen';
+      mi.onclick=e=>{ e.stopPropagation(); jokerBuchen(name,cat,'v'); closeMarkMenu(); }; }
     else if(ty==='grade'){ if(mkShow){ const bb=document.createElement('b'); const l=gradeList(name,cat); bb.textContent=l.length?l.map(x=>x.g).join(' '):'–'; b.appendChild(bb); }
       b.onclick=e=>{ e.stopPropagation(); openGradeDlg(name,cat,anchor); };
       mi.textContent='✎'; mi.title='Noten bearbeiten'; mi.onclick=b.onclick; }
@@ -6599,7 +6642,7 @@ function closeMarkMenu(){ $('markMenu').classList.remove('show'); }
 function refreshClassWin(){ if($('win-class').classList.contains('show')){ closeMarkMenu(); closeGradeDlg(); openClassWin(); } }
 document.addEventListener('pointerdown',e=>{
   if($('markMenu').classList.contains('show')&&!e.target.closest('#markMenu')&&!e.target.closest('.mkName')) closeMarkMenu();
-  if($('gradeDlg').classList.contains('show')&&!e.target.closest('#gradeDlg')&&!e.target.closest('.mkCell.grade')&&!e.target.closest('.mkCell.cards')&&!e.target.closest('#markMenu')) closeGradeDlg(); },true);
+  if($('gradeDlg').classList.contains('show')&&!e.target.closest('#gradeDlg')&&!e.target.closest('.mkCell.grade')&&!e.target.closest('.mkCell.cards')&&!e.target.closest('.mkCell.joker')&&!e.target.closest('#markMenu')) closeGradeDlg(); },true);
 function bumpMark(name,cat,d){ ensureClassData(); const v=Math.max(0,markVal(name,cat)+d); setMark(name,cat,v); renderMarks();
   toast((d>0?(cat.icon+' '+cat.name+' für '+name):('−1 '+cat.name+' bei '+name))+(mkShow?(' ('+v+')'):'')); }
 function setCheck(name,cat,on){ ensureClassData(); const was=!!markVal(name,cat); setMark(name,cat,on?1:0); renderMarks();
@@ -6628,6 +6671,50 @@ function renderCardDlg(){ const st=gdState, el=$('gradeDlg'); if(!st)return; el.
       toast(KARTE[x.k].name+' bei '+st.name+' zurückgenommen'); renderMarks(); renderCardDlg(); };
     it.append(sp,tx,del); box.appendChild(it); });
   el.appendChild(box); }
+/* --- Joker einlösen oder verdienen --- */
+function jokerBuchen(name,cat,k){ ensureClassData();
+  if(k==='e'&&jokerFrei(name,cat)<=0){ toast(cat.icon+' '+name+' hat keinen Joker mehr'); return false; }
+  const l=jokerList(name,cat).slice(); l.push({k:k,d:todayIso()}); setJoker(name,cat,l); renderMarks();
+  const frei=jokerFrei(name,cat);
+  toast(k==='e' ? (cat.icon+' Joker eingelöst – '+name+' hat noch '+frei+' von '+jokerGesamt(name,cat))
+                : ('✨ Joker verdient – '+name+' hat jetzt '+frei+' von '+jokerGesamt(name,cat)));
+  return true; }
+function openJokerDlg(name,cat,anchor){ closeMarkMenu(); gdState={name,cat,kind:'joker'};
+  renderJokerDlg(); const el=$('gradeDlg'); el.classList.add('show'); placeNear(el,anchor); }
+function renderJokerDlg(){ const st=gdState, el=$('gradeDlg'); if(!st)return; el.innerHTML='';
+  const head=document.createElement('div'); head.className='gdHead';
+  const ht=document.createElement('span'); ht.textContent=st.cat.icon+' '+st.cat.name+' – '+st.name;
+  const x=document.createElement('span'); x.className='x'; x.textContent='×'; x.onclick=closeGradeDlg; head.append(ht,x); el.appendChild(head);
+  const stand=document.createElement('div'); stand.className='gdRow';
+  jokerChips(stand,st.name,st.cat);
+  const zahl=document.createElement('span'); zahl.style.cssText='font-size:13px;color:#5b6472;margin-left:4px';
+  zahl.textContent=jokerFrei(st.name,st.cat)+' von '+jokerGesamt(st.name,st.cat)+' frei';
+  stand.appendChild(zahl); el.appendChild(stand);
+  const r1=document.createElement('div'); r1.className='gdRow';
+  const leer=jokerFrei(st.name,st.cat)<=0;
+  [['e','ein','🃏 Joker einlösen'],['v','ver','✨ Joker verdienen']].forEach(([k,cl,txt])=>{
+    const b=document.createElement('button'); b.className='kBtn '+cl; b.textContent=txt;
+    if(k==='e'&&leer){ b.disabled=true; b.title=st.name+' hat keinen Joker mehr'; }
+    b.onclick=()=>{ if(jokerBuchen(st.name,st.cat,k)) renderJokerDlg(); }; r1.appendChild(b); });
+  el.appendChild(r1);
+  const l=jokerList(st.name,st.cat);
+  if(!l.length){ const h=document.createElement('div'); h.style.cssText='font-size:12.5px;color:#5b6472';
+    h.textContent='Noch nichts gebucht – '+st.name+' hat alle '+jokerStart(st.cat)+' Joker.'; el.appendChild(h); return; }
+  const box=document.createElement('div'); box.className='gList';
+  const cap=document.createElement('div'); cap.style.cssText='font-size:12px;color:#5b6472';
+  cap.textContent='Bisher: '+jokerZahl(st.name,st.cat,'e')+'× eingelöst, '+jokerZahl(st.name,st.cat,'v')+'× verdient';
+  box.appendChild(cap);
+  l.forEach((it0,i)=>{ const it=document.createElement('div'); it.className='gItem';
+    const sp=document.createElement('span'); sp.className='jk'+(it0.k==='e'?' weg':'');
+    const tx=document.createElement('span'); tx.textContent=JOKERART[it0.k].name+' · '+fmtDateDe(it0.d);
+    const del=document.createElement('button'); del.textContent='×'; del.title='Diesen Eintrag zurücknehmen';
+    del.onclick=()=>{ const ll=jokerList(st.name,st.cat).slice(); ll.splice(i,1); setJoker(st.name,st.cat,ll);
+      toast('Joker ('+JOKERART[it0.k].name+') bei '+st.name+' zurückgenommen'); renderMarks(); renderJokerDlg(); };
+    it.append(sp,tx,del); box.appendChild(it); });
+  el.appendChild(box);
+  const fuss=document.createElement('div'); fuss.style.cssText='font-size:12px;color:#8a93a2';
+  fuss.textContent='Zu Beginn: '+jokerStart(st.cat)+' Joker – unter „Kategorien" änderbar.';
+  el.appendChild(fuss); }
 /* --- Noten eintragen: Note 1–6, Art gLN/kLN, Datum --- */
 function openGradeDlg(name,cat,anchor){ closeMarkMenu(); gdState={name,cat,g:null,a:gdLastArt,d:todayIso(),list:mkShow};
   renderGradeDlg(); const el=$('gradeDlg'); el.classList.add('show'); placeNear(el,anchor); }
@@ -6662,13 +6749,15 @@ function renderGradeDlg(){ const st=gdState, el=$('gradeDlg'); if(!st)return; el
       it.append(sp,tx,del); box.appendChild(it); }); }
   el.appendChild(box); }
 $('mkShow').onclick=()=>{ mkShow=!mkShow; mkOrder=null; renderMarks(); closeMarkMenu(); closeGradeDlg(); };
-$('mkReset').onclick=()=>{ ensureClassData(); if(!confirm('Alle Zähler, Haken, Karten, Noten und Texte dieser Klasse zurücksetzen?'))return;
-  doc.marks.counts={}; doc.marks.grades={}; doc.marks.texts={}; doc.marks.cards={}; mkOrder=null; scheduleAutosave(); renderMarks(); toast('Klassenliste zurückgesetzt'); };
+$('mkReset').onclick=()=>{ ensureClassData(); if(!confirm('Alle Zähler, Haken, Karten, Joker, Noten und Texte dieser Klasse zurücksetzen?'))return;
+  doc.marks.counts={}; doc.marks.grades={}; doc.marks.texts={}; doc.marks.cards={}; doc.marks.joker={}; mkOrder=null; scheduleAutosave(); renderMarks(); toast('Klassenliste zurückgesetzt'); };
 /* --- Drucken: genau die sichtbaren Spalten (samt Namen) in der angezeigten Reihenfolge --- */
 function cellPrintText(n,c){ const ty=catType(c);
   if(ty==='grade') return gradeList(n,c).map(x=>x.g+' ('+x.a+', '+fmtDateDe(x.d).slice(0,6)+')').join('  ');
   if(ty==='cards'){ const l=cardList(n,c), r=l.filter(x=>x.k==='r').length;
     return l.length?[(l.length-r)?((l.length-r)+'× gelb'):'',r?(r+'× rot'):''].filter(Boolean).join(', '):''; }
+  if(ty==='joker'){ const e=jokerZahl(n,c,'e'), v=jokerZahl(n,c,'v');
+    return jokerFrei(n,c)+' von '+jokerGesamt(n,c)+(e?(', '+e+'× eingelöst'):'')+(v?(', '+v+'× verdient'):''); }
   if(ty==='text') return textVal(n,c);
   const v=markVal(n,c); return ty==='check'?(v?'✓':''):(v?String(v):''); }
 /* Schuljahr aus dem Ferienkalender: ab Beginn der Sommerferien zählt schon das neue Schuljahr */
@@ -6717,29 +6806,37 @@ function renderCatEdit(){ ensureClassData(); const el=$('mkCatEdit'); el.innerHT
     const inp=document.createElement('input'); inp.type='text'; inp.value=cat.name;
     inp.oninput=()=>{ if(inp.value.trim()){ cat.name=inp.value.trim(); scheduleAutosave(); } };
     inp.onchange=()=>{ inp.value=cat.name; renderMarks(); };
-    const ty=document.createElement('select'); ty.title='Art: zählen, abhaken, Karten, Noten oder freier Text';
-    [['count','Zähler'],['check','Haken'],['cards','Karten'],['grade','Noten'],['text','Frei']].forEach(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; ty.appendChild(o); });
+    const ty=document.createElement('select'); ty.title='Art: zählen, abhaken, Karten, Joker, Noten oder freier Text';
+    [['count','Zähler'],['check','Haken'],['cards','Karten'],['joker','Joker'],['grade','Noten'],['text','Frei']].forEach(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; ty.appendChild(o); });
     ty.value=catType(cat);
-    ty.onchange=()=>{ const from=catType(cat), to=ty.value, store=t=>t==='grade'?'grades':(t==='text'?'texts':(t==='cards'?'cards':'counts'));
+    /* Nur bei Jokern: wie viele Karten alle zu Beginn haben */
+    const stz=document.createElement('input'); stz.type='number'; stz.min='0'; stz.max='9'; stz.step='1';
+    stz.value=String(jokerStart(cat)); stz.title='Wie viele Joker alle zu Beginn haben';
+    stz.style.cssText='width:58px;flex:0 0 auto;text-align:center'; stz.hidden=catType(cat)!=='joker';
+    stz.onchange=()=>{ cat.start=Math.max(0,Math.min(9,Math.round(+stz.value||0))); stz.value=String(jokerStart(cat));
+      scheduleAutosave(); renderMarks(); };
+    ty.onchange=()=>{ const from=catType(cat), to=ty.value, store=t=>t==='grade'?'grades':(t==='text'?'texts':(t==='cards'?'cards':(t==='joker'?'joker':'counts')));
       if(store(from)!==store(to)){ const S=doc.marks[store(from)]||{};                  // Zähler/Haken, Noten und Text passen nicht ineinander
         if(Object.values(S).some(m=>m[cat.id])&&!confirm('Beim Wechsel der Art werden die bisherigen Einträge dieser Kategorie gelöscht. Fortfahren?')){ ty.value=from; return; }
         Object.values(S).forEach(m=>delete m[cat.id]); }
       else if(to==='check'){ const lossy=Object.values(doc.marks.counts).some(m=>(m[cat.id]||0)>1);
         if(lossy&&!confirm('Aus Zählern werden Haken – die Anzahl geht dabei verloren. Fortfahren?')){ ty.value=from; return; }
         Object.values(doc.marks.counts).forEach(m=>{ if(m[cat.id]) m[cat.id]=1; }); }
-      cat.type=to; if(mkSort.key===cat.id) mkSort={key:'name',dir:1}; mkOrder=null; scheduleAutosave(); renderMarks(); };
+      cat.type=to; if(to==='joker'&&cat.start===undefined) cat.start=JOKER_STD;
+      stz.hidden=to!=='joker';
+      if(mkSort.key===cat.id) mkSort={key:'name',dir:1}; mkOrder=null; scheduleAutosave(); renderMarks(); };
     const del=document.createElement('button'); del.className='btn'; del.textContent='×'; del.title='Kategorie löschen';
     del.onclick=()=>{ if(doc.marks.cats.length<=1){ toast('Mindestens eine Kategorie'); return; }
       if(!confirm('Kategorie „'+cat.name+'" samt ihren Einträgen löschen?'))return;
-      doc.marks.cats.splice(i,1); ['counts','grades','texts','cards'].forEach(k=>Object.values(doc.marks[k]||{}).forEach(c=>delete c[cat.id]));
+      doc.marks.cats.splice(i,1); ['counts','grades','texts','cards','joker'].forEach(k=>Object.values(doc.marks[k]||{}).forEach(c=>delete c[cat.id]));
       if(mkSort.key===cat.id) mkSort={key:'name',dir:1}; mkOrder=null; scheduleAutosave(); renderCatEdit(); renderMarks(); };
-    row.append(sel,inp,ty,del); el.appendChild(row); });
+    row.append(sel,inp,ty,stz,del); el.appendChild(row); });
   const add=document.createElement('div'); add.className='row fill'; add.style.cssText='gap:6px;margin-top:8px';
   const ab=document.createElement('button'); ab.className='btn'; ab.textContent='+ Kategorie';
   ab.onclick=()=>{ doc.marks.cats.push({id:'c'+uid(),name:'Neue Kategorie',icon:'⭐',type:'count'}); scheduleAutosave(); renderCatEdit(); renderMarks();
     const ins=el.querySelectorAll('input[type=text]'), last=ins[ins.length-1]; if(last){ last.focus(); last.select(); } };
   const rs=document.createElement('button'); rs.className='btn'; rs.textContent='Standard';
-  rs.onclick=()=>{ if(!confirm('Kategorien auf Verwarnung, Lob, Hinweis, Keine Hausaufgabe, Karten, Noten und Frei zurücksetzen?'))return; doc.marks.cats=MARK_DEF(); mkSort={key:'name',dir:1}; mkOrder=null; scheduleAutosave(); renderCatEdit(); renderMarks(); };
+  rs.onclick=()=>{ if(!confirm('Kategorien auf Verwarnung, Lob, Hinweis, Keine Hausaufgabe, Karten, Joker, Noten und Frei zurücksetzen?'))return; doc.marks.cats=MARK_DEF(); mkSort={key:'name',dir:1}; mkOrder=null; scheduleAutosave(); renderCatEdit(); renderMarks(); };
   add.append(ab,rs); el.appendChild(add); }
 
 /* ============ Stundenplan (gehört zur Klasse = zum Projekt) ============ */
@@ -8872,7 +8969,7 @@ function renderStudentsInfo(){ const n=(doc.students||[]).length; $('classInfo')
   if(document.activeElement!==$('classText')) $('classText').value=(doc.students||[]).join('\n'); }
 $('classText').addEventListener('input',()=>{ doc.students=$('classText').value.split('\n').map(s=>s.trim()).filter(Boolean); refreshClassWin(); nameUsed=new Set(); const n=doc.students.length; $('classInfo').textContent=n?(n+' Namen in „'+curProjName()+'"'):('Keine Namen in „'+curProjName()+'".'); scheduleAutosave(); });
 function renderProjects(){ [ 'projectSelect','barProject' ].forEach(id=>{ const sel=$(id); if(!sel)return; sel.innerHTML=''; projects.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);}); sel.value=activeId; }); renderStudentsInfo(); refreshClassWin(); }
-function blankDoc(name){ doc.pages=[newPage()]; doc.cur=0; doc.settings=DEFSET(); doc.students=[]; doc.notes=''; doc.duties=null; doc.seating=null; doc.stickers=[]; doc.marks={cats:MARK_DEF(),counts:{},grades:{},texts:{},v:4}; doc.name=name; nameUsed=new Set(); gruppenVergessen(); applySettingsUI(); }
+function blankDoc(name){ doc.pages=[newPage()]; doc.cur=0; doc.settings=DEFSET(); doc.students=[]; doc.notes=''; doc.duties=null; doc.seating=null; doc.stickers=[]; doc.marks={cats:MARK_DEF(),counts:{},grades:{},texts:{},cards:{},joker:{},v:6}; doc.name=name; nameUsed=new Set(); gruppenVergessen(); applySettingsUI(); }
 /* Beim Wechsel der Klasse fällige Termine/Erinnerungen dieser Klasse nachholen */
 async function loadProject(id){ projLoading=true;
   let s=projCache.get(id); if(s==null){ try{ s=await PDB.get(id); }catch(e){} }
@@ -9315,7 +9412,7 @@ function serialize(){ return JSON.stringify({v:4,name:doc.name,settings:doc.sett
 function deserialize(str){ const o=JSON.parse(str); const os=o.settings||{}; doc.settings=Object.assign({bgColor:'white',pattern:'none',penOnly:true,usePressure:true,fingerSelect:false},os); doc.settings.patSize=Object.assign({},os.patSize||{});
   if(os.background!==undefined && os.pattern===undefined){ doc.settings.pattern=(os.background&&os.background!=='white')?os.background:'none'; doc.settings.bgColor='white'; }
   doc.name=o.name||'Projekt'; doc.students=o.students || (o.classes&&o.classes[0]&&o.classes[0].students) || [];
-  doc.notes=typeof o.notes==='string'?o.notes:''; doc.duties=Array.isArray(o.duties)?o.duties:((o.duty&&typeof o.duty==='object')?[o.duty]:null); doc.duty=null; doc.seating=(o.seating&&Array.isArray(o.seating.rows))?o.seating:null; doc.stickers=Array.isArray(o.stickers)?o.stickers:[]; doc.marks=(o.marks&&Array.isArray(o.marks.cats))?o.marks:{cats:MARK_DEF(),counts:{},grades:{},texts:{},v:4};
+  doc.notes=typeof o.notes==='string'?o.notes:''; doc.duties=Array.isArray(o.duties)?o.duties:((o.duty&&typeof o.duty==='object')?[o.duty]:null); doc.duty=null; doc.seating=(o.seating&&Array.isArray(o.seating.rows))?o.seating:null; doc.stickers=Array.isArray(o.stickers)?o.stickers:[]; doc.marks=(o.marks&&Array.isArray(o.marks.cats))?o.marks:{cats:MARK_DEF(),counts:{},grades:{},texts:{},cards:{},joker:{},v:6};
   doc.plan=(o.plan&&Array.isArray(o.plan.slots)&&o.plan.slots.length)?o.plan:null;
   doc.pages=(o.pages||[{}]).map(p=>({objects:(p.objects||p.strokes||[]).map(x=>({...x,_img:null,_imgs:null})),redo:[],bg:p.bg||null,bgX:p.bgX||0,bgY:p.bgY||0,_img:null,embed:p.embed||null,name:p.name||null,bgColor:p.bgColor||null,pattern:p.pattern||null}));
   // Altlast: „Würfel“ und „Glücksrad“ waren eigene Werkzeuge – sie leben im Zufallswerkzeug weiter
