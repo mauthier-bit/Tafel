@@ -235,6 +235,8 @@ function neuerCode(){                       /* der Auftrag steckt im Link – al
     qr(url); hoehen();
   },350);
 }
+/* Achtung: Der Schluessel a gehoert dem Arbeitsauftrag. Ein Werkzeug darf ihn im
+   eigenen Paket nicht belegen - er wird hier ueberschrieben bzw. geloescht. */
 async function bauenUrl(datei,inhalt){
   const paket=Object.assign({},inhalt);
   const txt=(auftrag||'').trim();

@@ -29,6 +29,9 @@ Allgemeine Regeln für alle Projekte stehen in `~/git/CLAUDE.md`.
     Außerhalb der Homebildschirm-App ändert sich nichts. jsPDF und shot.js werden bei Bedarf nachgeladen.
   - `teilen.js` → `TafelTeilen` (Zustand als Link/QR, `#t=…` deflate+base64url). Braucht **immer** zusätzlich
     `vendor/qrcode.min.js`. Link zeigt fest auf `https://mauthier-bit.github.io/Tafel/<datei>` (Groß-/Kleinschreibung zählt).
+    **Der Schlüssel `a` im geteilten Paket gehört `teilen.js`** (Arbeitsauftrag): `bauenUrl()` setzt ihn bzw. löscht ihn.
+    Ein Werkzeug darf `a` also nicht selbst belegen – der eigene Wert geht sonst still verloren (so geschehen in
+    `vierecke.html` und `zuordnen.html`, dort jetzt `ab`/`ga` bzw. `as`). Alle anderen Schlüssel sind frei.
   - `lehrplan.js` → `TafelLehrplan.oeffnen(…)` (gemeinsames Auswahlfenster für Bibliotheksaufgaben, sortiert nach Titel).
   - `speech.js` → `TafelSpeech` (webkitSpeechRecognition de-DE), `venn.js`, `h5p.js`, `pptx.js`.
   - Datenbibliotheken: `lehrplan-glossar.js`, `lehrplan-texte.js`, `zuordnen-bibliothek.js`, `reihenfolge-bibliothek.js`,
