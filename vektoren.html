@@ -547,6 +547,7 @@
       <label>Vorlage
         <select id="kbVorlage">
           <option value="auto">Beschleunigendes Auto</option>
+          <option value="rad">Fahrrad bergab</option>
           <option value="schirm">Fallschirmspringer</option>
           <option value="kreis">Kreisbewegung</option>
           <option value="filter">Geschwindigkeitsfilter (Wien-Filter)</option>
@@ -862,6 +863,14 @@
       <i>v²</i>. Am Anfang bleibt viel Kraft übrig, später immer weniger – und bei Gleichgewicht
       ist die Höchstgeschwindigkeit erreicht, obwohl der Motor unverändert zieht. Mit c<sub>w</sub>
       und Stirnfläche läßt sich zeigen, wovon sie abhängt.</li>
+    <li><b>Fahrrad bergab:</b> Der Fahrer tritt nicht – bergab zieht nur ein <i>Teil</i> der
+      Gewichtskraft am Rad, die <b>Hangabtriebskraft m·g·sin α</b>. Sie bleibt immer gleich groß,
+      der Luftwiderstand wächst mit <i>v²</i>. Am Anfang ist die Beschleunigung deshalb
+      a = g·sin α, am Ende herrscht <b>Gleichgewicht</b>: Luftwiderstand und Hangabtriebskraft
+      sind entgegengesetzt gleich groß, und das Rad rollt gleich schnell weiter, <i>ohne</i> daß
+      gebremst wird. Mit dem Winkel läßt sich zeigen, wovon die Hangabtriebskraft abhängt
+      (die Aufschrift nennt auch die Steigung in Prozent). Roll- und Lagerreibung sind
+      weggelassen, damit das Gleichgewicht genau zwischen diesen beiden Kräften entsteht.</li>
     <li><b>Fallschirmspringer:</b> vier Abschnitte in einem Bild – Absprung (die Luft bremst noch
       kaum, a ≈ g), freier Fall bis zum Gleichgewicht (gleichbleibende Geschwindigkeit, rund
       200 km/h), Öffnen des Schirms (die Luftkraft ist plötzlich ein Vielfaches der
@@ -4280,7 +4289,9 @@ auto:{ name:'Beschleunigendes Auto',
     return [{k:'an',basis:'F',index:'Antrieb',fx:p.F,fy:0,farbe:'#7c3aed'},
             {k:'luft',basis:'F',index:'Luft',fx:-FL,fy:0,farbe:'#dc2626'}]; },
   vEnd(p){ return Math.sqrt(2*p.F/(p.cw*RHOL*p.A)); },
-  tMax(p){ const ve=this.vEnd(p); return 2.4*p.m*ve/p.F; },      /* bis fast zur Höchstgeschwindigkeit */
+  /* So lange, daß am Ende wirklich Gleichgewicht herrscht (3 Zeitkonstanten:
+     es fehlt dann noch ein halbes Prozent zur Höchstgeschwindigkeit). */
+  tMax(p){ const ve=this.vEnd(p); return 3*p.m*ve/p.F; },
   tempo(p){ return this.tMax(p)/14; },
   bereich(p,t,s){ const b=Math.max(28,this.vEnd(p)*0.62);
     return {x1:s.x-b*0.3, x2:s.x+b*0.7, y1:-b*0.07, y2:b*0.16}; },
@@ -4324,6 +4335,129 @@ auto:{ name:'Beschleunigendes Auto',
       ['Geschwindigkeit',Z(s.vx,1)+' m/s = '+Z(s.vx*3.6,0)+' km/h'],
       ['Höchstgeschwindigkeit',Z(ve,1)+' m/s = '+Z(ve*3.6,0)+' km/h'],
       ['zurückgelegter Weg',Z(s.x,0)+' m']]; } },
+
+/* ---------- Fahrrad bergab ----------
+   Der Fahrer tritt nicht. Bergab zieht nur ein Teil der Gewichtskraft am Rad:
+   die Hangabtriebskraft F_Hang = m·g·sin α. Sie bleibt immer gleich groß, der
+   Luftwiderstand wächst dagegen mit dem Quadrat der Geschwindigkeit. Am Anfang
+   bleibt deshalb fast die ganze Hangabtriebskraft übrig (das Rad wird rasch
+   schneller), später immer weniger - und sobald der Luftwiderstand ebenso groß
+   ist wie die Hangabtriebskraft, ändert sich die Geschwindigkeit nicht mehr.
+   Roll- und Lagerreibung bleiben hier außer Betracht, damit das Gleichgewicht
+   genau zwischen diesen beiden Kräften entsteht. */
+rad:{ name:'Fahrrad bergab',
+  eh:{ l:{f:1,e:'m',n:0}, t:{f:1,e:'s',n:1}, v:{f:1,e:'m/s',n:1},
+       F:{f:1,e:'N',n:0}, a:{f:1,e:'m/s²',n:2} },
+  regler:[{k:'m',kurz:'Masse m',t:'Masse von Fahrer und Rad',min:40,max:130,step:1,e:'kg',nk:0},
+          {k:'al',kurz:'Neigung α',t:'Neigungswinkel der Straße',min:1,max:12,step:0.5,e:'°',nk:1},
+          {k:'cw',kurz:'c<sub>w</sub>',t:'Luftwiderstandsbeiwert von Fahrer und Rad',
+           min:0.6,max:1.3,step:0.05,e:'',nk:2},
+          {k:'A',kurz:'Stirnfläche A',t:'Angeströmte Fläche des Fahrers',
+           min:0.25,max:0.8,step:0.05,e:'m²',nk:2}],
+  std:{m:85,al:5,cw:0.9,A:0.5},
+  /* Einheitsvektor längs der Straße, bergab nach rechts */
+  ri(p){ const a=p.al*RAD; return {a, ex:Math.cos(a), ey:-Math.sin(a)}; },
+  FH(p){ return p.m*GK*Math.sin(p.al*RAD); },
+  masse(p){ return p.m; },
+  start(){ return {x:0,y:0,vx:0,vy:0}; },
+  kraefte(p,s){ const r=this.ri(p), FH=this.FH(p);
+    const v=Math.hypot(s.vx,s.vy), FL=0.5*p.cw*RHOL*p.A*v*v;
+    return [{k:'hang',basis:'F',index:'Hang',fx:FH*r.ex,fy:FH*r.ey,farbe:'#2563eb'},
+            {k:'luft',basis:'F',index:'Luft',fx:-FL*r.ex,fy:-FL*r.ey,farbe:'#dc2626'}]; },
+  vEnd(p){ return Math.sqrt(2*this.FH(p)/(p.cw*RHOL*p.A)); },
+  /* drei Zeitkonstanten: am Ende fehlt ein halbes Prozent zur Höchstgeschwindigkeit */
+  tMax(p){ const ve=this.vEnd(p); return 3*p.m*ve/this.FH(p); },
+  tempo(p){ return this.tMax(p)/14; },
+  /* Die Kamera fährt mit; bei steiler Straße sitzt das Rad höher im Bild,
+     damit die Strecke bergab noch zu sehen ist. */
+  bereich(p,t,s){ const b=Math.max(26,this.vEnd(p)*0.6);
+    return {x1:s.x-b*0.32, x2:s.x+b*0.68,
+            y1:s.y-b*(0.06+0.75*Math.tan(p.al*RAD)), y2:s.y+b*0.17}; },
+  szene(c,A,p,t,s){ const al=p.al*RAD, tn=Math.tan(al), ca=Math.cos(al), sa=Math.sin(al);
+    const xl=(0-A.X(0))/A.sc, xr=(A.w-A.X(0))/A.sc;   /* sichtbarer Bereich in Metern */
+    const Yl=A.Y(-tn*xl), Yr=A.Y(-tn*xr);
+    c.save();
+    c.fillStyle='#eff6ff'; c.fillRect(0,0,A.w,A.h);
+    /* Wolken an festen Stellen - an ihnen sieht man, daß das Rad vorankommt */
+    c.fillStyle='#ffffff';
+    for(let x=Math.floor((xl-32)/16)*16; x<xr+32; x+=16){
+      [[0,6.2,1.7,0.55],[8,8.6,1.2,0.4]].forEach(([dx,hh,rw,rh])=>{
+        const X=A.X(x+dx), Y=A.Y(-tn*(x+dx)+hh);
+        if(X<-120||X>A.w+120) return;
+        c.beginPath(); c.ellipse(X,Y,rw*A.sc,rh*A.sc,0,0,7); c.fill();
+        c.beginPath(); c.ellipse(X-rw*A.sc*0.35,Y+rh*A.sc*0.3,rw*A.sc*0.5,rh*A.sc*0.75,0,0,7);
+        c.fill(); }); }
+    /* der Berg mit der Straße darauf */
+    const dicke=Math.max(4,0.5*A.sc);
+    c.fillStyle='#dcfce7';
+    c.beginPath(); c.moveTo(0,Yl); c.lineTo(A.w,Yr);
+    c.lineTo(A.w,A.h+900); c.lineTo(0,A.h+900); c.closePath(); c.fill();
+    c.strokeStyle='#64748b'; c.lineWidth=dicke; c.lineCap='butt';
+    c.beginPath(); c.moveTo(0,Yl+dicke/2); c.lineTo(A.w,Yr+dicke/2); c.stroke();
+    /* Mittellinien alle 25 m längs der Straße, Aufschrift alle 100 m */
+    const st=10;
+    const w0=Math.max(0,Math.floor((xl/ca-120)/st)*st), lang=Math.max(5,A.sc*2.2);
+    c.strokeStyle='#f8fafc'; c.lineWidth=Math.max(1.6,dicke*0.3);
+    for(let d=w0; d<xr/ca+120; d+=st){
+      const X=A.X(d*ca), Y=A.Y(-d*sa)+dicke/2;
+      if(X<-40||X>A.w+40) continue;
+      c.beginPath(); c.moveTo(X,Y); c.lineTo(X+ca*lang,Y+sa*lang); c.stroke();
+      if(d%50===0) marke(c,X-14,Y+dicke+18,Z(d,0)+' m','#64748b',10.5); }
+    /* Neigungswinkel: waagrechter Vergleichsstrich und Bogen */
+    const xq=xl+(xr-xl)*0.07, Xq=A.X(xq), Yq=A.Y(-tn*xq);
+    const lw=Math.max(46,A.sc*2.4);
+    c.setLineDash([4,4]); c.strokeStyle='#94a3b8'; c.lineWidth=1.3;
+    c.beginPath(); c.moveTo(Xq,Yq); c.lineTo(Xq+lw,Yq); c.stroke();
+    c.setLineDash([]);
+    c.strokeStyle='#475569'; c.lineWidth=1.5;
+    c.beginPath(); c.arc(Xq,Yq,lw*0.66,0,al); c.stroke();
+    marke(c,Xq+lw*0.74*Math.cos(al/2),Yq+lw*0.74*Math.sin(al/2)+13,
+      'α = '+Z(p.al,1)+'°','#475569',11.5);
+    c.restore(); },
+  koerper(c,A,p,t,X,Y){
+    const L=Math.max(26,A.sc*1.75), r=L*0.2;
+    c.save(); c.translate(X,Y); c.rotate(p.al*RAD);
+    c.lineJoin='round'; c.lineCap='round';
+    /* Räder */
+    c.strokeStyle='#1f2937'; c.lineWidth=Math.max(1.8,L*0.045);
+    [-0.4,0.4].forEach(f=>{ c.beginPath(); c.arc(L*f,-r,r,0,7); c.stroke(); });
+    /* Rahmen mit Sattel und Lenker */
+    const hi=[-0.4*L,-r], vo=[0.4*L,-r], tl=[-0.02*L,-r*0.95],
+          sa=[-0.26*L,-r-L*0.33], le=[0.3*L,-r-L*0.36];
+    c.strokeStyle='#334155'; c.lineWidth=Math.max(1.6,L*0.035);
+    c.beginPath();
+    c.moveTo(hi[0],hi[1]); c.lineTo(sa[0],sa[1]); c.lineTo(tl[0],tl[1]); c.lineTo(hi[0],hi[1]);
+    c.moveTo(sa[0],sa[1]); c.lineTo(le[0],le[1]); c.lineTo(vo[0],vo[1]); c.lineTo(tl[0],tl[1]);
+    c.stroke();
+    /* Fahrer: Rumpf leicht nach vorn geneigt, Arm am Lenker, Bein am Tretlager */
+    const hu=[-0.22*L,-r-L*0.38], sch=[0.02*L,-r-L*0.74];
+    c.strokeStyle='#1f2937'; c.lineWidth=Math.max(2,L*0.055);
+    c.beginPath();
+    c.moveTo(hu[0],hu[1]); c.lineTo(sch[0],sch[1]);
+    c.moveTo(sch[0],sch[1]); c.lineTo(le[0],le[1]);
+    c.moveTo(hu[0],hu[1]); c.lineTo(-0.04*L,-r-L*0.14); c.lineTo(tl[0],tl[1]);
+    c.stroke();
+    c.fillStyle='#1f2937';
+    c.beginPath(); c.arc(0.09*L,-r-L*0.88,L*0.1,0,7); c.fill();
+    c.restore(); },
+  phase(p,s){ const v=Math.hypot(s.vx,s.vy), FL=0.5*p.cw*RHOL*p.A*v*v, FH=this.FH(p);
+    if(FL>=0.97*FH) return 'Gleichgewicht: Luftwiderstand und Hangabtriebskraft sind entgegengesetzt '
+      +'gleich groß – das Rad rollt gleich schnell weiter, ohne daß gebremst wird';
+    if(v<0.6) return 'Am Anfang bremst die Luft noch kaum: es wirkt fast nur die '
+      +'Hangabtriebskraft, also a = g·sin α';
+    return 'Die Hangabtriebskraft ist noch größer als der Luftwiderstand – das Rad wird '
+      +'schneller, aber immer langsamer schneller'; },
+  werte(p,t,s){ const v=Math.hypot(s.vx,s.vy), FL=0.5*p.cw*RHOL*p.A*v*v,
+    FH=this.FH(p), re=FH-FL, ve=this.vEnd(p);
+    return [['Gewichtskraft',ZN(p.m*GK)],
+      ['Hangabtriebskraft m·g·sin α',ZN(FH)],
+      ['Luftwiderstand',ZN(FL)],
+      ['übrige Kraft F<sub>res</sub>',ZN(re)+(re<FH*0.03?' (Gleichgewicht)':'')],
+      ['Beschleunigung a = F<sub>res</sub> : m',Z(re/p.m,2)+' m/s²'],
+      ['Geschwindigkeit',Z(v,1)+' m/s = '+Z(v*3.6,0)+' km/h'],
+      ['Höchstgeschwindigkeit',Z(ve,1)+' m/s = '+Z(ve*3.6,0)+' km/h'],
+      ['Neigung',Z(p.al,1)+'° = '+Z(100*Math.tan(p.al*RAD),0)+' %'],
+      ['Weg längs der Straße',Z(Math.hypot(s.x,s.y),0)+' m']]; } },
 
 /* ---------- Fallschirmspringer ----------
    Vier Abschnitte in einem Bild: Beim Absprung ist die Luftkraft noch klein
@@ -5149,7 +5283,12 @@ function uebernehmen(d){
   $('kVorlage').value=data.kraft.vorlage; $('kSkala').value=data.kraft.skala;
   $('bVorlage').value=data.bew.vorlage; $('bSkala').value=data.bew.skala;
   $('bSkalaA').value=data.bew.skalaA;
+  $('kbVorlage').value=data.kb.vorlage;
+  $('kbSkalaF').value=data.kb.skalaF; $('kbSkalaV').value=data.kb.skalaV;
   kReglerBauen(); bReglerBauen(); bPfeileBauen(); bZeit(0);
+  /* Die Regler und Pfeilknöpfe des Reiters „Kräfte & Bewegung“ gehören zur
+     Vorlage - bei einem geteilten Aufbau müssen sie neu gebaut werden. */
+  kbReglerBauen(); kbPfeileBauen(); kbZeit(0);
   setTab(data.tab,true); }
 
 addEventListener('message',e=>{ if(window.parent===window||e.source!==window.parent) return;

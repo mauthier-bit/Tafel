@@ -5718,7 +5718,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       eigenen Regler (20–300 %), der nur bei den Würfen erscheint.
     - Beim Wurf zeigen gestrichelte Linien die beiden Teilbewegungen getrennt: **gleichförmig**
       waagerecht und **freier Fall** senkrecht.
-  - **Reiter „Kräfte & Bewegung" (Physik 8–12): sechs Vorlagen zum Grundgesetz der Mechanik.**
+  - **Reiter „Kräfte & Bewegung" (Physik 8–12): sieben Vorlagen zum Grundgesetz der Mechanik.**
     Gemeinsam ist allen: **Die Bewegung ändert sich nur, wenn die Kräfte sich nicht aufheben.**
     Die Bahn ist deshalb nicht vorgegeben, sondern wird aus den Kräften gerechnet – aus allen
     Kräften F<sub>res</sub>, daraus a = F<sub>res</sub> : m und daraus Schritt für Schritt die
@@ -5737,7 +5737,16 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     - **Beschleunigendes Auto:** fester Antrieb, Luftwiderstand ½·c<sub>w</sub>·ρ·A·v². Die
       übrige Kraft wird immer kleiner, bei Gleichgewicht ist die Höchstgeschwindigkeit erreicht
       (bei 1200 kg, 1200 N, c<sub>w</sub> 0,30 und 2,2 m²: 55,0 m/s = 198 km/h). Regler für Masse,
-      Antrieb, c<sub>w</sub> und Stirnfläche.
+      Antrieb, c<sub>w</sub> und Stirnfläche. Auto und Fahrrad laufen über drei Zeitkonstanten,
+      am Ende fehlt also ein halbes Prozent zur Höchstgeschwindigkeit – die übrige Kraft ist
+      dann auf ein Prozent zusammengeschmolzen und das Gleichgewicht deutlich zu sehen.
+    - **Fahrrad bergab:** Der Fahrer tritt nicht; bergab wirkt die **Hangabtriebskraft**
+      m·g·sin α gegen den Luftwiderstand ½·c<sub>w</sub>·ρ·A·v². Anfangs ist a = g·sin α
+      (bei 5°: 0,85 m/s²), am Ende sind beide Kräfte entgegengesetzt gleich groß (bei 85 kg, 5°,
+      c<sub>w</sub> 0,90 und 0,50 m²: 16,4 m/s = 59 km/h). Regler für Masse, Neigung (1–12°,
+      die Aufschrift nennt auch die Steigung in Prozent), c<sub>w</sub> und Stirnfläche; die
+      Kamera fährt mit, Straßenmarken und Wolken ziehen vorbei. Roll- und Lagerreibung sind
+      weggelassen, damit das Gleichgewicht genau zwischen diesen beiden Kräften entsteht.
     - **Fallschirmspringer:** Absprung (a ≈ g) – freier Fall bis zum Gleichgewicht (rund 43 m/s)
       – Öffnen des Schirms (gut zwei Sekunden Entfaltung, Verzögerung einige g) – Sinken mit
       offenem Schirm (rund 4,4 m/s). Regler für Masse, Fläche im freien Fall, Schirmfläche,
