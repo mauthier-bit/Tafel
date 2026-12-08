@@ -849,7 +849,8 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   starten **im Fenster** statt in einem neuen Tab, **◀ Übersicht** führt zurück. Mit dem Knopf
   **⤢** im Fensterkopf wird das Fenster auf **Vollbild** vergrößert – dann läuft das Spiel so
   groß wie auf einer eigenen Seite, was am Beamer der Normalfall ist; **⤡** holt es zurück an
-  seinen Platz. Die Übersicht hat außerdem bei **jedem Spiel einen Teilen-Knopf**, der einen
+  seinen Platz. Die drei Knöpfe im Fensterkopf stehen in derselben Reihenfolge wie bei allen
+  anderen Fenstern: **Verkleinern, Vollbild, Schließen**. Die Übersicht hat außerdem bei **jedem Spiel einen Teilen-Knopf**, der einen
   QR-Code auf genau dieses Spiel zeigt (siehe Spiele-Suite). Der Service
   Worker hält sie in einem **eigenen Vorrat** (`tafel-spiele`), der ein Tafel-Update übersteht –
   erst wenn `SPIELE_V` in `sw.js` hochgezählt wird, werden sie neu geholt. Das macht
