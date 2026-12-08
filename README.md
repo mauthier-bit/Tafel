@@ -832,9 +832,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   ablesbar**: Zeiger 190 × 112, Balken 190 × 80 und Lampen 44 px – also nur wenig kleiner als in
   der großen Ansicht.
 - **Spiele-Suite** (Diverses, Knopf **Galgenmännchen**): der Knopf öffnet nicht mehr nur ein Spiel,
-  sondern die **ganze Spiele-Suite** in einem eigenen Fenster – 22 fertige Unterrichtsspiele
-  (Galgenmännchen, Bruno, D-Uno, Termino, Memory, Mathe- und Physik-Tabu, Superhirn, Schiffe
-  versenken, Schatzsuche, Breakout …) mit den Filtern der Übersicht (Fach, Jahrgang, Spielform,
+  sondern die **ganze Spiele-Suite** in einem eigenen Fenster – 24 fertige Unterrichtsspiele
+  (Galgenmännchen, Bruno, D-Uno, Termino, Memory, Mathe- und Physik-Tabu, Just Mathe und
+  Just Physik, Superhirn, Schiffe versenken, Schatzsuche, Breakout …) mit den Filtern der Übersicht (Fach, Jahrgang, Spielform,
   Suche). Die Spiele liegen als **Kopie** in `spiele/` und laufen damit auch **offline**; sie
   starten **im Fenster** statt in einem neuen Tab, **◀ Übersicht** führt zurück. Mit dem Knopf
   **⤢** im Fensterkopf wird das Fenster auf **Vollbild** vergrößert – dann läuft das Spiel so
