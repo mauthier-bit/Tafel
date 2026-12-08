@@ -1,11 +1,11 @@
 /* Service Worker – macht die Tafel offline-fähig (App-Shell + Bibliotheken cachen). */
-const CACHE = 'tafel-v917';
+const CACHE = 'tafel-v918';
 const H5P_CACHE = 'tafel-h5p';   // entpackte .h5p-Inhalte (bleiben über App-Updates hinweg erhalten)
 /* Die Spiele-Suite ist gross (rund 4 MB) und aendert sich selten: sie bekommt einen eigenen
    Vorrat, der ein Tafel-Update ueberlebt. Erst wenn SPIELE_V hochgezaehlt wird (also wenn neue
    Spielstaende hereinkopiert wurden), wird er geleert und neu gefuellt. */
 const SPIELE_CACHE = 'tafel-spiele';
-const SPIELE_V = 's4';
+const SPIELE_V = 's5';
 const SPIELE = [
   'spiele/Breakout_Radioaktivitaet.html',
   'spiele/Bruno.html',
@@ -18,6 +18,7 @@ const SPIELE = [
   'spiele/Termino.html',
   'spiele/bewegungsdiagramme.html',
   'spiele/galgenmaennchen.html',
+  'spiele/geobrett-rallye.html',
   'spiele/index.html',
   'spiele/just-mathe.html',
   'spiele/just-physik.html',
