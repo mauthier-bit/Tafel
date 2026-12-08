@@ -138,6 +138,19 @@ const G=[
  ['6x − 3 · (x − 2)','3x + 6'],
  ['(2x)²','4x²'] ] },
 
+/* ---------- Mathematik 7: Vierecke und ihre Symmetrie ----------
+   In Klammern steht jeweils, dass die allgemeine Form gemeint ist: Ein Quadrat ist
+   ja auch ein Rechteck, hat aber vier Symmetrieachsen statt zwei. Ohne diesen Zusatz
+   wäre die Zuordnung nicht eindeutig. */
+{ j:7, g:'Vierecke: Art und Symmetrie', paare:[
+ ['Quadrat','achsensymmetrisch zu vier Achsen, außerdem punktsymmetrisch'],
+ ['Rechteck (kein Quadrat)','achsensymmetrisch zu zwei Achsen durch die Seitenmitten, außerdem punktsymmetrisch'],
+ ['Raute (kein Quadrat)','achsensymmetrisch zu beiden Diagonalen, außerdem punktsymmetrisch'],
+ ['Parallelogramm (kein Rechteck, keine Raute)','nur punktsymmetrisch, keine Symmetrieachse'],
+ ['gleichschenkliges Trapez (kein Parallelogramm)','eine Symmetrieachse durch die Mitten der beiden parallelen Seiten, nicht punktsymmetrisch'],
+ ['Drachenviereck (keine Raute)','eine Symmetrieachse – eine der beiden Diagonalen, nicht punktsymmetrisch'],
+ ['Trapez mit ungleich langen Schenkeln','weder achsen- noch punktsymmetrisch'] ] },
+
 /* ---------- Distributivgesetz: über drei Jahrgangsstufen hinweg dieselbe Idee ---------- */
 { j:5, g:'Distributivgesetz (ganze Zahlen)', paare:[
  ['7 · (20 + 3)','7 · 20 + 7 · 3'],
@@ -632,11 +645,92 @@ const GV=[
  ['Scheinbrüche (gehen glatt auf)', 1, ['4/4','6/3','10/5','12/4','9/9']] ]}
 ];
 
+/* ---------- Mathematik 7: Haus der Vierecke – Figuren einsortieren ----------
+   Gezeichnet wird jede Figur aus vier Eckpunkten: erst drehen, dann in die
+   Bildflaeche einpassen. Gedreht wird mit Absicht, denn ein Quadrat auf der
+   Spitze bleibt ein Quadrat – wer nur waagerechte Seiten kennt, haelt es
+   leicht fuer eine Raute. Bewusst ohne rechte Winkel und Seitenstriche: Die
+   Figuren sollen angeschaut und nicht die Markierungen abgelesen werden.
+
+   Das Haus der Vierecke ist ein Netz und kein Baum – das Quadrat liegt im
+   Rechteck UND in der Raute, die Raute im Parallelogramm UND im Drachen.
+   Das Werkzeug legt eine Menge immer in genau eine andere, deshalb stehen
+   hier die beiden Wege als zwei Aufgaben nebeneinander. Die Figuren sind
+   durchnummeriert (1 bis 16 und 17 bis 27), damit sich die Aufschriften
+   nicht doppeln, wenn jemand beide Aufgaben zusammen uebernimmt – dann
+   stehen die beiden Wege als zwei getrennte Kaesten nebeneinander. */
+function vviereck(punkte, dreh){
+  const a=(dreh||0)*Math.PI/180, co=Math.cos(a), si=Math.sin(a);
+  let p=punkte.map(q=>[q[0]*co-q[1]*si, q[0]*si+q[1]*co]);
+  const xs=p.map(q=>q[0]), ys=p.map(q=>q[1]);
+  const x0=Math.min.apply(null,xs), y0=Math.min.apply(null,ys);
+  const bw=Math.max.apply(null,xs)-x0, bh=Math.max.apply(null,ys)-y0;
+  const sk=Math.min(170/bw, 96/bh);
+  p=p.map(q=>[(q[0]-x0)*sk+(200-bw*sk)/2, (q[1]-y0)*sk+(120-bh*sk)/2]);
+  return ibild('<polygon points="'+p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')+
+    '" fill="#dbeafe" stroke="#2563eb" stroke-width="2.8" stroke-linejoin="round"/>');
+}
+const VE={
+  /* Quadrat */
+  qu:  [[0,0],[10,0],[10,10],[0,10]],
+  /* Rechtecke, kein Quadrat (Seitenverhaeltnis 1,6 / 2,3 / 1,4) */
+  re1: [[0,0],[16,0],[16,10],[0,10]],
+  re2: [[0,0],[21,0],[21,9],[0,9]],
+  re3: [[0,0],[13,0],[13,9],[0,9]],
+  /* Parallelogramme, weder Rechteck noch Raute */
+  pa1: [[0,0],[15,0],[19,9],[4,9]],
+  pa2: [[0,0],[13,0],[20,8],[7,8]],
+  pa3: [[0,0],[12,0],[17,7],[5,7]],
+  pa4: [[0,0],[16,0],[22,10],[6,10]],
+  /* Rauten, kein Quadrat (Winkel 60 Grad bzw. 52 Grad) */
+  ra1: [[0,0],[10,0],[15,8.66],[5,8.66]],
+  ra2: [[0,0],[10,0],[16.16,7.88],[6.16,7.88]],
+  /* Trapeze, kein Parallelogramm */
+  tr1: [[0,0],[14,0],[11,9],[3,9]],        /* gleichschenklig */
+  tr2: [[0,0],[12,0],[7,8],[0,8]],         /* rechtwinklig */
+  tr3: [[0,0],[13,0],[7,8],[2,8]],         /* schief */
+  tr4: [[0,0],[16,0],[13,5],[5,5]],        /* flach, gleichschenklig */
+  /* Drachenvierecke, keine Raute: die beiden Seitenpaare unterscheiden sich
+     deutlich (Verhaeltnis mindestens 1,5), damit nicht geraten werden muss */
+  dr1: [[0,0],[5,4],[0,15],[-5,4]],
+  dr2: [[0,0],[4,7],[0,10],[-4,7]],
+  dr3: [[0,0],[6,4],[0,16],[-6,4]],
+  dr4: [[0,0],[5,4],[14,0],[5,-4]]
+};
+/* [Figur, Drehwinkel] -> Karte mit Bild und neutraler Aufschrift */
+function vkarten(nr, liste){
+  return liste.map(function(x){ return [function(){ return vviereck(VE[x[0]], x[1]); }, 'Viereck '+(nr++)]; });
+}
+
+const GVB=[
+
+{ f:'M', j:7, g:'Haus der Vierecke: Trapez ⊃ Parallelogramm ⊃ Rechteck ⊃ Quadrat', felder:[
+ ['Trapez – mindestens ein Paar paralleler Seiten', 0,
+   vkarten(1, [['tr1',0],['tr2',18],['tr3',-14],['tr4',196]])],
+ ['Parallelogramm – zwei Paare paralleler Seiten', 1,
+   vkarten(5, [['pa1',0],['pa2',29],['pa3',118],['pa4',-37]])],
+ ['Rechteck – vier rechte Winkel', 2,
+   vkarten(9, [['re1',0],['re2',23],['re3',101],['re1',66]])],
+ ['Quadrat – vier gleich lange Seiten und vier rechte Winkel', 3,
+   vkarten(13, [['qu',0],['qu',45],['qu',21],['qu',63]])] ]},
+
+{ f:'M', j:7, g:'Haus der Vierecke: Drachenviereck ⊃ Raute ⊃ Quadrat', felder:[
+ ['Drachenviereck – zwei Paare gleich langer Nachbarseiten', 0,
+   vkarten(17, [['dr1',0],['dr2',34],['dr3',-21],['dr4',72]])],
+ ['Raute – vier gleich lange Seiten', 1,
+   vkarten(21, [['ra1',0],['ra2',27],['ra1',73],['ra2',-41]])],
+ ['Quadrat – eine Raute mit vier rechten Winkeln', 2,
+   vkarten(25, [['qu',0],['qu',45],['qu',34]])] ]}
+
+];
+
+
 window.TafelPaare={
   verfuegbar:()=>G.length>0,
   anzahl:()=>G.reduce((s,g)=>s+g.paare.length,0)+GR.reduce((s,g)=>s+g.felder.reduce((t,f)=>t+f[1].length,0),0)
     +GV.reduce((s,g)=>s+g.felder.reduce((t,f)=>t+f[2].length,0),0)
-    +GB.reduce((s,g)=>s+g.felder.reduce((t,f)=>t+f[1].length,0),0),
+    +GB.reduce((s,g)=>s+g.felder.reduce((t,f)=>t+f[1].length,0),0)
+    +GVB.reduce((s,g)=>s+g.felder.reduce((t,f)=>t+f[2].length,0),0),
   /* gleiche Struktur wie die anderen Quellen: b = linke Karte, e = rechte Karte.
      Gruppeneinträge bringen zusätzlich k = die Karten, die in dieses Feld gehören. */
   daten(){ const out=[];
@@ -648,6 +742,10 @@ window.TafelPaare={
        beim Übernehmen wiederhergestellt. */
     let nr=0;
     GV.forEach(gr=>gr.felder.forEach(f=>out.push({ f:gr.f||'M', j:gr.j, g:gr.g, b:f[0], e:f[2].join(' · '), k:f[2].slice(), t:f[1], ord:nr++ })));
+    /* ineinander liegende Mengen mit Bildkarten (Haus der Vierecke) */
+    GVB.forEach(gr=>gr.felder.forEach(f=>out.push({ f:gr.f||'M', j:gr.j, g:gr.g, b:f[0],
+      e:f[2].map(k=>k[1]).join(' · '), k:f[2].map(k=>k[1]),
+      kbild:()=>f[2].map(k=>[k[0](),k[1]]), t:f[1], ord:nr++, art:'figur' })));
     /* Bildkarten: k sind die Zeilen (Vorschau), kbild liefert Bild + Zeile je Karte */
     GB.forEach(gr=>gr.felder.forEach(f=>out.push({ f:gr.f||'Ph', j:gr.j, g:gr.g, b:f[0],
       e:f[1].map(k=>k[1]).join(' · '), k:f[1].map(k=>k[1]),

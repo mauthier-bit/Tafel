@@ -1427,6 +1427,26 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Absicht: Es bewegt sich etwas, der Fluss ändert sich trotzdem **nicht** – einmal, weil die
     Schlaufe im Feld bleibt, einmal, weil durch die hochkant stehende Schlaufe gar kein Fluss geht.
     Die Bilder werden beim Übernehmen gezeichnet.
+  - **Vierecke: Art und Symmetrie** (Jgst. 7, sieben Paare): Quadrat ↔ vier Symmetrieachsen und
+    punktsymmetrisch, Raute ↔ beide Diagonalen als Achsen, Parallelogramm ↔ nur punktsymmetrisch,
+    gleichschenkliges Trapez ↔ eine Achse durch die Mitten der parallelen Seiten, Drachenviereck ↔
+    eine Diagonale als Achse, Trapez mit ungleichen Schenkeln ↔ gar keine Symmetrie. In Klammern
+    steht jeweils die Einschränkung („Rechteck (kein Quadrat)"), denn ein Quadrat ist auch ein
+    Rechteck – ohne diesen Zusatz wäre die Zuordnung nicht eindeutig.
+  - **Haus der Vierecke** (Jgst. 7, **27 Figurenkarten** in zwei Aufgaben): Die Karten zeigen
+    **gezeichnete Vierecke**, einsortiert wird in **ineinander liegende Mengen** – gesucht ist
+    immer die **kleinste passende**. Ein Quadrat im Feld „Rechteck" ist deshalb nicht falsch,
+    sondern **orange**: richtig, aber es geht genauer. Weil das Haus der Vierecke ein **Netz**
+    ist (das Quadrat liegt im Rechteck *und* in der Raute, die Raute im Parallelogramm *und* im
+    Drachenviereck), das Werkzeug aber jede Menge in genau **eine** andere legt, stehen die beiden
+    Wege als zwei Aufgaben nebeneinander: **Trapez ⊃ Parallelogramm ⊃ Rechteck ⊃ Quadrat**
+    (16 Figuren) und **Drachenviereck ⊃ Raute ⊃ Quadrat** (11 Figuren). Übernimmt man beide
+    zusammen, erscheinen sie als zwei getrennte Kästen; die Figuren sind deshalb durchgehend
+    von 1 bis 27 nummeriert. Jede Figur ist **gedreht** gezeichnet – ein Quadrat auf der Spitze
+    bleibt ein Quadrat –, und es gibt **keine Markierungen** für rechte Winkel oder gleiche
+    Seiten: Es soll die Figur angeschaut und nicht das Zeichen abgelesen werden. Das Trapez ist
+    dabei als Viereck mit **mindestens** einem Paar paralleler Seiten definiert, sonst läge das
+    Parallelogramm nicht darin. Die Bilder werden beim Übernehmen gezeichnet.
   - **Bruch und Dezimalbruch** (Jgst. 6): 1/4 ↔ 0,25, 5/8 ↔ 0,625, 1/3 ↔ 0,333…
   - **Brüche erweitern und kürzen** (Jgst. 6): 2/3 ↔ 8/12, 3/8 ↔ 6/16
   - **Unechter Bruch und gemischte Zahl** (Jgst. 6): 11/4 ↔ 2 3/4, 17/5 ↔ 3 2/5
