@@ -238,7 +238,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **„Beschriftung löschen"**. Umgekehrt macht **„⬚ → Folie"** im Kontextmenü eines **Dokuments
   oder Bildes** aus der angezeigten Seite eine Folie: **Weiß wird durchsichtig**, Schrift, Linien
   und farbige Flächen bleiben stehen (ab fast weiß verschwindet alles, darunter wird weich
-  ausgeblendet, damit die Buchstabenränder nicht ausfransen). So lässt sich ein Arbeitsblatt
+  ausgeblendet, damit die Buchstabenränder nicht ausfransen). Daneben steht
+  **„🎨 → Folie (Farbe tippen)"**: Damit wird **irgendeine andere Farbe** durchsichtig – nach dem
+  Antippen des Knopfes einmal **im Bild auf die Farbe tippen**, die verschwinden soll (zum Beispiel
+  der blaue Hintergrund einer Folienvorlage). Alles, was dieser Farbe nahe kommt, wird
+  durchsichtig, der Rest bleibt; ein Tipp neben das Bild bricht ab. So lässt sich ein Arbeitsblatt
   über ein laufendes Werkzeug legen – man sieht beides zugleich. Vorhandene Notizen kommen mit,
   „Zurück" holt das Dokument wieder. Im **Vollbild** gibt es die Folie im **☰-Menü der Pille**
   („⬚ Folie") – damit lässt sich **über jedem Vollbild** etwas anschreiben, auch über Werkzeugen,
@@ -5434,6 +5438,29 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **✏️ Malen** zeichnet mit dem Stift auf das Bild (**↩** nimmt den letzten Strich zurück),
     **🖼 Bild** fügt ein Foto ein (wird auf 1200 px verkleinert), **🗑 Bild** räumt Bild und Zeichnung
     weg und lässt die Beschriftungen stehen.
+- **Puzzle** (Diverses, `puzzle.html`): ein **Bild**, eine **PDF-Seite** oder eine **eigene Zeichnung**
+  zerschneiden und von der Klasse wieder zusammensetzen lassen.
+  - Im **Bearbeiten-Modus** kommt zuerst die Vorlage: **🖼 Bild** nimmt eine Bilddatei oder die
+    **erste Seite eines PDFs**, **✏️ Zeichnen** lässt mit vier Farben selbst etwas malen (**↩** nimmt
+    den letzten Strich zurück). Dann wird geschnitten, mit drei Scheren:
+    **📏 gerade** (eine Linie ziehen – der Schnitt läuft an beiden Enden bis zum Rand durch),
+    **✂️ frei** (freihändig quer über das Bild) und **🧩 Puzzleteile** (die Vorlage mit echten
+    **Nasen**, Anzahl über **− Spalten × Zeilen +** von 2×2 bis 9×9). Die Schnitte lassen sich
+    **mischen** – erst das Raster, dann noch ein freier Schnitt mitten hindurch. Die rot gestrichelten
+    Linien zeigen, wo geschnitten wird, daneben steht die **Zahl der Teile**; **↩** nimmt den letzten
+    Schnitt zurück, **🗑 Schnitte** räumt alle weg.
+  - Im **Benutzen-Modus** liegen die Teile **gemischt rund um den leeren Rahmen**, wie auf dem Tisch.
+    Jedes Teil wird mit Finger oder Stift an seinen Platz geschoben und **rastet dort ein** (ab etwa
+    3 % der Bildbreite Abstand) – danach liegt es fest. **✓ Prüfen** zählt, wie viele Teile richtig
+    liegen, und umrandet sie kurz grün, **🔀 Mischen** verteilt alles neu, **👁 Vorlage** zeigt das
+    fertige Bild blass im Rahmen (Hilfe für schwierige Vorlagen), **💡 Lösung** legt alles an
+    seinen Platz.
+  - **Die richtige Lage jedes Teils merkt sich das Werkzeug**: Gespeichert werden Vorlage und
+    Schnitte, und daraus entstehen die Teile jedes Mal gleich (fester Zufall je Schnitt). So stimmt
+    der Platz auch dann, wenn man ihn der Form nicht ansieht – etwa bei einem Dokument, das in
+    lauter gleiche Rechtecke geschnitten wurde.
+  - **Teilen** gibt das Puzzle als QR-Code weiter. In einen QR-Code passt kein Foto: Eine **eigene
+    Zeichnung** geht mit, ein eingefügtes **Bild** nicht – das sagt das Werkzeug beim Teilen auch.
   - Dazu die gewohnten Knöpfe: **A− / A+**, **🖼 Tafel / 📋 Kopieren**, **⤴ Teilen** (QR-Code) sowie
     **💾 / 📂** zum Sichern und Laden der Aufgabe als Datei. Ein **eingefügtes Foto ist für einen
     QR-Code zu groß** – dann wird die Aufgabe ohne Bild geteilt und sagt es auch; Vorlagen und
