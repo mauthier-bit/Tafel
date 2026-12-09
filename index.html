@@ -1974,6 +1974,8 @@
       <button class="stepbtn" id="gerM">−</button><span class="stepv" id="gerV">0,7 s</span><button class="stepbtn" id="gerP">+</button>
       <button class="stepbtn" id="gerR" title="Standard" style="width:auto;padding:6px 9px;font-size:13px;font-weight:600">Standard</button>
     </div>
+    <div class="toggle" style="margin-top:8px"><span>Kritzeln löscht<br><small style="color:#888">(etwas mehrfach durchstreichen – dann ist es weg)</small></span><div class="sw2" id="kritzelSw"></div></div>
+    <div class="hint" style="margin-top:6px">Wer eine falsche Zahl ausbessern will, <b>streicht sie mehrfach durch</b> – hin und her wie mit dem Bleistift. Die Tafel erkennt das Gekritzel und löscht, was darunter liegt; der Kritzel selbst wird nicht gezeichnet. Es verschwindet nur, was der Kritzel <b>fast ganz</b> abdeckt, und <b>„Zurück" holt alles wieder</b>. Eingebettete Werkzeuge und Bilder bleiben immer stehen.</div>
     <div class="hint" style="margin-top:6px" id="gerHint">Hält man den Stift am Ende einer gezogenen Linie so lange ruhig auf der Stelle, wird daraus eine <b>gerade Strecke</b> vom Anfang zum gehaltenen Punkt (0,2 s bis 2 s). Kürzer heißt schneller, aber es passiert auch leichter aus Versehen beim langsamen Schreiben.</div>
     <label class="lbl">Scheinwerfer</label>
     <div class="seg" id="spotSeg"><button data-spot="ellipse" class="active">Kreis / Ellipse</button><button data-spot="rect">Rechteck</button></div>
@@ -2062,6 +2064,7 @@ let spotForm='ellipse';          /* Scheinwerfer: 'ellipse' (rund) oder 'rect' (
 let laserMs=700;                 /* so lange leuchtet die Laserspur nach */
 let geradeMs=700;                /* so lange am Ende ruhig halten → aus der Linie wird eine gerade Strecke */
 let geradeAn=true;               /* ob aus einer gehaltenen Linie überhaupt eine Strecke werden soll */
+let kritzelAn=false;             /* Kritzel-Radierer: mehrfaches Durchstreichen löscht das Durchgestrichene */
 let ebGriffe=true;               /* Eckgriffe am eingebetteten Objekt zeigen */
 let popZu=true;                  /* Werkzeugmenues nach der Wahl von selbst schliessen */
 let popWarteMs=200;              /* so lange bleibt es danach noch stehen */
@@ -3265,7 +3268,7 @@ function moveAction(e){ const w=toWorld(e.clientX,e.clientY);
    wird übernommen statt verworfen; sonst fehlt beim schnellen Schreiben jeder zweite Strich. */
 function forceEndStroke(){ clearTimeout(dwellTimer); cancelGeoRay(); hideMeasure(); eraseSnap=null; eraserPos=null; invalidateSnap();
   if(cur){ delete cur._geoRay;
-    if(cur.type==='stroke'){ if(cur.points.length) commit(cur); }
+    if(cur.type==='stroke'){ if(cur.points.length&&!kritzelWeg(cur)) commit(cur); }
     else if(cur.type==='shape' && !cur._guide && cur.shape!=='arc' && Math.hypot(cur.x1-cur.x0,cur.y1-cur.y0)>3) commit(cur);
     cur=null; }
   drawId=null; markDirty(); }
@@ -3280,12 +3283,58 @@ function endAction(e){ clearTimeout(dwellTimer); cancelGeoRay(); hideMeasure(); 
       else if(cur._guide){ const r=Math.hypot(cur.x1-cur.x0,cur.y1-cur.y0); if(r>4){ arcState={cx:cur.x0,cy:cur.y0,r}; toast('Radius gesetzt – jetzt den Bogen ziehen'); } }
       else if(cur.shape==='arc'){ if(Math.abs(cur.a1-cur.a0)>0.03){ delete cur._prev; commit(cur); arcState=null; } }
       else if(Math.hypot(cur.x1-cur.x0,cur.y1-cur.y0)>3) commit(cur);
-    } else if(cur.points.length){ const sh=shapeRecog?recogShape(cur):null;
+    } else if(cur.points.length){ if(kritzelWeg(cur)){ cur=null; markDirty(); return; }
+      const sh=shapeRecog?recogShape(cur):null;
       if(sh){ commit(sh); toast('→ '+((sh.shape==='polygon'&&ECKNAME[(sh.pn||[]).length])||SHAPE_DE[sh.shape]||'Form')); } else commit(cur);
     } cur=null; markDirty(); } }
 /* Im Schreibmodus: am Ende ruhig halten → aus der Linie wird eine gerade Strecke
    (Anfang → gehaltener Punkt). Die Haltezeit steht in den Einstellungen unter „Bedienen". */
 function scheduleStraighten(){ clearTimeout(dwellTimer); if(!geradeAn) return; dwellTimer=setTimeout(()=>{ if(cur&&cur.type==='stroke'&&!cur.rulerSnap&&cur.points.length>2){ cur.points=[cur.points[0],cur.points[cur.points.length-1]]; cur._straight=true; cur.varw=false; markDirty(); toast('→ gerade Strecke'); } },geradeMs); }
+/* ============ Kritzel-Radierer (Schalter „Kritzeln löscht" im Reiter Bedienung) ============ */
+/* Ein Kritzel ist ein Strich, der mehrfach die Richtung wechselt und dabei viel weiter läuft,
+   als sein Kasten groß ist. Gelöscht wird nur, was er fast ganz abdeckt – findet er nichts,
+   bleibt er ein ganz normaler Strich. */
+function istKritzel(o){
+  const P=o.points; if(!P||P.length<12) return false;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,laenge=0;
+  for(let i=0;i<P.length;i++){ const p=P[i];
+    x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y);
+    if(i) laenge+=Math.hypot(p.x-P[i-1].x,p.y-P[i-1].y); }
+  const bw=x1-x0, bh=y1-y0, diag=Math.hypot(bw,bh);
+  if(diag*scale<30) return false;                 /* so klein ist höchstens ein Punkt oder ein Komma */
+  if(laenge<2.4*diag) return false;               /* normale Schrift läuft nicht so oft hin und her */
+  /* Kehrtwenden zählen, einmal waagrecht und einmal senkrecht: Ein Kritzel geht in einer der
+     beiden Richtungen immer wieder vor und zurück - egal, wie sein Kasten liegt. */
+  function kehrten(quer,weite){ if(weite<=0) return 0;
+    const mind=weite*0.35;                        /* ein Richtungswechsel zählt erst ab diesem Ausschlag */
+    let kehr=0, richtung=0, extrem=quer?P[0].x:P[0].y;
+    for(const p of P){ const v=quer?p.x:p.y, d=v-extrem;
+      if(richtung===0){ if(Math.abs(d)>=mind){ richtung=Math.sign(d); extrem=v; } }
+      else if(Math.sign(d)===richtung){ extrem=v; }
+      else if(Math.abs(d)>=mind){ kehr++; richtung=-richtung; extrem=v; } }
+    return kehr; }
+  return Math.max(kehrten(true,bw),kehrten(false,bh))>=4;   /* vier Kehrtwenden = fünfmal darüber, ein „W" reicht nicht */
+}
+/* Gibt true zurück, wenn der Strich als Kritzel verbraucht wurde (dann nicht zeichnen). */
+function kritzelWeg(o){
+  if(!kritzelAn||o.type!=='stroke'||o.rulerSnap||o._straight||tool==='marker') return false;
+  if(!istKritzel(o)) return false;
+  const k=geomBounds(o), objs=page().objects, weg=[];
+  for(const t of objs){
+    if(t.type==='embed'||t.type==='image'||t.type==='doc'||t.locked) continue;   /* Werkzeuge und Bilder bleiben */
+    const b=geomBounds(t), flaeche=Math.max(1,b.w*b.h);
+    const bx=Math.max(0,Math.min(k.x+k.w,b.x+b.w)-Math.max(k.x,b.x));
+    const by=Math.max(0,Math.min(k.y+k.h,b.y+b.h)-Math.max(k.y,b.y));
+    if(bx*by>=0.62*flaeche) weg.push(t);          /* fast ganz durchgestrichen */
+  }
+  if(!weg.length) return false;
+  pushUndo();
+  page().objects=objs.filter(t=>!weg.includes(t));
+  selection=selection.filter(t=>!weg.includes(t));
+  refreshProps(); noteChipZeigen(); refreshEmbedUI(); scheduleAutosave(); markDirty();
+  toast(weg.length===1?'Durchgestrichen – gelöscht':weg.length+' Sachen gelöscht');
+  return true;
+}
 /* ============ Freihand → Form (optional, über den Schalter im Formen-Menü) ============ */
 let shapeRecog=false;
 /* Ramer-Douglas-Peucker: Linienzug vereinfachen, um Ecken zu zählen */
@@ -5907,13 +5956,13 @@ $('pageMenu').addEventListener('pointerdown',e=>e.stopPropagation());
 document.addEventListener('pointerdown',e=>{ if($('pageMenu').classList.contains('show') && !e.target.closest('#pageMenu') && !e.target.closest('.pmBtn') && !e.target.closest('#ppMore')) closePageMenu(); }, true);
 $('setMin').onclick=()=>{ $('settingsbar').classList.toggle('min'); rotateChev('setMin',$('settingsbar').classList.contains('min'),true); saveUI(); positionAnnoToggle(); };
 function rotateChev(id,min){ $(id).querySelector('svg').style.transform=min?'scaleX(-1)':''; }
-function saveUI(){ try{ localStorage.setItem('tafel_ui',JSON.stringify({page:$('pagebar').classList.contains('min'),set:$('settingsbar').classList.contains('min'),side:mainbarSide,theme:barTheme,tint:barTint,favs,versteckt,suLast,suchAn,pxcm:PXCM,pal:palette,cols:toolColors,rec:shapeRecog,wv:2,pp:propPos,ppH:propHint,ent:camEntz,hell:camHell,ob:obenPx,fsp:fsPillOp,pw:penWidth,mw:markerWidth,ew:eraserWidth,sz:streckZeigen,sa:shapeAlpha,spf:spotForm,lup:lupeAn,lupz:lupeZoom,lms:laserMs,gms:geradeMs,gan:geradeAn,pz:popZu,pzw:popWarteMs,pzd:popWegMs,pzv:2,ebg:ebGriffe,rul:{len:ruler.len,color:ruler.color,mm:ruler.mm,nums:ruler.nums,pct:ruler.pct,fs:ruler.fs},geo:{size:geo.size,color:geo.color,mm:geo.mm,nums:geo.nums,fs:geo.fs}})); }catch(e){} }
+function saveUI(){ try{ localStorage.setItem('tafel_ui',JSON.stringify({page:$('pagebar').classList.contains('min'),set:$('settingsbar').classList.contains('min'),side:mainbarSide,theme:barTheme,tint:barTint,favs,versteckt,suLast,suchAn,pxcm:PXCM,pal:palette,cols:toolColors,rec:shapeRecog,wv:2,pp:propPos,ppH:propHint,ent:camEntz,hell:camHell,ob:obenPx,fsp:fsPillOp,pw:penWidth,mw:markerWidth,ew:eraserWidth,sz:streckZeigen,sa:shapeAlpha,spf:spotForm,lup:lupeAn,lupz:lupeZoom,lms:laserMs,gms:geradeMs,gan:geradeAn,kri:kritzelAn,pz:popZu,pzw:popWarteMs,pzd:popWegMs,pzv:2,ebg:ebGriffe,rul:{len:ruler.len,color:ruler.color,mm:ruler.mm,nums:ruler.nums,pct:ruler.pct,fs:ruler.fs},geo:{size:geo.size,color:geo.color,mm:geo.mm,nums:geo.nums,fs:geo.fs}})); }catch(e){} }
 function restoreUI(){ try{ const u=JSON.parse(localStorage.getItem('tafel_ui')||'{}'); if(u.page){$('pagebar').classList.add('min');pageChev(true);} if(u.set){$('settingsbar').classList.add('min');rotateChev('setMin',true);} if(u.side==='right'||u.side==='bottom')mainbarSide=u.side; if(u.theme==='light'||u.theme==='dark')barTheme=u.theme; if(u.tint&&typeof u.tint==='object')barTint=Object.assign(barTint,u.tint); if(Array.isArray(u.favs))favs=u.favs.filter(f=>f!=='w-export').map(f=>f==='w-noise'?'w-zoo':f).filter((f,i,a)=>a.indexOf(f)===i).slice(0,FAV_MAX); if(Array.isArray(u.versteckt))versteckt=u.versteckt.filter(x=>typeof x==='string').filter((x,i,a)=>a.indexOf(x)===i); if(Array.isArray(u.suLast))suLast=u.suLast.filter(x=>typeof x==='string').map(x=>x==='w-noise'?'w-zoo':x).filter((x,i,a)=>a.indexOf(x)===i).slice(0,6); if(u.suchAn===false)suchAn=false;   // PDF-Export sitzt jetzt in den Einstellungen
   if(+u.pxcm>0&&Math.abs(+u.pxcm-37.8)>0.2) PXCM=Math.max(28,Math.min(64,+u.pxcm));   // alter Standard 37,8 → neuer, am iPad gemessener Wert
   if(Array.isArray(u.pal)&&u.pal.length===palette.length&&u.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c))) palette=u.pal.slice();
   if(u.rec){ shapeRecog=true; $('shapeRecogSw').classList.add('on'); $('recogSw2').classList.add('on'); }
   if(u.cols&&typeof u.cols==='object')Object.assign(toolColors,u.cols); if(u.wv===2){ if(+u.pw>0)penWidth=+u.pw; if(+u.mw>0)markerWidth=+u.mw; } if(+u.ew>0)eraserWidth=+u.ew; if(+u.sa>=0&&+u.sa<=1)shapeAlpha=+u.sa; propHint=!!u.ppH; if(+u.hell>=0&&+u.hell<=100) camHell=+u.hell; if(+u.ob>=0&&+u.ob<=48) obenPx=+u.ob; if(+u.fsp>=30&&+u.fsp<=100) fsPillOp=+u.fsp; if(u.ent&&Array.isArray(u.ent.q)&&u.ent.q.length===4) camEntz={an:!!u.ent.an,ar:+u.ent.ar||0,q:u.ent.q.map(p=>({x:+p.x||0,y:+p.y||0}))}; if(u.pp&&isFinite(u.pp.l)&&isFinite(u.pp.t)) propPosSetzen({l:+u.pp.l,t:+u.pp.t}); streckZeigen=!!u.sz;   // ältere Stärken (4 Stufen) verwerfen
-  if(u.spf==='rect'||u.spf==='ellipse') spotForm=u.spf; if(+u.lms>=100&&+u.lms<=3000) laserMs=+u.lms; if(+u.gms>=200&&+u.gms<=2000) geradeMs=+u.gms; if(typeof u.gan==='boolean') geradeAn=u.gan;
+  if(u.spf==='rect'||u.spf==='ellipse') spotForm=u.spf; if(+u.lms>=100&&+u.lms<=3000) laserMs=+u.lms; if(+u.gms>=200&&+u.gms<=2000) geradeMs=+u.gms; if(typeof u.gan==='boolean') geradeAn=u.gan; if(typeof u.kri==='boolean') kritzelAn=u.kri;
   if(typeof u.ebg==='boolean') ebGriffe=u.ebg;
   if(typeof u.pz==='boolean') popZu=u.pz;
   if(u.pzv>=2){ if(+u.pzw>=0&&+u.pzw<=3000) popWarteMs=+u.pzw; if(+u.pzd>=0&&+u.pzd<=3000) popWegMs=+u.pzd; }   /* aeltere Staende: neue Standardzeiten 0,2 s / 0,8 s */
@@ -10085,9 +10134,11 @@ $('fspR').onclick=()=>fsPillSetz(FSP_STD);
 document.querySelectorAll('#spotSeg button').forEach(b=>b.onclick=()=>{ spotForm=b.dataset.spot; spotSegUI(); moveSpot(spotMid.x||W/2,spotMid.y||H/2); saveUI(); });
 const lasSetz=v=>{ laserMs=Math.max(100,Math.min(3000,v)); lasUI(); saveUI(); };
 function gerUI(){ $('gerV').textContent=(geradeMs/1000).toFixed(1).replace('.',',')+' s';
-  $('geradeSw').classList.toggle('on',geradeAn);
+  $('geradeSw').classList.toggle('on',geradeAn); $('kritzelSw').classList.toggle('on',kritzelAn);
   /* 'flex' muss hier stehen – mit '' faellt das display aus dem Stil-Attribut weg und die Knoepfe rutschen nach links */
   $('gerZeile').style.display=geradeAn?'flex':'none'; $('gerHint').style.display=geradeAn?'':'none'; }
+$('kritzelSw').onclick=()=>{ kritzelAn=!kritzelAn; gerUI(); saveUI();
+  toast(kritzelAn?'Kritzeln löscht: an – mehrfach durchstreichen':'Kritzeln löscht: aus'); };
 $('geradeSw').onclick=()=>{ geradeAn=!geradeAn; if(!geradeAn) clearTimeout(dwellTimer); gerUI(); saveUI();
   toast(geradeAn?'Linie gerade ziehen: an':'Linie gerade ziehen: aus'); };
 const gerSetz=v=>{ geradeMs=Math.max(200,Math.min(2000,v)); gerUI(); saveUI(); };

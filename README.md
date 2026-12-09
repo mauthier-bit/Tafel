@@ -209,6 +209,16 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **0,2 s bis 2 s**, Standard **0,7 s**. Kürzer heißt
   schneller, aber es passiert auch leichter aus Versehen beim langsamen Schreiben.
   (Als „ruhig" zählt dabei ein Wackeln bis 14 px.)
+- **Kritzeln löscht** (Einstellungen → Bedienung, Standard **aus**): Wer eine falsche Zahl
+  ausbessern will, **streicht sie mehrfach durch** – hin und her wie mit dem Bleistift. Die Tafel
+  erkennt das Gekritzel, löscht, was darunter liegt, und zeichnet den Kritzel selbst nicht.
+  Erkannt wird ein Strich, der **mindestens viermal die Richtung wechselt** (waagrecht oder
+  senkrecht, jeder Ausschlag mindestens ein Drittel der Kritzelbreite) und dabei **mehr als
+  doppelt so weit läuft, wie sein Kasten groß ist**. Ein großes **W**, ein **m** oder ein
+  Unterstrich hin und zurück reichen dafür **nicht**. Gelöscht wird nur, was der Kritzel zu
+  **mindestens 62 %** abdeckt; findet er nichts, bleibt er ein ganz normaler Strich.
+  **Eingebettete Werkzeuge, Bilder und PDF-Seiten bleiben immer stehen**, der Marker löscht nie,
+  und **„Zurück" holt alles wieder**.
 - **Konstruktionswerkzeuge:** **Kreis** (erster Punkt = Mittelpunkt – bleibt als Punkt sichtbar –,
   aufziehen = Radius, live angezeigt) und **Gerade** (zwei Punkte ziehen, loslassen → Gerade
   durch beide Punkte)
