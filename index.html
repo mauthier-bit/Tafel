@@ -6530,10 +6530,28 @@ function confetti(){ const cvc=document.createElement('canvas');
     if(el<4000&&alive) requestAnimationFrame(step); else cvc.remove(); })(t0); }
 /* Ein gemeinsamer Audio-Kontext für Effekte. Er wird bei einem Tipp (Timer-Start, Sticker) freigeschaltet,
    damit iPadOS den Applaus auch dann abspielt, wenn der Sticker automatisch nach dem Timer kommt. */
-let fxAC=null;
-function fxCtx(){ try{ if(!fxAC||fxAC.state==='closed'){ fxAC=new(window.AudioContext||window.webkitAudioContext)();
+let fxAC=null, fxSitzungGesetzt=false;
+/* iPadOS hält Webton für Hintergrundgeräusch: Der Lautlos-Schalter (bzw. „Stumm“ im Kontrollzentrum)
+   schaltet ihn ab, am Mac nicht. Mit der Tonsitzung „playback“ zählt er als richtige Tonausgabe und
+   ist auch bei Lautlos zu hören (ab iPadOS 16.4; wo es die Einstellung nicht gibt, ändert sich nichts). */
+function fxSitzung(){ if(fxSitzungGesetzt) return; fxSitzungGesetzt=true;
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} }
+function fxCtx(){ try{ fxSitzung();
+    /* iPadOS kann den Tonkontext unterbrechen (Anruf, Sperre, anderes Programm). Ein solcher Kontext
+       bleibt stumm, auch wenn man ihn weiterbenutzt – darum wird er verworfen und neu aufgebaut. */
+    if(fxAC&&(fxAC.state==='closed'||fxAC.state==='interrupted')){ try{ fxAC.close(); }catch(e){} fxAC=null; }
+    if(!fxAC){ fxAC=new(window.AudioContext||window.webkitAudioContext)();
       const b=fxAC.createBuffer(1,1,22050), s0=fxAC.createBufferSource(); s0.buffer=b; s0.connect(fxAC.destination); s0.start(); }   // stummer Ton = Freischalten
-    if(fxAC.state==='suspended') fxAC.resume(); return fxAC; }catch(e){ return null; } }
+    if(fxAC.state!=='running'){ try{ fxAC.resume(); }catch(e){} }
+    return fxAC; }catch(e){ return null; } }
+/* Wartet, bis der Ton wirklich läuft, und ruft dann tun(ac) – sonst tun(null). iPadOS braucht nach
+   dem Antippen einen Augenblick; wer vorher Noten einplant, plant sie in einen stehenden Kontext. */
+function fxBereit(tun){ const ac=fxCtx(); if(!ac){ tun(null); return; }
+  if(ac.state==='running'){ tun(ac); return; }
+  let fertig=false;
+  const los=()=>{ if(fertig)return; fertig=true; tun((fxAC&&fxAC.state==='running')?fxAC:null); };
+  try{ const pr=ac.resume(); if(pr&&pr.then) pr.then(los,los); }catch(e){}
+  setTimeout(los,500); }                                        /* falls iPadOS sich nicht zurückmeldet */
 /* Applaus: viele kurze, gefilterte Rausch-„Klatscher", die anschwellen und ausklingen */
 function applause(dur){ const ac=fxCtx(); if(!ac)return; dur=dur||3.8;
   try{ const sr=ac.sampleRate, n=Math.floor(sr*dur), buf=ac.createBuffer(2,n,sr);
@@ -7523,22 +7541,29 @@ const HB_NOTEN=[['C',.75],['C',.25],['D',1],['C',1],['F',1],['E',2],
 let hbQuellen=[], hbT=null;
 function hbStopp(){ clearTimeout(hbT); hbQuellen.forEach(o=>{ try{ o.stop(); }catch(e){} }); hbQuellen=[];
   const b=$('evShowAct'); if(b) b.disabled=false; }
-function happyBirthday(){ const ac=fxCtx(); if(!ac){ toast('Ton ist hier nicht möglich'); return; }
-  hbStopp(); const b=$('evShowAct'); b.disabled=true;
-  const takt=0.44; let t=ac.currentTime+0.1;
-  HB_NOTEN.forEach(([n,len])=>{ const d=len*takt, f=HB_TON[n];
-    [[f,'triangle',0.20],[f*2,'sine',0.06]].forEach(([hz,form,lau])=>{
+/* Gespielt wird mit zwei durchlaufenden Stimmen (Grundton + Oktave), deren Tonhöhe und Lautstärke
+   für jede Note eingeplant wird. Früher waren es zwei Oszillatoren je Note – 50 Stück auf einmal,
+   die iPadOS nicht zuverlässig abgespielt hat. */
+function happyBirthday(){ hbStopp(); const b=$('evShowAct'); if(b) b.disabled=true;
+  fxBereit(ac=>{
+    if(!ac){ if(b) b.disabled=false;
+      toast('Kein Ton – am iPad hilft meist der Lautlos-Schalter oder die Lautstärke'); return; }
+    const takt=0.44, t0=ac.currentTime+0.25;                    /* kleiner Vorlauf, damit nichts verschluckt wird */
+    [['triangle',1,0.20],['sine',2,0.06]].forEach(([form,fak,lau])=>{
       const os=ac.createOscillator(), g=ac.createGain();
-      os.type=form; os.frequency.value=hz;
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(lau,t+0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+d*0.92);
-      os.connect(g); g.connect(ac.destination); os.start(t); os.stop(t+d);
+      os.type=form; let t=t0;
+      g.gain.setValueAtTime(0.0001,t0);
+      HB_NOTEN.forEach(([n,len])=>{ const d=len*takt;
+        os.frequency.setValueAtTime(HB_TON[n]*fak,t);
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(lau,t+0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+d*0.92);
+        t+=d; });
+      os.connect(g); g.connect(ac.destination); os.start(t0); os.stop(t+0.05);
       hbQuellen.push(os); });
-    t+=d; });
-  confetti();
-  const dauer=(t-ac.currentTime)*1000;
-  clearTimeout(hbT); hbT=setTimeout(()=>{ hbQuellen=[]; b.disabled=false; }, dauer+200); }
+    confetti();
+    const dauer=(HB_NOTEN.reduce((su,[,len])=>su+len,0)*takt+0.5)*1000;
+    clearTimeout(hbT); hbT=setTimeout(()=>{ hbQuellen=[]; if(b) b.disabled=false; }, dauer); }); }
 
 /* ---- Ehrung ---- */
 function ehrEffekte(){ fireworks(); confetti(); applause(5); }

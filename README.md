@@ -821,7 +821,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     selbst. Gefeiert wird im Vollbild mit **Geburtstagstorte** und „Alles Gute zum Geburtstag,
     *Name*!"; haben mehrere am selben Tag Geburtstag, stehen sie zusammen im Fenster. Die
     **Melodie von „Happy Birthday"** spielt die Tafel auf Knopfdruck (selbst erzeugte Töne, kein
-    Nachladen). Der Knopf 🎂 neben einem Namen feiert jederzeit von Hand, auch bei
+    Nachladen; zwei durchlaufende Stimmen). Damit am iPad wirklich etwas zu hören ist, meldet die
+    Tafel ihren Ton als richtige Tonausgabe an (`audioSession` „playback“) – sonst schaltet ihn der
+    Lautlos-Schalter stumm –, baut einen von iPadOS unterbrochenen Tonkanal neu auf und wartet mit
+    dem Einplanen der Noten, bis der Ton tatsächlich läuft. Das gilt auch für Gong, Applaus und
+    Lärmampel. Der Knopf 🎂 neben einem Namen feiert jederzeit von Hand, auch bei
     ausgeschaltetem Schalter. Der **29. Februar** wird in Nicht-Schaltjahren am 28. gefeiert.
   - **🏅 Ehrung.** Name (die Klassenliste schlägt vor) und Anlass eingeben, „Ehrung starten":
     Der Name erscheint groß auf der Tafel, begleitet von **Feuerwerk, Konfetti und Applaus**.
