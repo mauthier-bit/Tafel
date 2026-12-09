@@ -728,7 +728,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     „👥 Namen aus der Klassenliste"), **🎲 Neue Decknamen** lost für alle neu aus, das × rechts oben
     schließt die Liste. **▶ Spielen** verteilt die Decknamen **gemischt und zufällig** über die
     sichtbare Tafel (als gewöhnliche Textobjekte, ein wenig gekippt, in einem gemischten Raster –
-    sie liegen also nicht übereinander) und schließt das Klassen-Fenster. Die echten Namen bleiben
+    sie liegen also nicht übereinander) und schließt das Klassen-Fenster. Auf der Tafel steht jeder
+    Deckname **zweizeilig** (Eigenschaftswort über dem Tier bzw. Ding), damit die Schrift aus der
+    letzten Reihe lesbar bleibt, und hat rechts oben ein **kleines Kreuz**: antippen nimmt diesen
+    Decknamen von der Tafel – praktisch, sobald ein Kind erraten ist. Die echten Namen bleiben
     dabei im Fenster, auf der Tafel stehen nur die Decknamen. **Zurück** nimmt die ganze Verteilung
     in einem Schritt wieder weg. Decknamen werden bei der Klasse gespeichert.
 - **🗒 Notizen** (Reiter im Klassen-Fenster): ein großes Notizfeld zur aktiven Klasse, wird mit

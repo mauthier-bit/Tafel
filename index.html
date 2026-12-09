@@ -2532,6 +2532,7 @@ function drawObjectRaw(o,c){
     if((o.lblV||o.lblE)&&LABEL_SHAPES.includes(o.shape)) drawShapeLabels(c,o,x,y,w,h);
   } else if(o.type==='text'){ c.fillStyle=o.color; c.textBaseline='top'; c.textAlign='left';
     textLines(o,c).forEach((ln,i)=>c.fillText(ln,o.x,o.y+i*o.size*1.3));
+    if(o.memo) malMemoKreuz(c,o);                              /* Klassenmemory: Kreuz zum Wegnehmen */
   } else if(o.type==='image'){ if(o._img){try{c.drawImage(o._img,o.x,o.y,o.w,o.h);}catch(e){}}
     docNotizMalen(c,o,0);                                        /* beschriftetes Bild */
     if(docNote===o){ c.save(); c.shadowColor='rgba(239,68,68,.85)'; c.shadowBlur=18/scale;
@@ -2731,6 +2732,22 @@ function geomBounds(o){
   return {x:0,y:0,w:0,h:0};
 }
 function objBounds(o){ return geomBounds(o); }
+/* Klassenmemory auf der Tafel: rechts neben dem Decknamen sitzt ein kleines Kreuz.
+   Es liegt im ungedrehten Maß des Objekts – gedreht wird erst beim Zeichnen (drawObject). */
+function memoKreuzMitte(o){ const b=geomBounds(o); return {x:b.x+b.w+o.size*0.58, y:b.y+o.size*0.65, r:o.size*0.42}; }
+function malMemoKreuz(c,o){ const p=memoKreuzMitte(o);
+  c.save(); c.globalAlpha=0.5; c.strokeStyle=o.color; c.lineWidth=Math.max(1.2,o.size*0.075); c.lineCap='round'; c.setLineDash([]);
+  c.beginPath(); c.arc(p.x,p.y,p.r,0,6.2832); c.stroke();
+  const k=p.r*0.46;
+  c.beginPath(); c.moveTo(p.x-k,p.y-k); c.lineTo(p.x+k,p.y+k); c.moveTo(p.x+k,p.y-k); c.lineTo(p.x-k,p.y+k); c.stroke();
+  c.restore(); }
+function memoKreuzAt(wx,wy){ const objs=page().objects;
+  for(let i=objs.length-1;i>=0;i--){ const o=objs[i]; if(o.type!=='text'||!o.memo||o.min||o._hidden) continue;
+    let x=wx,y=wy;
+    if(o.rot){ const b=geomBounds(o),cx=b.x+b.w/2,cy=b.y+b.h/2,l=worldToLocal(wx,wy,cx,cy,o.rot); x=l.x; y=l.y; }
+    const p=memoKreuzMitte(o);
+    if(Math.hypot(x-p.x,y-p.y)<=p.r+10/scale) return o; }
+  return null; }
 
 const invalidateSnap=()=>{};   // (früher Zwischen-Canvas; wieder entfernt, es wird immer vollständig gezeichnet)
 function redraw(){
@@ -3408,7 +3425,13 @@ function screenHandleAt(sx,sy){ const L=handleList();
   for(const h of L) if(h.role==='form'&&Math.hypot(h.x-sx,h.y-sy)<16) return h;   /* dann der gelbe */
   for(const h of L){ if(Math.hypot(h.x-sx,h.y-sy)<15) return h; } return null; }
 function startSelect(e,w){
-  const now=performance.now(); const hit=hitObject(w.x,w.y);
+  const now=performance.now();
+  // 0) Klassenmemory: Kreuz am Decknamen angetippt -> Decknamen von der Tafel nehmen
+  const mk=memoKreuzAt(w.x,w.y);
+  if(mk){ const objs=page().objects, i=objs.indexOf(mk);
+    if(i>=0){ pushUndo(); objs.splice(i,1); selection=selection.filter(o=>o!==mk); refreshProps(); scheduleAutosave(); markDirty(); }
+    lastTap={t:0,o:null}; return; }
+  const hit=hitObject(w.x,w.y);
   // 1) Doppeltipp auf Text -> bearbeiten (hat Vorrang vor den Griffen)
   if(hit && hit.type==='doc' && lastTap.o===hit && now-lastTap.t<400){ docTurn(hit,1); lastTap={t:0,o:null}; return; }
   if(hit && hit.type==='text' && lastTap.o===hit && now-lastTap.t<400){ selection=[]; refreshProps(); openTextEditor(hit.x,hit.y,hit); lastTap={t:0,o:null}; return; }
@@ -7615,16 +7638,20 @@ function memoSpielen(){ const M=memoHolen(), decks=M.pairs.map(x=>x.d).filter(Bo
   const x0=a.x, y0=a.y, bw=b.x-a.x, bh=b.y-a.y;
   const sp=Math.max(1,Math.min(liste.length,Math.round(Math.sqrt(liste.length*bw/Math.max(1,bh)))||1));
   const ze=Math.ceil(liste.length/sp), zw=bw/sp, zh=bh/ze;
-  const lang=liste.reduce((m,t)=>Math.max(m,t.length),1);
-  const size=Math.max(13,Math.min(44,Math.round(Math.min(zw*0.94/(lang*0.52), zh*0.6))));
+  const texte=liste.map(t=>t.replace(' ','\n'));                            /* zweizeilig: deutlich groessere Schrift */
+  ctx.save(); ctx.font='100px -apple-system,sans-serif';
+  let breit=1; texte.forEach(t=>t.split('\n').forEach(z=>breit=Math.max(breit,ctx.measureText(z).width/100)));
+  ctx.restore();
+  const size=Math.max(16,Math.min(64,Math.floor(Math.min(zw*0.94/(breit+1.05), zh*0.8/2.6))));   /* +1.05: Platz fuers Kreuz */
   const felder=memoMischen(Array.from({length:sp*ze},(_,i)=>i));            /* Rasterfelder mischen: nichts liegt übereinander */
   const farbe=isBgDark()?'#ffffff':'#111111';
   pushUndo();
   ctx.save(); ctx.font=size+'px -apple-system,sans-serif';
-  liste.forEach((t,i)=>{ const f=felder[i], cx=x0+(f%sp)*zw, cy=y0+Math.floor(f/sp)*zh;
-    const freiX=Math.max(0,zw-ctx.measureText(t).width), freiY=Math.max(0,zh-size*1.3);
+  texte.forEach((t,i)=>{ const f=felder[i], cx=x0+(f%sp)*zw, cy=y0+Math.floor(f/sp)*zh;
+    let tw=0; t.split('\n').forEach(z=>tw=Math.max(tw,ctx.measureText(z).width));
+    const freiX=Math.max(0,zw-tw-size*1.05), freiY=Math.max(0,zh-size*2.6);
     page().objects.push({type:'text',id:uid(),x:cx+Math.random()*freiX,y:cy+Math.random()*freiY,text:t,
-      color:farbe,size:size,rot:(Math.random()*2-1)*0.1,groupId:null}); });
+      color:farbe,size:size,rot:(Math.random()*2-1)*0.1,groupId:null,memo:true}); });
   ctx.restore();
   scheduleAutosave(); markDirty(); setMode('select');
   $('win-class').classList.remove('show');
