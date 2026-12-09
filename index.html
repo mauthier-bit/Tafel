@@ -718,6 +718,9 @@
   #clsEvents .calRow{display:flex;gap:6px;align-items:center;margin-top:7px;}
   .advRow{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap;}
   .advRow select,.advRow input[type=text]{width:auto;flex:1 1 140px;min-width:0;}
+  .advRow .feld{flex:1 1 150px;min-width:0;}
+  .advRow .feld select{width:100%;flex:none;}
+  .advRow .feld .lbl{margin-top:0;}
   .advChk{display:flex;align-items:center;gap:8px;font-size:13px;color:#444;}
   .advChk input,#advAreas input{width:auto;flex:0 0 auto;margin:0;}
   #advAreas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px 12px;margin-top:6px;}
@@ -1798,10 +1801,16 @@
   <div class="scBtns"><button class="btn" id="scCerAgain">🎉 Noch einmal</button><button class="btn pri" id="scCerClose">Fertig</button></div></div>
 <div class="win" id="win-advent" style="left:70px;top:70px;width:min(520px,94vw);"><h3>Adventskalender <span class="x" data-close="win-advent">×</span></h3>
   <div class="body">
-    <div class="advRow">
-      <select id="advGrade" title="Jahrgangsstufe"></select>
-      <select id="advDiff" title="Schwierigkeit"><option value="easy">leicht</option><option value="mixed">gemischt</option><option value="hard">schwer</option></select>
+    <div class="advRow" style="margin-top:0">
+      <div class="feld"><label class="lbl">Jahrgangsstufe</label><select id="advGrade"></select></div>
+      <div class="feld"><label class="lbl">Schwierigkeitsgrad</label><select id="advDiff"><option value="easy">leicht</option><option value="mixed">gemischt</option><option value="hard">schwer</option></select></div>
     </div>
+    <label class="lbl">Name der Klasse</label>
+    <div class="advRow" style="margin-top:3px">
+      <input type="text" id="advClass" maxlength="40">
+      <button class="btn" id="advNamen" style="flex:0 0 auto;white-space:nowrap">👥 Namen aus Klassenliste</button>
+    </div>
+    <div class="hint" id="advNamenInfo" style="margin:5px 0 0"></div>
     <label class="lbl">Belohnungen</label>
     <input type="text" id="advRewards" placeholder="mit Strichpunkt getrennt, z. B. Ein Keks; Ein Sticker">
     <label class="lbl">Inhalte der Aufgaben</label>
@@ -7613,7 +7622,9 @@ function renderEvents(){ ensureClassData(); advUI();
   const dl=$('ehrNamen'); dl.innerHTML='';
   namen.forEach(n=>{ const o=document.createElement('option'); o.value=n; dl.appendChild(o); });
   gebHoehe(); setTimeout(gebHoehe,60); }     /* zweimal: beim Reiterwechsel steht die Hoehe des Fensters erst danach fest */
-$('advSet').onclick=()=>{ advUI(); toggleWin('win-advent'); };
+$('advSet').onclick=()=>{ advUI(); const w=$('win-advent');
+  if(!w.classList.contains('show')) toggleWin('win-advent');
+  fensterNachVorn(w); };                               /* sonst bleibt es hinter dem Klassenfenster liegen */
 /* Von selbst feiern: einmal je Tag, sobald der Schalter an ist und ein Kind heute Geburtstag hat. */
 const gebIsoHeute=()=>{ const h=new Date(); return h.getFullYear()+'-'+gebPad(h.getMonth()+1)+'-'+gebPad(h.getDate()); };
 function gebPruefen(){ if(!doc||!doc.geb||doc.gebAn===false) return;
@@ -7695,6 +7706,7 @@ function advHolen(){ let a=doc.advent;
   if(!a||typeof a!=='object'){ a=doc.advent={v:1,grade:6,diff:'mixed',areas:null,rewards:[],onceEach:true}; }
   a.grade=Math.max(5,Math.min(11,+a.grade||6));
   if(!['easy','mixed','hard'].includes(a.diff)) a.diff='mixed';
+  if(typeof a.className!=='string') a.className='';     /* leer = Name des Projekts */
   if(!Array.isArray(a.rewards)) a.rewards=[];
   if(a.onceEach===undefined) a.onceEach=true;
   return a; }
@@ -7704,8 +7716,13 @@ function advBereiche(a){ const out={};
     out[k]=passt&&(a.areas&&typeof a.areas[k]==='boolean'?a.areas[k]:true); });
   if(!Object.keys(out).some(k=>out[k])) out.ganze=true; return out; }
 function advUI(){ const a=advHolen(), g=$('advGrade');
-  if(!g.options.length) for(let i=5;i<=11;i++){ const o=document.createElement('option'); o.value=String(i); o.textContent='Jahrgangsstufe '+i; g.append(o); }
+  if(!g.options.length) for(let i=5;i<=11;i++){ const o=document.createElement('option'); o.value=String(i); o.textContent=String(i); g.append(o); }
   g.value=String(a.grade); $('advDiff').value=a.diff; $('advOnce').checked=a.onceEach!==false;
+  const kl=$('advClass'); kl.placeholder=curProjName();
+  if(document.activeElement!==kl && kl.value!==a.className) kl.value=a.className;
+  const anz=(doc.students||[]).length;
+  $('advNamenInfo').textContent=anz?(anz+' Namen in der Klassenliste – beim Öffnen kommen sie von selbst mit.')
+    :'Die Klassenliste dieser Klasse ist leer (Einstellungen → „Klassenliste & Aufgaben").';
   const rw=$('advRewards'), txt=a.rewards.join('; ');
   if(document.activeElement!==rw && rw.value!==txt) rw.value=txt;
   const host=$('advAreas'), an=advBereiche(a); host.textContent='';
@@ -7715,22 +7732,33 @@ function advUI(){ const a=advHolen(), g=$('advGrade');
     i.onchange=()=>{ const A=advHolen(); if(!A.areas||typeof A.areas!=='object') A.areas={}; A.areas[k]=i.checked; advGeaendert(); };
     const sp=document.createElement('span'); sp.textContent=name+(zu?' (ab '+ab+')':'');
     l.append(i,sp); host.append(l); }); }
-function advDaten(){ const a=advHolen(); return {className:curProjName(),names:(doc.students||[]).slice(),
-  grade:a.grade,difficulty:a.diff,areas:advBereiche(a),rewards:a.rewards.slice(),onceEach:a.onceEach!==false}; }
+/* mitNamen: beim Einfügen und auf Knopfdruck – sonst bleibt die Namensliste im Kalender, wie sie ist. */
+function advDaten(mitNamen){ const a=advHolen();
+  const d={className:a.className||curProjName(),grade:a.grade,difficulty:a.diff,
+    areas:advBereiche(a),rewards:a.rewards.slice(),onceEach:a.onceEach!==false};
+  if(mitNamen) d.names=(doc.students||[]).slice();
+  return d; }
 function advObjekte(){ const out=[]; (doc.pages||[]).forEach(p=>(p.objects||[]).forEach(o=>{ if(o.type==='embed'&&o.etype==='advent') out.push(o); })); return out; }
 /* Einstellung geändert: Kalender, die schon auf der Tafel liegen, ziehen sofort nach. */
-function advSenden(){ const d=advDaten(); advObjekte().forEach(o=>{ o.data=Object.assign({},o.data||{},d); postToEmbed(o,o.data); }); }
+function advSenden(mitNamen){ const d=advDaten(mitNamen);
+  advObjekte().forEach(o=>{ o.data=Object.assign({},o.data||{},d); postToEmbed(o,o.data); }); }
 function advGeaendert(){ advUI(); scheduleAutosave(); advSenden(); }
 $('advGrade').onchange=()=>{ advHolen().grade=+$('advGrade').value||6; advGeaendert(); };
 $('advDiff').onchange=()=>{ advHolen().diff=$('advDiff').value; advGeaendert(); };
 $('advOnce').onchange=()=>{ advHolen().onceEach=$('advOnce').checked; advGeaendert(); };
+$('advClass').oninput=()=>{ advHolen().className=$('advClass').value.trim(); scheduleAutosave(); advSenden(); };
+$('advNamen').onclick=()=>{ const n=(doc.students||[]).length;
+  if(!n){ toast('Die Klassenliste dieser Klasse ist leer'); return; }
+  const objs=advObjekte();
+  if(!objs.length){ toast(n+' Namen – sie kommen beim Öffnen von selbst mit'); return; }
+  advSenden(true); scheduleAutosave(); toast(n+' Namen in den Kalender übernommen'); };
 $('advRewards').oninput=()=>{ advHolen().rewards=$('advRewards').value.split(';').map(t=>t.trim()).filter(Boolean).slice(0,24); scheduleAutosave(); advSenden(); };
 $('advReset').onclick=()=>{ const objs=advObjekte();
   if(!objs.length){ toast('Es liegt gerade kein Adventskalender auf der Tafel'); return; }
   if(!confirm('Alle Türchen wieder schließen und die Liste „wer war schon dran" leeren?')) return;
   objs.forEach(o=>{ o.data=Object.assign({},o.data||{},{opened:{},turns:[]}); postToEmbed(o,o.data); });
   scheduleAutosave(); toast('Alle Türchen sind wieder geschlossen'); };
-$('advStart').onclick=()=>{ toggleWin('win-class'); askInsert('advent','advent.html','Adventsrechnen',advDaten()); };
+$('advStart').onclick=()=>{ toggleWin('win-class'); askInsert('advent','advent.html','Adventsrechnen',advDaten(true)); };
 $('ehrStart').onclick=()=>{ const n=$('ehrName').value.trim();
   if(!n){ toast('Bitte einen Namen eingeben'); $('ehrName').focus(); return; }
   const g=$('ehrGrund').value.trim();

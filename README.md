@@ -857,14 +857,18 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Konfetti und Applaus**.
   - **🎄 Adventskalender.** Eine Zeile mit zwei Knöpfen: **„⚙ Einstellungen"** öffnet ein
     eigenes Fenster, **„🎄 Öffnen"** holt das Werkzeug `advent.html` (siehe unten).
-  - Im Fenster **„Adventskalender"** wird der Kalender **eingestellt – nicht mehr im Kalender
+  - Im Fenster **„Adventskalender"** (kommt beim Öffnen **nach vorne**, auch wenn das Klassenfenster
+    gerade obenauf liegt) wird der Kalender **eingestellt – nicht mehr im Kalender
     selbst**, an der Tafel soll niemand versehentlich daran drehen: **Jahrgangsstufe**,
-    **Schwierigkeit**, **Belohnungen** (mit Strichpunkt getrennt), die **Inhalte der Aufgaben**
-    (was die Stufe noch nicht kennt, ist gesperrt), das Häkchen **„jedes Kind kommt erst wieder
-    dran, wenn alle anderen dran waren"** und **„Türchen zurücksetzen"** (schließt alle Türchen
-    und leert die Liste „wer war schon dran"). Die **Namen kommen immer aus der Klassenliste**,
-    der Klassenname aus dem Projekt. Alles gehört **zur Klasse** und wird mit ihr gespeichert;
-    liegt schon ein Kalender auf der Tafel, zieht er bei jeder Änderung **sofort nach**.
+    **Schwierigkeitsgrad**, **Name der Klasse** (leer = Name des Projekts), **Belohnungen**
+    (mit Strichpunkt getrennt), die **Inhalte der Aufgaben** (was die Stufe noch nicht kennt, ist
+    gesperrt), das Häkchen **„jedes Kind kommt erst wieder dran, wenn alle anderen dran waren"**
+    und **„Türchen zurücksetzen"** (schließt alle Türchen und leert die Liste „wer war schon
+    dran"). Beim **Öffnen** bekommt der Kalender die **Namen der Klassenliste** von selbst; wird
+    die Liste später länger, holt **„👥 Namen aus Klassenliste"** sie nachträglich in den schon
+    liegenden Kalender (darunter steht, wie viele Namen die Klasse gerade hat). Alles gehört
+    **zur Klasse** und wird mit ihr gespeichert; die übrigen Einstellungen zieht ein liegender
+    Kalender bei jeder Änderung **sofort** nach, die Namensliste nur auf Knopfdruck.
   - Die **Geburtstagsliste** bekommt genau die Höhe, die nach Ehrung und Adventskalender übrig
     bleibt – mindestens 140 px, höchstens 340 px. Gerechnet wird mit der Höhe, die der
     Fensterkörper haben **darf** (72 % der Bildschirmhöhe), nicht mit seiner gerade sichtbaren
