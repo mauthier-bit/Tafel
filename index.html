@@ -625,6 +625,7 @@
   .seg button{flex:1;border:none;background:#fff;padding:8px;font-size:13px;cursor:pointer;min-width:60px;}
   #patSeg button{flex:1 1 30%;min-width:0;}   /* 3 + 3 statt einer gequetschten Reihe */
   #patSeg button:nth-child(-n+3){border-bottom:1px solid #eef1f6;}
+  #patSeg2 button{flex:1 1 25%;min-width:0;font-size:12.5px;}
   .seg button.active{background:var(--accent);color:#fff;}
   /* Ruhe: Lärmampel und Silent Zoo teilen ein Fenster und ein Mikrofon */
   #ruheAmpel[hidden],#ruheZoo[hidden]{display:none!important;}
@@ -1893,7 +1894,9 @@
     <label class="lbl">Hintergrundfarbe</label>
     <div class="swatches" id="bgColors" style="display:flex;flex-wrap:nowrap;gap:6px"></div>
     <label class="lbl">Muster</label>
-    <div class="seg" id="patSeg"><button data-pat="none" class="active">Kein</button><button data-pat="grid">Karo</button><button data-pat="lines">Linien</button><button data-pat="dots">Punkte</button><button data-pat="staff">Notenlinien</button><button data-pat="triangles">Dreiecke</button></div>
+    <div class="seg" id="patSeg"><button data-pat="none" class="active">Kein</button><button data-pat="grid">Karo</button><button data-pat="dots">Punkte</button><button data-pat="staff">Notenlinien</button><button data-pat="triangles">Dreiecke</button></div>
+    <label class="lbl">Lineatur (Schreiblinien)</label>
+    <div class="seg" id="patSeg2"><button data-pat="lin1">Klasse 1</button><button data-pat="lin2">Klasse 2</button><button data-pat="lin3">Klasse 3</button><button data-pat="lines">Klasse 4</button></div>
     <label class="lbl">Blatt wächst</label>
     <div class="seg" id="flowSeg"><button data-flow="both" class="active">nach rechts und unten</button><button data-flow="down">nur nach unten</button></div>
     <div class="hint" style="margin-top:6px">„nur nach unten" hält die Breite fest – wie eine endlose Rolle Papier.</div>
@@ -2108,11 +2111,22 @@ let PXCM=PXCM_DEF;                    // in den Einstellungen kalibrierbar (ger�
 /* Karo in Millimetern (passt damit zu Lineal und Geodreieck), Standard 5 mm */
 const PATCFG={ grid:{get def(){return PXCM/2;},get min(){return PXCM*0.25;},get max(){return PXCM*2;},get step(){return PXCM/10;},lab:'Kästchenweite',mm:true},
   lines:{def:40,min:12,max:140,step:4,lab:'Linienabstand'},
+  lin1:{get def(){return PXCM/2;},get min(){return PXCM*0.2;},get max(){return PXCM*1.5;},get step(){return PXCM/20;},lab:'Linienabstand',mm:true},
+  lin2:{get def(){return PXCM*0.4;},get min(){return PXCM*0.2;},get max(){return PXCM*1.5;},get step(){return PXCM/20;},lab:'Linienabstand',mm:true},
+  lin3:{get def(){return PXCM*0.35;},get min(){return PXCM*0.2;},get max(){return PXCM*1.5;},get step(){return PXCM/20;},lab:'Linienabstand',mm:true},
   dots:{def:40,min:12,max:140,step:4,lab:'Punktabstand'},
   staff:{def:12,min:6,max:36,step:1,lab:'Notenlinienabstand'},
   triangles:{def:40,min:12,max:140,step:4,lab:'Seitenlänge'} };
 function patGap(pat){ const cfg=PATCFG[pat]; if(!cfg)return 40;
   const v=(doc.settings.patSize||{})[pat]; return (typeof v==='number'&&isFinite(v))?Math.min(cfg.max,Math.max(cfg.min,v)):cfg.def; }
+/* Schreiblinien der Grundschule (Lineaturen nach DIN 16552-1, Maße wie im Schulheft):
+   Klasse 1 und 2 als Vierliniensystem (Oberlinie, Mittellinie, Grundlinie, Unterlinie) mit
+   5 bzw. 4 mm Linienabstand, Klasse 3 mit zwei Linien im Abstand 3,5 mm. Klasse 4 ist die
+   einfache Linie ('lines'). g = Linienabstand, p = Höhe einer Schreibzeile in g.
+   g = Grundlinie (kräftig), m = Mittellinie, h = Hilfslinie (Ober- und Unterlinie). */
+const LINEATUR={ lin1:{p:4,l:[[0,'h'],[1,'m'],[2,'g'],[3,'h']],band:true},   /* 5 mm: Schreibzeile 15 mm + 5 mm Zwischenraum */
+  lin2:{p:4,l:[[0,'h'],[1,'m'],[2,'g'],[3,'h']]},                              /* 4 mm: Schreibzeile 12 mm + 4 mm */
+  lin3:{p:2.57,l:[[0,'m'],[1,'g']]} };                                         /* 3,5 mm Schreibband, Raster ca. 9 mm */
 function paintPattern(c, x0,y0,x1,y1, pat, dark, uscale){ if(!pat||pat==='none')return;
   const g=patGap(pat); c.lineWidth=1/uscale;
   const lc=dark?'rgba(255,255,255,.20)':'#c9d6e8', dc=dark?'rgba(255,255,255,.28)':'#b9c6da';
@@ -2126,6 +2140,17 @@ function paintPattern(c, x0,y0,x1,y1, pat, dark, uscale){ if(!pat||pat==='none')
     for(let base=Math.floor(y0/period)*period; base<y1; base+=period)
       for(let i=0;i<5;i++){ const y=base+i*ls; c.moveTo(x0,y); c.lineTo(x1,y); }
     c.stroke();
+  } else if(LINEATUR[pat]){ const L=LINEATUR[pat], hoehe=L.p*g;
+    const farbe={g:(dark?'rgba(255,255,255,.32)':'#93a8c4'), m:lc, h:(dark?'rgba(255,255,255,.13)':'#dde5f1')};
+    const dicke={g:1.4/uscale, m:1/uscale, h:1/uscale};
+    if(L.band){ c.fillStyle=dark?'rgba(255,255,255,.055)':'rgba(147,168,196,.10)';   /* Kontrastlineatur: das Schreibband liegt zwischen Mittel- und Grundlinie */
+      for(let oben=Math.floor(y0/hoehe)*hoehe; oben<y1; oben+=hoehe) c.fillRect(x0,oben+g,x1-x0,g); }
+    ['h','m','g'].forEach(art=>{ const linien=L.l.filter(([,a])=>a===art); if(!linien.length)return;
+      c.strokeStyle=farbe[art]; c.lineWidth=dicke[art]; c.beginPath();
+      for(let oben=Math.floor(y0/hoehe)*hoehe; oben<y1; oben+=hoehe)
+        linien.forEach(([ab])=>{ const y=oben+ab*g; if(y<y0||y>y1)return; c.moveTo(x0,y); c.lineTo(x1,y); });
+      c.stroke(); });
+    c.lineWidth=1/uscale;
   } else if(pat==='triangles'){ c.strokeStyle=lc; c.beginPath();
     const d=g*Math.sqrt(3)/2, L=Math.hypot(x1-x0,y1-y0)+2*g;   // drei Linienscharen im 60°-Raster
     const fam=ang=>{ const nx=Math.cos(ang+Math.PI/2),ny=Math.sin(ang+Math.PI/2),tx=Math.cos(ang),ty=Math.sin(ang);
@@ -5749,7 +5774,7 @@ $('ppPdf').onclick=ppAlsPdf;
 $('ppMore').onclick=()=>{ if(pmIdx===-2&&$('pageMenu').classList.contains('show')) closePageMenu(); else openSelMenu($('ppMore')); };
 /* ---- Seiten-Kontextmenü (eine Seite oder die ganze Auswahl) ---- */
 let pageClip=null, pmIdx=-1;                                   /* pageClip: Liste geklonter Seiten; pmIdx -2 = Menü der Auswahl */
-const PMPATS=[['none','Kein'],['grid','Karo'],['lines','Linien'],['dots','Punkte'],['staff','Noten'],['triangles','Dreiecke']];
+const PMPATS=[['none','Kein'],['grid','Karo'],['lin1','Lineatur 1'],['lin2','Lineatur 2'],['lin3','Lineatur 3'],['lines','Lineatur 4'],['dots','Punkte'],['staff','Noten'],['triangles','Dreiecke']];
 function closePageMenu(){ $('pageMenu').classList.remove('show'); pmIdx=-1; }
 const clipLeer=()=>!(pageClip&&pageClip.length);
 function pmKopf(m, text){ const title=document.createElement('div'); title.className='pm-title';
@@ -5990,7 +6015,9 @@ const bgColEl=$('bgColors'); [['white','Weiß'],['green','Tafelgrün'],['black',
 const bgRb=document.createElement('input'); bgRb.type='color'; bgRb.className='sw rainbow'; bgRb.title='Beliebige Hintergrundfarbe'; bgRb.value='#3b82f6';
 bgRb.oninput=()=>{ doc.settings.bgColor=bgRb.value; bgColEl.querySelectorAll('.sw').forEach(s=>s.classList.remove('active')); bgRb.classList.add('active'); applyBg(); autoPenColor(); scheduleAutosave(); };
 bgColEl.appendChild(bgRb);
-$('patSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('patSeg').querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');doc.settings.pattern=b.dataset.pat;refreshPatSize();markDirty();scheduleAutosave();});
+function patKnoepfe(){ return [...$('patSeg').querySelectorAll('button'), ...$('patSeg2').querySelectorAll('button')]; }
+patKnoepfe().forEach(b=>b.onclick=()=>{ patKnoepfe().forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  doc.settings.pattern=b.dataset.pat; refreshPatSize(); markDirty(); scheduleAutosave(); });
 /* Größe des aktuell gewählten Musters (Karoweite, Linienabstand …) */
 function refreshPatSize(){ const pat=doc.settings.pattern, cfg=PATCFG[pat];
   $('patSizeRow').style.display=cfg?'flex':'none'; if(!cfg)return;
@@ -6020,7 +6047,8 @@ function refreshCal(){ const w=PXCM*5; $('calV').textContent=Math.round(w);
   $('calBar').style.background='repeating-linear-gradient(90deg,#42506a 0 1px,transparent 1px '+PXCM+'px)'; }
 function calSet(px5){ const v=Math.max(140,Math.min(320,px5))/5, f=v/PXCM; if(!isFinite(f)||f<=0)return;
   PXCM=v; ruler.len*=f; geo.size*=f;
-  const ps=doc.settings.patSize; if(ps&&typeof ps.grid==='number') ps.grid*=f;
+  const ps=doc.settings.patSize;                                  /* alle Muster in Millimetern mitziehen */
+  if(ps) Object.keys(PATCFG).forEach(k=>{ if(PATCFG[k].mm&&typeof ps[k]==='number') ps[k]*=f; });
   refreshCal(); refreshPatSize(); refreshToolPops(); markDirty(); saveUI(); scheduleAutosave(); }
 $('calM').onclick=()=>calSet(PXCM*5-2); $('calP').onclick=()=>calSet(PXCM*5+2);
 $('calR').onclick=()=>{ calSet(PXCM_DEF*5); toast('Standardmaßstab'); };
@@ -9922,7 +9950,7 @@ function deserialize(str){ const o=JSON.parse(str); const os=o.settings||{}; doc
   doc.pages.forEach(p=>{ if(p.embed){ const em=p.embed; const ob={type:'embed',id:uid(),etype:em.type,src:em.src,label:em.label||em.type,x:80,y:80,w:900,h:560,rot:0,groupId:null}; if(em.data)ob.data=em.data; p.objects.push(ob); p.embed=null; } });
   if(!doc.pages.length)doc.pages=[newPage()]; doc.cur=Math.min(o.cur||0,doc.pages.length-1);
   applySettingsUI(); ensureImgs(); refreshPage(); selection=[];refreshProps(); noteChipZeigen(); markDirty(); }
-function applySettingsUI(){ const custom=isHex(doc.settings.bgColor); $('bgColors').querySelectorAll('.sw').forEach(x=>x.classList.toggle('active', x.classList.contains('rainbow')?custom:(x.dataset.bg===doc.settings.bgColor))); $('patSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.pat===doc.settings.pattern)); refreshPatSize(); $('penOnly').classList.toggle('on',doc.settings.penOnly); $('fingerSelect').classList.toggle('on',!!doc.settings.fingerSelect); $('usePressure').classList.toggle('on',doc.settings.usePressure); applyBg(); }
+function applySettingsUI(){ const custom=isHex(doc.settings.bgColor); $('bgColors').querySelectorAll('.sw').forEach(x=>x.classList.toggle('active', x.classList.contains('rainbow')?custom:(x.dataset.bg===doc.settings.bgColor))); patKnoepfe().forEach(x=>x.classList.toggle('active',x.dataset.pat===doc.settings.pattern)); refreshPatSize(); $('penOnly').classList.toggle('on',doc.settings.penOnly); $('fingerSelect').classList.toggle('on',!!doc.settings.fingerSelect); $('usePressure').classList.toggle('on',doc.settings.usePressure); applyBg(); }
 function exportProject(){ saveCurrentProject(); const blob=new Blob([serialize()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(doc.name||'tafel').replace(/[^\w\-]+/g,'_')+'.tafel';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
 $('s-save').onclick=()=>{ exportProject(); toast('Projekt „'+(doc.name||'')+'" gespeichert'); };
 const fileLoad=$('fileLoad'); $('s-load').onclick=()=>fileLoad.click();

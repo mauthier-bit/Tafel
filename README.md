@@ -637,9 +637,21 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **dunkles Weinrot**, Hellblau sowie **helles Gelb / Grün / Rot / Orange / Lila** und ein
   **Regenbogen-Button** für eine **beliebige Farbe** (Farbwähler) – die Farbkreise sind größer und
   die aktive Farbe ist am blauen Ring erkennbar – getrennt einstellbar vom **Muster**
-  (Kein / Karo / Linien / Punkte / **Notenlinien** / **Dreiecke** – gleichseitiges 60°-Raster).
+  (Kein / Karo / Punkte / **Notenlinien** / **Dreiecke** – gleichseitiges 60°-Raster).
+  Darunter steht eine eigene Leiste **Lineatur (Schreiblinien)** mit **Klasse 1 / 2 / 3 / 4** – die
+  Schreiblinien der Grundschule nach DIN 16552-1:
+  - **Klasse 1:** Vierliniensystem (Oberlinie, Mittellinie, Grundlinie, Unterlinie) mit **5 mm**
+    Linienabstand; die Grundlinie ist kräftiger, die Hilfslinien blasser, und das **Schreibband
+    zwischen Mittel- und Grundlinie ist zart hinterlegt** (wie die Kontrastlineatur im Heft).
+  - **Klasse 2:** dasselbe Vierliniensystem mit **4 mm**.
+  - **Klasse 3:** **zwei Linien** je Schreibzeile (Mittel- und Grundlinie) im Abstand **3,5 mm**,
+    Zeilenraster rund 9 mm.
+  - **Klasse 4:** die einfache Schreiblinie – das bisherige Muster „Linien", unverändert.
+
   Die **Größe des Musters** ist direkt darunter einstellbar (＋/− und „Standard"): Kästchenweite,
   Linien-/Punktabstand, Notenlinienabstand bzw. Seitenlänge der Dreiecke – je Musterart gespeichert.
+  Bei den Lineaturen Klasse 1 bis 3 ist es der **Linienabstand in Millimetern** (halbe Millimeter),
+  das ganze Liniensystem wächst mit.
   Die **Kästchenweite wird in Millimetern** angezeigt und in 1-mm-Schritten verstellt; **Standard sind
   5 mm**, damit das Karo genau zur Skala von **Lineal und Geodreieck** passt.
 - **Sticker & Klassenliste** (Gruppe „Klasse & Interaktion", Stern-Knopf) – ein Fenster mit zwei
@@ -3110,7 +3122,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Schließen) mit **Umbenennen, Duplizieren, Kopieren, Ausschneiden, Einfügen**, **📑 Als PDF**
   (**nur diese eine Seite** als PDF – Dateiname aus Projekt- und Seitenname, z. B. `Mathe-8b-Hausaufgabe.pdf`)
   sowie **Seitenstil** (Muster
-  Kein/Karo/Linien/Punkte/Noten/Dreiecke **und** Hintergrundfarbe) – **je Seite einzeln** einstellbar –
+  Kein/Karo/Lineatur 1–4/Punkte/Noten/Dreiecke **und** Hintergrundfarbe) – **je Seite einzeln** einstellbar –
   und oben links ein **rotes ×** zum **Löschen** der Seite
   (der Seitenname erscheint auch in der Kopfzeile). Hinter der letzten Seite steht eine gestrichelte
   Kachel **„＋ Neue Seite"** – sie hängt eine leere Seite ans Ende an und springt gleich dorthin.
