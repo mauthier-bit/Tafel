@@ -5491,6 +5491,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Teilen-Fenster „Die Aufgabe ist zu umfangreich für einen QR-Code" und man gibt stattdessen den
     **Link** weiter (Knopf „Link kopieren", dann AirDrop, Mail, Teams …). Das Werkzeug sagt beim
     Teilen, welcher der beiden Wege gerade gilt.
+  - Daneben steht **▣ QR** (nur bei einer Vorlage aus Bild oder PDF): Dieser Knopf rechnet die
+    Vorlage so weit herunter, bis die ganze Aufgabe in einen **QR-Code** passt – als WebP, das
+    Strichzeichnungen weit besser packt als JPEG, bis höchstens 200 px herunter. Bei **Skizzen und
+    einfachen Zeichnungen** klappt das (gemessen: eine Dreiecksskizze ergibt 2 183 Zeichen und
+    einen lesbaren Code), bei **Fotos und dicht beschriebenen Arbeitsblättern** nicht – die wären
+    so klein ohnehin nicht mehr zu erkennen. Dann sagt es das Werkzeug und teilt mit dem guten
+    Bild, das über den Link weitergegeben wird. Der Grund für die Grenze: Der Link **ist** das
+    Puzzle (Bild und Schnitte stecken in der Adresse, es gibt keinen Server), und in den größten
+    QR-Code passen nur rund **2 750 Zeichen**.
   - Dazu die gewohnten Knöpfe: **A− / A+**, **🖼 Tafel / 📋 Kopieren**, **⤴ Teilen** sowie
     **💾 / 📂** zum Sichern und Laden der Aufgabe als Datei.
 - **Interaktives Video** (Diverses, `video-interaktiv.html`): ein Video mit **Fragen und Hinweisen an

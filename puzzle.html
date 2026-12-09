@@ -256,6 +256,7 @@
     <span class="sep"></span>
     <button class="btn" id="fsM" title="Schrift kleiner">A−</button><button class="btn" id="fsP" title="Schrift größer">A+</button>
     <span id="teilenBtn" style="display:inline-flex"></span>
+    <span id="teilenQrBtn" style="display:inline-flex"></span>
     <span id="shotBtns" style="display:inline-flex;gap:5px"></span>
     <input type="file" id="fBild" accept="image/*,application/pdf" hidden>
   </div>
@@ -297,6 +298,8 @@ let ready=false, bildEl=null, quelle=null, teile=[], ordnung=[], stand='';
 let werkzeug='linie';          /* 'linie' | 'frei' | 'malen' */
 let aktivTeil=-1;              /* zuletzt angefasstes Teil – nur dort hängt der Drehgriff */
 let teilBild='';               /* kleine Fassung der Vorlage – nur fürs Teilen */
+let qrBild='';                 /* noch kleinere Fassung – nur, wenn sie in einen QR-Code passt */
+const QR_PLATZ=2300;           /* Zeichen, die neben Schnitten und Adresse für das Bild bleiben */
 /* Lupe im Benutzen-Modus: zoom = Vergrößerung, vx/vy = Verschiebung in Kasten-Pixeln.
    Sie gehört zur Ansicht, nicht zur Aufgabe, wird also nicht gespeichert und nicht geteilt. */
 let zoom=1, vx=0, vy=0, finger=new Map(), kneifen=null;
@@ -344,6 +347,23 @@ function quelleBauen(){ masseSetzen();
   stricheMalen(g,MW,MH);
   quelle=c; }
 function hatVorlage(){ return !!(D.bild||(D.striche&&D.striche.length)); }
+/* Kleinste brauchbare Fassung der Vorlage, die noch in einen QR-Code passt. WebP packt
+   Strichzeichnungen und Arbeitsblätter weit besser als JPEG; Fotos passen so oder so nicht. */
+function kannWebp(){ const c=document.createElement('canvas'); c.width=c.height=2;
+  try{ return c.toDataURL('image/webp').indexOf('image/webp')===5; }catch(e){ return false; } }
+function qrBildBauen(im){
+  const webp=kannWebp();
+  for(const kante of [380,300,240,200]){
+    const k=Math.min(1,kante/Math.max(im.width||1,im.height||1));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(im,0,0,c.width,c.height);
+    let u=''; try{ u=webp?c.toDataURL('image/webp',0.6):c.toDataURL('image/jpeg',0.5); }catch(e){ u=''; }
+    if(u&&u.length<=QR_PLATZ) return u; }
+  return ''; }
+function qrKnopfUI(){ const h=$('teilenQrBtn'); if(!h) return;
+  h.hidden=!D.bild;              /* ohne eingefügtes Bild reicht der gewöhnliche Teilen-Knopf */ }
 /* Fürs Teilen wird die Vorlage klein gerechnet (380 px, JPEG): Ein volles Foto würde den Link
    unnötig aufblähen. In einen QR-Code passt auch das noch nicht – dafür gibt es den Link. */
 function kleinBildBauen(){ teilBild='';
@@ -354,7 +374,8 @@ function kleinBildBauen(){ teilBild='';
     c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
     g.drawImage(im,0,0,c.width,c.height);
-    try{ teilBild=c.toDataURL('image/jpeg',0.55); }catch(e){ teilBild=''; } };
+    try{ teilBild=c.toDataURL('image/jpeg',0.55); }catch(e){ teilBild=''; }
+    qrBild=qrBildBauen(im); qrKnopfUI(); };
   im.onerror=()=>{ teilBild=''; };
   im.src=D.bild; }
 
@@ -702,7 +723,7 @@ $('box').addEventListener('wheel',e=>{ if(D.edit!==false) return;
 
 /* ---------- Nach jeder Änderung an der Vorlage oder den Schnitten ---------- */
 function neu(){ teileBauen(); D.lagen=[]; lagenPruefen(); lupeAus(); anzeige(); zeichnen(); sync(); }
-function anzeige(){ const n=teile.length;
+function anzeige(){ const n=teile.length; qrKnopfUI();
   $('anz').textContent=(D.schnitte&&D.schnitte.length)?(n+' Teil'+(n===1?'':'e')):'noch kein Schnitt';
   $('spV').textContent=D.sp; $('zeV').textContent=D.ze;
   $('bLinie').classList.toggle('on',werkzeug==='linie');
@@ -825,6 +846,16 @@ if(window.TafelTeilen&&!TafelTeilen.istGeteilt())
       if(!d.bild) toast('Das Bild lässt sich nicht verkleinern – geteilt wird ohne Bild.');
       else if(d.bild.length>1800) toast('Das Bild geht mit, dafür wird der Link lang: In einen QR-Code passt es meist nicht – dann unten „Link kopieren" und weitergeben.'); }
     return {w:'puz', d:d}; },{cls:'btn'});
+  const qk=TafelTeilen.knopf($('teilenQrBtn'),'puzzle.html',()=>{
+    const d=Object.assign({},D,{lagen:[],edit:false});
+    if(d.bild){
+      if(qrBild){ d.bild=qrBild;
+        toast('Fürs Scannen eingedampft: Das Bild ist gröber, dafür passt die Aufgabe in den QR-Code.'); }
+      else { d.bild=teilBild||'';
+        toast('Dieses Bild passt auch stark verkleinert nicht in einen QR-Code – Fotos sind dafür zu reich an Einzelheiten. Geteilt wird mit dem guten Bild, bitte den Link weitergeben.'); } }
+    return {w:'puz', d:d}; },{cls:'btn', html:'▣ QR'});
+  if(qk) qk.title='Teilen mit gröberem Bild, damit es in einen QR-Code passt – gut bei Zeichnungen, Skizzen und Arbeitsblättern, bei Fotos reicht es nicht';
+  qrKnopfUI();
 
 window.addEventListener('load',()=>{
   const geteilt=window.TafelTeilen&&TafelTeilen.istGeteilt();
