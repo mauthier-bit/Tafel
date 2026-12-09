@@ -3312,11 +3312,19 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Beim Benutzen** bleiben **Aufgabe**, **Neu**, **Prüfen**, **Lösung** und **Leeren** stehen,
     nur **A−/A+**, **⚙**, **🖼 Tafel** und **📋 Kopieren** verschwinden.
   - **Reiter Geobrett**: Pins in einem Gitter, zwischen die mit dem Finger Gummibänder gespannt
-    werden – Ziehen von Pin zu Pin, ein Tipp auf den **ersten** Pin schließt die Figur.
+    werden – Ziehen von Pin zu Pin oder die Pins einzeln **antippen**, ein Tipp auf den **ersten**
+    Pin schließt die Figur.
+    - **Auch weite Strecken** sind spannbar, nicht nur Schritte zum Nachbarpin: etwa von einem Pin
+      zwei Reihen hoch und eine Spalte nach links. Beim Ziehen kommt nur noch ein Pin ins Band, den
+      der Finger wirklich berührt (Fangradius 0,3 statt 0,45 Gitterweiten) – vorher sammelte eine
+      solche Strecke die beiden Pins daneben ein, die nur 0,447 Gitterweiten von der Geraden
+      entfernt liegen, und war damit gar nicht spannbar. Ein **Tipp** auf irgendeinen Pin
+      verlängert das Band ebenfalls dorthin, ganz ohne zwischen den Pins hindurchzuzielen.
     - **Gitterstruktur** wählbar: **Quadrate**, **gleichseitige Dreiecke** oder **Sechsecke**
       (Wabengitter). **Größe** von 3×3 bis 10×10 Pins. Sechs **Farben** für nebeneinander liegende
-      Figuren; wer den Finger woanders aufsetzt, beginnt ein neues Band, das alte bleibt offen
-      liegen und lässt sich an seinem Endpunkt wieder aufnehmen.
+      Figuren; **Fertig** schließt die Figur bzw. legt eine Strecke aus zwei Pins ab, danach beginnt
+      der nächste Tipp ein neues Band. Ein abgelegtes offenes Band lässt sich an seinem Endpunkt
+      wieder aufnehmen.
     - **Die Figur wird erkannt** und unter dem Brett benannt – Dreiecke (gleichseitig,
       gleichschenklig, rechtwinklig, spitz-/stumpfwinklig), Vierecke wie im ersten Reiter und
       beliebige n-Ecke (auch „regelmäßig“ und „nicht konvex“), dazu die Zahl der
