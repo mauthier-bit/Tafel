@@ -5467,12 +5467,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Schnitte, und daraus entstehen die Teile jedes Mal gleich (fester Zufall je Schnitt). So stimmt
     der Platz auch dann, wenn man ihn der Form nicht ansieht – etwa bei einem Dokument, das in
     lauter gleiche Rechtecke geschnitten wurde.
-  - **Teilen** gibt das Puzzle als QR-Code weiter. In einen QR-Code passt kein Foto: Eine **eigene
-    Zeichnung** geht mit, ein eingefügtes **Bild** nicht – das sagt das Werkzeug beim Teilen auch.
-  - Dazu die gewohnten Knöpfe: **A− / A+**, **🖼 Tafel / 📋 Kopieren**, **⤴ Teilen** (QR-Code) sowie
-    **💾 / 📂** zum Sichern und Laden der Aufgabe als Datei. Ein **eingefügtes Foto ist für einen
-    QR-Code zu groß** – dann wird die Aufgabe ohne Bild geteilt und sagt es auch; Vorlagen und
-    Zeichnungen gehen vollständig mit.
+  - **Teilen** gibt das **ganze Puzzle** weiter – **mit Bild und Schnitten**, der Empfänger bekommt
+    also dieselben Teile (und dieselbe Dreh-Einstellung). Die Vorlage wird dafür auf 380 px
+    verkleinert, das sind rund 23 KB. Eine **eigene Zeichnung** bleibt so klein, dass der
+    **QR-Code** reicht; bei einem **Foto** wird der Link dafür zu lang – dann steht im
+    Teilen-Fenster „Die Aufgabe ist zu umfangreich für einen QR-Code" und man gibt stattdessen den
+    **Link** weiter (Knopf „Link kopieren", dann AirDrop, Mail, Teams …). Das Werkzeug sagt beim
+    Teilen, welcher der beiden Wege gerade gilt.
+  - Dazu die gewohnten Knöpfe: **A− / A+**, **🖼 Tafel / 📋 Kopieren**, **⤴ Teilen** sowie
+    **💾 / 📂** zum Sichern und Laden der Aufgabe als Datei.
 - **Interaktives Video** (Diverses, `video-interaktiv.html`): ein Video mit **Fragen und Hinweisen an
   bestimmten Stellen** – das, wofür man sonst H5P nimmt, nur in der Logik der Tafel.
   - **🎬 Video** wählt die Quelle: eine **Videodatei** vom Gerät (bis **12 MB** wird sie mit dem Projekt

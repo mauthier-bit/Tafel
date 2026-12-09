@@ -291,6 +291,7 @@ let D={ v:1, titel:'', bild:'', ar:4/3, striche:[], schnitte:[], lagen:[], sp:4,
 let ready=false, bildEl=null, quelle=null, teile=[], ordnung=[], stand='';
 let werkzeug='linie';          /* 'linie' | 'frei' | 'malen' */
 let aktivTeil=-1;              /* zuletzt angefasstes Teil – nur dort hängt der Drehgriff */
+let teilBild='';               /* kleine Fassung der Vorlage – nur fürs Teilen */
 let malFarbe='#1f2430';
 let zug=null;                  /* laufende Geste */
 
@@ -320,6 +321,19 @@ function quelleBauen(){ masseSetzen();
   stricheMalen(g,MW,MH);
   quelle=c; }
 function hatVorlage(){ return !!(D.bild||(D.striche&&D.striche.length)); }
+/* Fürs Teilen wird die Vorlage klein gerechnet (380 px, JPEG): Ein volles Foto würde den Link
+   unnötig aufblähen. In einen QR-Code passt auch das noch nicht – dafür gibt es den Link. */
+function kleinBildBauen(){ teilBild='';
+  if(!D.bild) return;
+  const im=new Image();
+  im.onload=()=>{ const k=Math.min(1,380/Math.max(im.width||1,im.height||1));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(im,0,0,c.width,c.height);
+    try{ teilBild=c.toDataURL('image/jpeg',0.55); }catch(e){ teilBild=''; } };
+  im.onerror=()=>{ teilBild=''; };
+  im.src=D.bild; }
 
 /* ---------- Schnitte ---------- */
 function lcg(s){ let x=(s|0)||1; return ()=>{ x=(x*1103515245+12345)&0x7fffffff; return x/0x7fffffff; }; }
@@ -620,6 +634,7 @@ function bildNehmen(url){ const im=new Image();
     const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*k)); c.height=Math.max(1,Math.round(im.height*k));
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
     D.bild=c.toDataURL('image/jpeg',0.85); D.ar=c.width/c.height; D.schnitte=[]; D.striche=[];
+    kleinBildBauen();
     bildLaden(()=>{ neu(); toast('Bild eingefügt – jetzt zerschneiden'); }); };
   im.onerror=()=>toast('Dieses Bild lässt sich nicht lesen'); im.src=url; }
 async function pdfLesen(f){ if(!window.pdfjsLib){ toast('PDF lässt sich hier nicht öffnen'); return; }
@@ -687,7 +702,7 @@ function uebernehmen(d){ D=Object.assign(D,d);
   D.dreh=Math.max(0,Math.min(2,D.dreh|0)); aktivTeil=-1;
   if(typeof D.bild!=='string') D.bild='';
   $('titel').value=D.titel||'';
-  schrift();
+  schrift(); kleinBildBauen();
   bildLaden(()=>{ teileBauen();
     if(D.lagen.length!==teile.length) mischen(true);
     anzeige(); modusUI(); zeichnen(); }); }
@@ -702,8 +717,9 @@ if(window.TafelShot) TafelShot.buttons($('shotBtns'),()=>TafelShot.rasterize($('
 if(window.TafelTeilen&&!TafelTeilen.istGeteilt())
   TafelTeilen.knopf($('teilenBtn'),'puzzle.html',()=>{
     const d=Object.assign({},D,{lagen:[],edit:false});
-    if(d.bild&&d.bild.length>1200){ d.bild='';
-      toast('Ein Foto passt nicht in einen QR-Code – geteilt wird das Puzzle ohne Bild (eigene Zeichnungen bleiben erhalten).'); }
+    if(d.bild){ d.bild=teilBild||'';
+      if(!d.bild) toast('Das Bild lässt sich nicht verkleinern – geteilt wird ohne Bild.');
+      else if(d.bild.length>1800) toast('Das Bild geht mit, dafür wird der Link lang: In einen QR-Code passt es meist nicht – dann unten „Link kopieren" und weitergeben.'); }
     return {w:'puz', d:d}; },{cls:'btn'});
 
 window.addEventListener('load',()=>{

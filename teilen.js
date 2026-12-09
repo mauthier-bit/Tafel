@@ -251,7 +251,8 @@ function qr(url){
   if(typeof QRCode==='undefined'){ warn.hidden=false; warn.textContent='QR-Code nicht verfügbar – bitte den Link weitergeben.'; return; }
   const stufe=url.length>GRENZE?QRCode.CorrectLevel.L:QRCode.CorrectLevel.M;
   try{ new QRCode(host,{text:url,width:900,height:900,correctLevel:stufe}); }
-  catch(e){ warn.hidden=false;
+  catch(e){ host.innerHTML='';                 /* sonst bleibt eine schwarze Fläche stehen */
+    warn.hidden=false;
     warn.textContent='Die Aufgabe ist zu umfangreich für einen QR-Code. Bitte den Link kopieren und weitergeben.'; return; }
   if(url.length>GRENZE){ warn.hidden=false;
     warn.textContent='Umfangreiche Aufgabe: Der Code ist dicht. Groß darstellen und aus der Nähe scannen – sonst den Link weitergeben.'; }
