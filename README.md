@@ -1541,6 +1541,15 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     eine Diagonale als Achse, Trapez mit ungleichen Schenkeln ↔ gar keine Symmetrie. In Klammern
     steht jeweils die Einschränkung („Rechteck (kein Quadrat)"), denn ein Quadrat ist auch ein
     Rechteck – ohne diesen Zusatz wäre die Zuordnung nicht eindeutig.
+  - **Vierecke: Seiten, Winkel und Diagonalen** (Jgst. 7, **18 Karten in sechs Gruppen**):
+    Hier wird nicht die Figur einsortiert, sondern eine **Eigenschaft** – je Vierecksart eine zu
+    den **Seiten**, eine zu den **Winkeln** und eine zu den **Diagonalen** („Diagonalen: gleich
+    lang, halbieren einander, stehen aber nicht senkrecht zueinander" gehört zum Rechteck).
+    Wie bei „Art und Symmetrie" steht die Einschränkung in Klammern, und jede Karte ist so
+    formuliert, dass sie auf **genau eine** der sechs Arten passt: Ohne den Zusatz „aber nicht
+    alle Seiten gleich lang" träfe „alle vier Winkel 90°" auch auf das Quadrat zu, ohne „keine
+    Diagonale halbiert einen Winkel" träfe der Winkelsatz des Parallelogramms auch auf die Raute
+    zu. Im Auswahlfenster lässt sich auch nur ein Teil der Arten übernehmen.
   - **Haus der Vierecke** (Jgst. 7, **27 Figurenkarten** in zwei Aufgaben): Die Karten zeigen
     **gezeichnete Vierecke**, einsortiert wird in **ineinander liegende Mengen** – gesucht ist
     immer die **kleinste passende**. Ein Quadrat im Feld „Rechteck" ist deshalb nicht falsch,

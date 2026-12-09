@@ -559,6 +559,40 @@ const INDUKTION={
 
 const GR=[
 
+/* ---------- Mathematik 7: Vierecke an ihren Eigenschaften erkennen ----------
+   Hier wird nicht die Figur, sondern eine Eigenschaft einsortiert - je Vierecksart
+   eine zu den Seiten, eine zu den Winkeln und eine zu den Diagonalen.
+   Wie bei der Aufgabe "Art und Symmetrie" steht in Klammern, dass die allgemeine
+   Form gemeint ist: Ein Quadrat ist auch ein Rechteck. Jede Karte ist zusaetzlich
+   so formuliert, dass sie auf genau eine der sechs Arten passt - deshalb stehen
+   Zusaetze wie "aber nicht alle Seiten gleich lang" oder "keine Diagonale halbiert
+   einen Winkel" dabei. */
+{ j:7, g:'Vierecke: Seiten, Winkel und Diagonalen', felder:[
+ ['Quadrat', [
+   'Seiten: alle vier gleich lang, benachbarte Seiten senkrecht zueinander',
+   'Winkel: alle vier 90°, dazu alle Seiten gleich lang',
+   'Diagonalen: gleich lang, senkrecht zueinander, halbieren einander' ] ],
+ ['Rechteck (kein Quadrat)', [
+   'Seiten: gegenüberliegende parallel und gleich lang, benachbarte verschieden lang und senkrecht zueinander',
+   'Winkel: alle vier 90°, aber nicht alle Seiten gleich lang',
+   'Diagonalen: gleich lang, halbieren einander, stehen aber nicht senkrecht zueinander' ] ],
+ ['Raute (kein Quadrat)', [
+   'Seiten: alle vier gleich lang, kein Winkel 90°',
+   'Winkel: beide Diagonalen halbieren die Winkel, durch die sie verlaufen; kein Winkel 90°',
+   'Diagonalen: senkrecht zueinander, halbieren einander, sind aber verschieden lang' ] ],
+ ['Parallelogramm (weder Rechteck noch Raute)', [
+   'Seiten: gegenüberliegende parallel und gleich lang, benachbarte verschieden lang und nicht senkrecht zueinander',
+   'Winkel: beide Paare gegenüberliegender Winkel gleich groß, keiner 90°, keine Diagonale halbiert einen Winkel',
+   'Diagonalen: halbieren einander, sind aber verschieden lang und nicht senkrecht zueinander' ] ],
+ ['gleichschenkliges Trapez (kein Parallelogramm)', [
+   'Seiten: genau ein Paar paralleler Seiten, die beiden anderen gleich lang',
+   'Winkel: an jeder der parallelen Seiten zwei gleich große Winkel, gegenüberliegende verschieden groß',
+   'Diagonalen: gleich lang, halbieren einander aber nicht' ] ],
+ ['Drachenviereck (keine Raute)', [
+   'Seiten: zwei Paare gleich langer Nachbarseiten, keine zwei Seiten parallel',
+   'Winkel: genau ein Paar gegenüberliegender Winkel gleich groß',
+   'Diagonalen: senkrecht zueinander, aber nur eine wird von der anderen halbiert' ] ] ]},
+
 { j:12, g:'Zufallsexperimente und Urnenmodelle', felder:[
  ['mit Zurücklegen · Reihenfolge zählt (nᵏ)', [
    'Eine Münze fünfmal werfen und die Folge notieren',
