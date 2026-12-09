@@ -2638,7 +2638,8 @@ function mdSetS(i,mx,my){ const v=md.view, x=pz(md.p[i][0]), y=pz(md.p[i][1]);
 function mdNeuPkt(mx,my){ let i=md.p.findIndex(r=>!isFinite(pz(r[0]))&&!isFinite(pz(r[1])));
   if(i<0){ md.p.push(['','','']); i=md.p.length-1; mdBaue(); }
   mdSetP(i,mx,my); return i; }
-function mdUi(){ ['p','e','t','n','w'].forEach(k=>$('mdT'+k).classList.toggle('on',md.typ===k));
+let qrZeigen=null;                 /* hält den QR-Knopf im Takt mit dem Hintergrundbild */
+function mdUi(){ if(qrZeigen) qrZeigen(); ['p','e','t','n','w'].forEach(k=>$('mdT'+k).classList.toggle('on',md.typ===k));
   $('mdWBox').hidden=md.typ!=='w';
   $('mdWf').value=md.wf||'xe';
   $('mdWt').hidden=!(md.typ==='w'&&(md.wf||'xe')==='frei');
@@ -4803,11 +4804,44 @@ for(const [id,d] of [['fsM',-1],['fsP',1]]) $(id).onclick=()=>{ fontSize=Math.ma
 if(window.TafelModus&&TafelModus.anTafel) TafelModus.anTafel({ button:false,   /* der Umschalter sitzt in der Kopfleiste der Tafel */
   after:()=>{ try{ dispatchEvent(new Event('resize')); }catch(e){} } });
 if(window.TafelShot) TafelShot.buttons($('shotBtns'),tabBild,'tafelEdit','border:none;border-radius:8px;background:#e7ebf1;padding:7px 10px;font-size:13px;cursor:pointer;white-space:nowrap;font-weight:600;color:#1f2430;');
-if(window.TafelTeilen&&!TafelTeilen.istGeteilt())
-  TafelTeilen.knopf($('teilenBtn'),'plotter.html',()=>{ const d=zustand();
-    if(d.md&&d.md.bild){ d.md.bild=null; d.md.bildAn=false;     /* ein Foto sprengt den QR-Code */
-      if(window.TafelShot) TafelShot.toast('Das Hintergrundbild wird nicht mitgeteilt'); }
-    return {w:'plot1', d}; },{cls:'fsb'});
+if(window.TafelTeilen&&!TafelTeilen.istGeteilt()){
+  /* Das Hintergrundbild der Messdaten (Foto hinter dem Graphen) ging bisher gar nicht mit.
+     Jetzt wird es beim Teilen klein gerechnet; für einen QR-Code reicht es nur bei Skizzen. */
+  const QR_PLATZ=2300, LINK_PLATZ=150000;
+  const kannWebp=()=>{ const c=document.createElement('canvas'); c.width=c.height=2;
+    try{ return c.toDataURL('image/webp').indexOf('image/webp')===5; }catch(e){ return false; } };
+  function bildKlein(im,kante,webp,guete){
+    const k=Math.min(1,kante/Math.max(im.width||1,im.height||1));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+    g.drawImage(im,0,0,c.width,c.height);
+    try{ return webp?c.toDataURL('image/webp',guete):c.toDataURL('image/jpeg',guete); }catch(e){ return ''; } }
+  function bildHolen(url){ return new Promise(f=>{ const im=new Image(); im.onload=()=>f(im); im.onerror=()=>f(null); im.src=url; }); }
+  async function plotPaket(stufen,platz,guete,jaText,neinText,ersatz){
+    const d=zustand();
+    if(!(d.md&&d.md.bild&&d.md.bild.src)) return {w:'plot1', d};
+    const im=await bildHolen(d.md.bild.src);
+    if(im) for(const kante of stufen){
+      const u=bildKlein(im,kante,kannWebp(),guete);
+      if(u&&u.length<=platz){ d.md.bild=Object.assign({},d.md.bild,{src:u});
+        if(jaText&&window.TafelShot) TafelShot.toast(jaText);
+        return {w:'plot1', d}; } }
+    if(neinText&&window.TafelShot) TafelShot.toast(neinText);
+    if(ersatz) return plotPaket(ersatz,LINK_PLATZ,0.6,'','');
+    d.md.bild=null; d.md.bildAn=false;
+    return {w:'plot1', d}; }
+  TafelTeilen.knopf($('teilenBtn'),'plotter.html',()=>plotPaket([380,300,240],LINK_PLATZ,0.6,
+    'Das Hintergrundbild geht verkleinert mit – der Link wird dadurch lang; notfalls unten „Link kopieren".',
+    'Das Hintergrundbild passt in keinen Link – geteilt wird ohne Bild.'),{cls:'fsb'});
+  const qkPlot=TafelTeilen.knopf($('teilenBtn'),'plotter.html',()=>plotPaket([300,240,200],QR_PLATZ,0.5,
+    'Fürs Scannen eingedampft: Das Hintergrundbild ist gröber, dafür passt alles in den QR-Code.',
+    'Das Hintergrundbild passt auch stark verkleinert nicht in einen QR-Code – bitte den Link weitergeben.',
+    [380,300,240]),{cls:'fsb', html:'▣ QR'});
+  if(qkPlot){ qkPlot.title='Teilen mit gröberem Hintergrundbild, damit alles in einen QR-Code passt';
+    qrZeigen=()=>{ qkPlot.hidden=!(md&&md.bild&&md.bild.src); };
+    qrZeigen(); }                           /* der Knopf taucht erst auf, wenn ein Bild da ist */
+}
 window.addEventListener('load',()=>{ document.body.classList.add('t-g');
   resize(); buildRows(); buildMachines(); updateSliders(); achsBtns(); mdBaue(); mdText();
   if(window.TafelTeilen&&TafelTeilen.istGeteilt()){

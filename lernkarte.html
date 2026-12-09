@@ -600,8 +600,49 @@ function renderBar2(){
   el('span','grow');
   if(window.parent!==window) el('button','btn pri','🖼 Bild → Tafel',()=>TafelShot.toBoard(shot()));
   el('button','btn','📋 Kopieren',()=>TafelShot.copy(shot()));
-  if(window.TafelTeilen&&!TafelTeilen.istGeteilt()) TafelTeilen.knopf(bar,'lernkarte.html',()=>({w:'lk', d:D}),{cls:'btn'});
+  if(window.TafelTeilen&&!TafelTeilen.istGeteilt()){
+    TafelTeilen.knopf(bar,'lernkarte.html',()=>paketBauen([380,300,240],LINK_PLATZ,0.6,
+      'Die Hintergrundbilder gehen verkleinert mit – der Link wird dadurch lang; notfalls unten „Link kopieren".',
+      'Die Hintergrundbilder passen in keinen Link – die Karte geht ohne sie mit.'),{cls:'btn'});
+    if(hatBg()){
+      const qk=TafelTeilen.knopf(bar,'lernkarte.html',()=>paketBauen([240,200,160,120],QR_PLATZ,0.5,
+        'Fürs Scannen eingedampft: Die Hintergrundbilder sind gröber, dafür passt die Karte in den QR-Code.',
+        'Diese Hintergrundbilder passen auch stark verkleinert nicht in einen QR-Code – bitte den Link weitergeben.',
+        [380,300,240]),{cls:'btn', html:'▣ QR'});
+      if(qk) qk.title='Teilen mit gröberen Hintergrundbildern, damit die Karte in einen QR-Code passt'; }
+  }
 }
+/* ---------- Teilen mit Hintergrundbild ----------
+   Die Hintergründe liegen mit 1400 px in der Karte; ungefragt würden sie den Link sprengen.
+   Beim Teilen werden sie deshalb erst klein gerechnet – für den QR-Code noch einmal gröber. */
+const QR_PLATZ=2300, LINK_PLATZ=150000;
+function hatBg(){ return Object.values(D.maps||{}).some(m=>m&&m.bg); }
+function kannWebp(){ const c=document.createElement('canvas'); c.width=c.height=2;
+  try{ return c.toDataURL('image/webp').indexOf('image/webp')===5; }catch(e){ return false; } }
+function bildKlein(im,kante,webp,guete){
+  const k=Math.min(1,kante/Math.max(im.width||1,im.height||1));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(im,0,0,c.width,c.height);
+  try{ return webp?c.toDataURL('image/webp',guete):c.toDataURL('image/jpeg',guete); }catch(e){ return ''; } }
+function bildHolen(url){ return new Promise(f=>{ const im=new Image(); im.onload=()=>f(im); im.onerror=()=>f(null); im.src=url; }); }
+async function paketBauen(stufen,platz,guete,meldungJa,meldungNein,ersatzStufen){
+  const d=JSON.parse(JSON.stringify(D));
+  const namen=Object.keys(d.maps||{}).filter(k=>d.maps[k]&&d.maps[k].bg);
+  if(!namen.length) return {w:'lk', d:d};
+  const webp=kannWebp();
+  const bilder=await Promise.all(namen.map(k=>bildHolen(d.maps[k].bg)));
+  for(const kante of stufen){
+    const neu=bilder.map(im=>im?bildKlein(im,kante,webp,guete):'');
+    if(neu.reduce((a,u)=>a+u.length,0)<=platz){
+      namen.forEach((k,i)=>{ d.maps[k].bg=neu[i]||''; });
+      if(meldungJa) toast(meldungJa);
+      return {w:'lk', d:d}; } }
+  if(meldungNein) toast(meldungNein);
+  if(ersatzStufen) return paketBauen(ersatzStufen,LINK_PLATZ,0.6,'','');
+  namen.forEach(k=>{ d.maps[k].bg=''; });
+  return {w:'lk', d:d}; }
 const shot=()=>TafelShot.rasterize($('wrap'),{exclude:'#bar,#bar2',pad:6});
 function fontBy(d){ D.fontSize=Math.max(10,Math.min(30,(D.fontSize||15)+d)); draw(); renderBar2(); sync(); }
 function renderCrumbs(){

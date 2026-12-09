@@ -259,7 +259,10 @@ function qr(url){
 }
 
 async function zeigen(datei,bauen){
-  const inhalt=bauen&&bauen();
+  /* bauen() darf sich Zeit lassen und ein Promise liefern - Werkzeuge mit Bildern rechnen
+     sich daraus erst beim Teilen eine kleine Fassung. */
+  let inhalt=bauen&&bauen();
+  if(inhalt&&typeof inhalt.then==='function') inhalt=await inhalt;
   if(!inhalt){ window.TafelShot&&TafelShot.toast('Es ist noch keine Aufgabe geladen'); return; }
   aufbau();
   kopf(KOPF.titel,KOPF.hinweis); auftragFeld(true);

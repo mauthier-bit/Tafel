@@ -280,6 +280,7 @@
     <button class="tb" id="bMix" title="Neu mischen und von vorn beginnen"><svg viewBox="0 0 32 20"><path d="M4 5h5l14 10h5M4 15h5l4-3M23 2l4 3-4 3M23 12l4 3-4 3"/></svg><span>Mischen</span></button>
     <button class="tb tafelEdit" id="bPrint" title="Aufgabe drucken"><svg viewBox="0 0 32 20"><path d="M10 7V2h12v5 M10 15H7V7h18v8h-3 M10 12h12v6H10Z"/></svg><span>Drucken</span></button>
     <span id="teilenBtn" style="display:inline-flex"></span>
+    <span id="teilenQrBtn" style="display:inline-flex"></span>
   </div></div>
   <div id="bar2" class="tafelEdit"></div>
   <div id="play"><div id="pool"></div><div id="zones"></div>
@@ -630,7 +631,7 @@ $('imgFile').onchange=()=>{ const f=$('imgFile').files[0]; if(!f) return;
       D.images['b'+n]=c.toDataURL('image/jpeg',0.82);
       const ta=$('ta'), pos=ta.selectionStart||ta.value.length;
       ta.value=ta.value.slice(0,pos)+'[b'+n+']'+ta.value.slice(pos);
-      renderImgs(); toast('Bild als [b'+n+'] eingefügt'); };
+      renderImgs(); teilBilderBauen(); toast('Bild als [b'+n+'] eingefügt'); };
     im.src=rd.result; };
   rd.readAsDataURL(f); };
 function renderImgs(){ const box=$('imgs'); box.innerHTML='';
@@ -638,7 +639,7 @@ function renderImgs(){ const box=$('imgs'); box.innerHTML='';
     const im=document.createElement('img'); im.src=D.images[k];
     const t=document.createElement('span'); t.textContent='['+k+']';
     const x=document.createElement('button'); x.className='btn red'; x.textContent='✕'; x.style.padding='1px 6px';
-    x.onclick=()=>{ delete D.images[k]; renderImgs(); };
+    x.onclick=()=>{ delete D.images[k]; renderImgs(); teilBilderBauen(); };
     d.append(im,t,x); box.appendChild(d); }); }
 $('fSave').onclick=()=>{ if(!karten.length){ toast('Noch keine Aufgabe'); return; }
   const name=(prompt('Dateiname:','zuordnen-'+new Date().toISOString().slice(0,10))||'').trim(); if(!name) return;
@@ -674,6 +675,7 @@ addEventListener('message',e=>{ if(window.parent===window||e.source!==window.par
   D=Object.assign(D,e.data.data); ready=true;
   if(window.TafelModus) TafelModus.refresh();
   if(!D.images) D.images={}; if(!D.place) D.place={}; if(!D.order) D.order=[]; if(!D.check) D.check={};
+  teilBilderBauen();
   document.documentElement.style.setProperty('--fs',(D.fontSize||15)+'px');
   $('bSol').classList.toggle('on',!!D.shown);
   render(); barFade(); });
@@ -808,6 +810,41 @@ if(window.TafelLehrplan&&((window.TafelFunktionen&&TafelFunktionen.verfuegbar())
   };
 } else { const b=$('bFunk'); if(b) b.hidden=true; }
 
+/* ---------- Teilen-Fassungen der eingefügten Bilder ----------
+   Die Bildchen sind schon klein (240 px), für einen QR-Code aber immer noch zu schwer.
+   Darum zwei Fassungen: eine gute für den Link und eine eingedampfte, falls sie in den
+   Code passt. WebP packt Strichzeichnungen weit besser als JPEG. */
+let teilImages=null, qrImages=null;
+const QR_PLATZ=2300;
+function kannWebp(){ const c=document.createElement('canvas'); c.width=c.height=2;
+  try{ return c.toDataURL('image/webp').indexOf('image/webp')===5; }catch(e){ return false; } }
+function bildKlein(im,kante,webp,guete){
+  const k=Math.min(1,kante/Math.max(im.width||1,im.height||1));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(im,0,0,c.width,c.height);
+  try{ return webp?c.toDataURL('image/webp',guete):c.toDataURL('image/jpeg',guete); }catch(e){ return ''; } }
+function teilBilderBauen(){
+  const schluessel=Object.keys(D.images||{});
+  teilImages=null; qrImages=null; qrKnopfUI();
+  if(!schluessel.length) return;
+  const webp=kannWebp();
+  Promise.all(schluessel.map(k=>new Promise(fertig=>{
+    const im=new Image();
+    im.onload=()=>fertig({k:k, gut:bildKlein(im,200,webp,webp?0.7:0.6),
+      stufen:[160,130,100,80].map(kante=>bildKlein(im,kante,webp,webp?0.55:0.45))});
+    im.onerror=()=>fertig({k:k, gut:'', stufen:[]});
+    im.src=D.images[k]; }))).then(liste=>{
+      const gut={}; liste.forEach(e=>{ gut[e.k]=e.gut||D.images[e.k]; }); teilImages=gut;
+      for(let i=0;i<4;i++){                      /* so groß wie möglich, aber in den Code passend */
+        const satz={}; let summe=0;
+        liste.forEach(e=>{ const u=e.stufen[i]||''; satz[e.k]=u; summe+=u.length; });
+        if(summe&&summe<=QR_PLATZ-Math.min(900,(D.text||'').length)){ qrImages=satz; break; } }
+      qrKnopfUI(); }); }
+function qrKnopfUI(){ const h=$('teilenQrBtn');
+  if(h) h.hidden=!(D.images&&Object.keys(D.images).length); }
+
 /* ---------- Teilen: Aufgabe per QR-Code an die Klasse ---------- */
 if(window.TafelTeilen){
   TafelTeilen.knopf($('teilenBtn'),'zuordnen.html',()=>{
@@ -816,12 +853,23 @@ if(window.TafelTeilen){
     /* Den Schluessel a nicht benutzen - teilen.js legt dort den Arbeitsauftrag ab
        und loescht ihn sonst. Die Aufgabenart heisst im Paket deshalb as. */
     if(q&&Array.isArray(q.k)&&q.k.length&&window.bibliotheksDaten) return {w:'z',k:q.k,as:q.a,a2:q.a2,p:D.paarArt};
-    if(D.images&&Object.keys(D.images).length){
-      TafelShot&&TafelShot.toast('Aufgaben mit eigenen Bildern lassen sich nicht teilen');
-      return null;
-    }
-    return {w:'z',t:D.text,m:D.mode,p:D.paarArt};
+    const eigene=D.images&&Object.keys(D.images).length;
+    const paket={w:'z',t:D.text,m:D.mode,p:D.paarArt};
+    if(eigene){ paket.i=teilImages||D.images;
+      TafelShot&&TafelShot.toast('Die eingefügten Bilder gehen mit – dafür wird der Link lang. Passt er nicht in den QR-Code, unten „Link kopieren".'); }
+    return paket;
   });
+  const qk=TafelTeilen.knopf($('teilenQrBtn'),'zuordnen.html',()=>{
+    if(!D.text||!D.text.trim()) return null;
+    const paket={w:'z',t:D.text,m:D.mode,p:D.paarArt};
+    if(qrImages){ paket.i=qrImages;
+      TafelShot&&TafelShot.toast('Fürs Scannen eingedampft: Die Bilder sind gröber, dafür passt die Aufgabe in den QR-Code.'); }
+    else { paket.i=teilImages||D.images;
+      TafelShot&&TafelShot.toast('Diese Bilder passen auch stark verkleinert nicht in einen QR-Code – geteilt wird mit den guten Bildern, bitte den Link weitergeben.'); }
+    return paket;
+  },{html:'▣ QR'});
+  if(qk) qk.title='Teilen mit gröberen Bildern, damit die Aufgabe in einen QR-Code passt';
+  teilBilderBauen();
 }
 function geteiltLaden(p){
   if(!p||p.w!=='z') return false;
@@ -834,7 +882,7 @@ function geteiltLaden(p){
     return true;
   }
   if(typeof p.t==='string'&&p.t.trim()){
-    D.text=p.t; D.images={}; D.mode=p.m||'auto';
+    D.text=p.t; D.images=(p.i&&typeof p.i==='object')?p.i:{}; D.mode=p.m||'auto';
     D.place={}; D.order=[]; D.check={}; D.shown=false; D.quelle=null;
     render();
     return true;

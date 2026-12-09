@@ -307,7 +307,8 @@ let S={v:1,mode:'free',bg:'kork',cols:[{id:'k1',t:'Ideen'},{id:'k2',t:'Fragen'},
 let undoStack=[], drag=null, lastTap={id:null,t:0}, edit=null, speech=null;
 const toast=m=>window.TafelShot?TafelShot.toast(m):alert(m);
 const snap=()=>{ undoStack.push(JSON.stringify(S)); if(undoStack.length>40) undoStack.shift(); };
-function sync(){ if(window.parent===window) return; try{ parent.postMessage({type:'embed-data',data:S},'*'); }catch(e){} }
+function syncKnopf(){ if(typeof qrKnopfUI==='function') qrKnopfUI(); }
+function sync(){ syncKnopf(); if(window.parent===window) return; try{ parent.postMessage({type:'embed-data',data:S},'*'); }catch(e){} }
 const safeUrl=u=>{ u=(u||'').trim(); if(!u) return ''; if(!/^[a-z]+:/i.test(u)) u='https://'+u; return /^https?:\/\//i.test(u)?u:''; };
 const hostOf=u=>{ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } };
 
@@ -503,10 +504,61 @@ if(window.TafelLehrplan&&TafelLehrplan.verfuegbar()){
       toast(l.length+' Karten angeheftet'); } }); });
 } else { const b=$('bImp'); if(b) b.hidden=true; }
 
-/* ---------- Teilen: Aufgabe per QR-Code an die Klasse ---------- */
+/* ---------- Teilen: Aufgabe per QR-Code an die Klasse ----------
+   Die Kartenfotos liegen mit 800 px im Projekt. So gingen sie frueher ungefragt in den Link -
+   bei mehreren Fotos wurde der Link riesig. Jetzt werden sie erst beim Teilen klein gerechnet:
+   gut genug zum Anschauen fuer den Link, und auf Wunsch so weit eingedampft, dass es fuer einen
+   QR-Code reicht. */
+const QR_PLATZ=2300, LINK_PLATZ=150000;
+function kannWebp(){ const c=document.createElement('canvas'); c.width=c.height=2;
+  try{ return c.toDataURL('image/webp').indexOf('image/webp')===5; }catch(e){ return false; } }
+function bildKlein(im,kante,webp,guete){
+  const k=Math.min(1,kante/Math.max(im.width||1,im.height||1));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(im,0,0,c.width,c.height);
+  try{ return webp?c.toDataURL('image/webp',guete):c.toDataURL('image/jpeg',guete); }catch(e){ return ''; } }
+function bildLaden(url){ return new Promise(f=>{ const im=new Image();
+  im.onload=()=>f(im); im.onerror=()=>f(null); im.src=url; }); }
+function mitFoto(){ return (S.cards||[]).filter(k=>k&&k.img); }
+/* Baut das Teilen-Paket: stufen = Kantenlaengen, platz = erlaubte Gesamtlaenge. */
+async function paketBauen(stufen,platz,guete){
+  const karten=mitFoto(); const d=JSON.parse(JSON.stringify(S));
+  if(!karten.length) return {d:d, stufe:null};
+  const webp=kannWebp();
+  const bilder=await Promise.all(karten.map(k=>bildLaden(k.img)));
+  for(const kante of stufen){
+    const neu=bilder.map(im=>im?bildKlein(im,kante,webp,guete):'');
+    const summe=neu.reduce((a,u)=>a+u.length,0);
+    if(summe<=platz){
+      karten.forEach((k,i)=>{ const z=d.cards.find(c=>c.id===k.id); if(z) z.img=neu[i]||''; });
+      return {d:d, stufe:kante, summe:summe}; } }
+  return null; }
+function qrKnopfUI(){ const h=document.getElementById('teilenQrBtn');
+  if(h) h.hidden=!mitFoto().length; }
 if(window.TafelTeilen){
   const _tg=TafelTeilen.istGeteilt();
-  if(!_tg) TafelTeilen.knopf(document.getElementById('shotBtns'),'pinnwand.html',()=>({w:'pw', d:S}));
+  if(!_tg){
+    const host=document.createElement('span'); host.id='teilenQrBtn'; host.style.display='inline-flex';
+    TafelTeilen.knopf(document.getElementById('shotBtns'),'pinnwand.html',async ()=>{
+      const r=await paketBauen([380,300,240],LINK_PLATZ,0.6);
+      if(!r){ const d=JSON.parse(JSON.stringify(S)); d.cards.forEach(k=>{ if(k.img) k.img=''; });
+        TafelShot&&TafelShot.toast('So viele Fotos passen in keinen Link – die Pinnwand geht ohne Fotos mit.');
+        return {w:'pw', d:d}; }
+      if(r.stufe) TafelShot&&TafelShot.toast('Die Fotos gehen verkleinert mit – der Link wird dadurch lang; notfalls unten „Link kopieren".');
+      return {w:'pw', d:r.d}; });
+    document.getElementById('shotBtns').appendChild(host);
+    const qk=TafelTeilen.knopf(host,'pinnwand.html',async ()=>{
+      const r=await paketBauen([200,160,120,90],QR_PLATZ,0.5);
+      if(!r){ TafelShot&&TafelShot.toast('Diese Fotos passen auch stark verkleinert nicht in einen QR-Code – bitte den Link weitergeben.');
+        const g=await paketBauen([380,300,240],LINK_PLATZ,0.6);
+        return {w:'pw', d:(g?g.d:S)}; }
+      TafelShot&&TafelShot.toast('Fürs Scannen eingedampft: Die Fotos sind gröber, dafür passt die Pinnwand in den QR-Code.');
+      return {w:'pw', d:r.d}; },{html:'▣ QR', cls:'tafelEdit'});
+    if(qk) qk.title='Teilen mit gröberen Fotos, damit die Pinnwand in einen QR-Code passt';
+    qrKnopfUI();
+  }
   else window.addEventListener('load',()=>{
     TafelTeilen.empfangen().then(p=>{ if(p&&p.w==='pw'&&p.d){ if(typeof p.d==='object') p.d.edit=false; TafelTeilen.einspielen(p.d); } })
       .catch(()=>{}).then(()=>TafelTeilen.nurBenutzen()); });

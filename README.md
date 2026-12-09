@@ -2267,6 +2267,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   antippen deckt auf), Hintergrund **Kork/Hell/Tafelgrün**, **↶** Rückgängig, **A−/A+** und Schrift im
   Kontextmenü, **🖼 Tafel / 📋 Kopieren** als Bild. Hinweis: Die Pinnwand liegt nur auf diesem iPad – Schüler
   können nicht von eigenen Geräten aus Karten hinzufügen.
+  - **Teilen mit Fotos**: Die Kartenfotos liegen mit 800 px im Projekt und gingen früher ungefragt
+    in voller Größe in den Link. Jetzt werden sie **erst beim Teilen klein gerechnet** (gemessen:
+    drei Fotos 231 KB → 48 KB), und **▣ QR** dampft sie für einen QR-Code weiter ein – das reicht
+    bei einer einzelnen Skizze (1 889 Zeichen), bei mehreren Fotos nicht; dann sagt es das Werkzeug
+    und man gibt den Link weiter. Passen auch verkleinert nicht alle Fotos in einen Link, geht die
+    Pinnwand ohne Fotos mit und sagt es.
 - **Zoom/Verschieben:** zwei Finger zoomen, ein Finger schiebt (Pencil schreibt weiter). Die Seite
   ist **oben und links fest begrenzt** (Ursprung oben-links) und **nach unten und rechts unbegrenzt** –
   man schiebt also nur nach unten/rechts.
@@ -2716,6 +2722,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Richtung (`∞/∞`, `−∞ · ∞`), ist nichts fett – dann entscheidet nur das Vorzeichen bzw.
   der Vergleich der Potenzen. Nochmaliges Antippen
   schließt das Feld wieder – so lässt sich ein Rand nach dem anderen besprechen.
+  - **Teilen mit Hintergrundbild**: Das Foto hinter den Messdaten wurde früher beim Teilen
+    **weggelassen**. Jetzt geht es verkleinert mit (gemessen: 162 KB → 19 KB), und **▣ QR** dampft
+    es für einen QR-Code ein, wenn es die Vorlage hergibt.
   - **Gebrochen-rationale und ganzrationale Terme** werden dafür ausmultipliziert in die Form Zähler/Nenner
     gebracht und **am Term** entschieden: Gradvergleich für x → ±∞ (Nenner größer → 0; gleich → Quotient der
     größten Koeffizienten; Zähler größer → ±∞ mit Vorzeichen), an den Nullstellen des Nenners **Polstelle
@@ -5322,6 +5331,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   Modell nichts – genau das ist der Vergleich mit den anderen drei.
 - **Lernlandkarte** (Diverses): eine Karte aus **Orten** (Aufgaben, Themen, Stationen), die durch
   **Wege** verbunden sind – der Fortschritt schaltet nach und nach neue Orte frei.
+  - **Teilen mit Hintergrundbild**: Das Hintergrundbild einer Karte ging früher in voller Größe mit
+    (1400 px). Jetzt wird es beim Teilen verkleinert (gemessen: 162 KB → 21 KB), **▣ QR** dampft es
+    für einen QR-Code weiter ein, soweit es die Vorlage hergibt.
   - **Arbeiten mit der Karte:** Ein Ort wird durch Antippen als **erledigt** markiert (grüner Haken);
     daraufhin werden die Wege eingefärbt und die nächsten Orte **freigeschaltet** (sie pulsieren blau).
     Noch nicht erreichbare Orte sind grau mit „?" – mit **verbergen** blendet man sie ganz aus, sodass
@@ -5577,6 +5589,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   **Prüfen** färbt richtig zugeordnete Karten grün, falsche rot und zählt mit
   („3 von 4 richtig"), **Lösung** zeigt die richtige Verteilung, **Mischen** beginnt von vorn.
   Dazu Speichern/Laden als Datei, Drucken, A−/A+, 🖼 Tafel und 📋 Kopieren.
+  - **Teilen mit eigenen Bildern**: Früher ließen sich Aufgaben mit eigenen Bildern **gar nicht
+    teilen** („Aufgaben mit eigenen Bildern lassen sich nicht teilen"), die Aufgabe ging also ganz
+    verloren. Jetzt gehen die Bildchen **verkleinert mit**, und daneben steht **▣ QR**, der sie so
+    weit eindampft, bis alles in einen QR-Code passt (gemessen: zwei Bildchen 1 474 Zeichen,
+    Code lesbar).
 - **Glossar** (Diverses): Begriffe mit Erklärungen als Karten. Über **„✎ Einträge"** je Zeile
   `Begriff = Erklärung` eintragen; eine Zeile mit `# Überschrift` beginnt einen **Abschnitt**
   (jeder Abschnitt bekommt eine eigene Farbe und einen Filter-Chip). **Suchfeld**, **alle auf-/zuklappen**,
