@@ -209,7 +209,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **0,2 s bis 2 s**, Standard **0,7 s**. Kürzer heißt
   schneller, aber es passiert auch leichter aus Versehen beim langsamen Schreiben.
   (Als „ruhig" zählt dabei ein Wackeln bis 14 px.)
-- **Kritzeln löscht** (Einstellungen → Bedienung, Standard **aus**): Wer eine falsche Zahl
+- **Kritzeln löscht** (Einstellungen → Bedienung, Standard **an**): Wer eine falsche Zahl
   ausbessern will, **streicht sie mehrfach durch** – hin und her wie mit dem Bleistift. Die Tafel
   erkennt das Gekritzel, löscht, was darunter liegt, und zeichnet den Kritzel selbst nicht.
   Erkannt wird ein Strich, der **mindestens viermal die Richtung wechselt** (waagrecht oder
@@ -217,8 +217,28 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   doppelt so weit läuft, wie sein Kasten groß ist**. Ein großes **W**, ein **m** oder ein
   Unterstrich hin und zurück reichen dafür **nicht**. Gelöscht wird nur, was der Kritzel zu
   **mindestens 62 %** abdeckt; findet er nichts, bleibt er ein ganz normaler Strich.
-  **Eingebettete Werkzeuge, Bilder und PDF-Seiten bleiben immer stehen**, der Marker löscht nie,
-  und **„Zurück" holt alles wieder**.
+  **Eingebettete Werkzeuge, Bilder, PDF-Seiten und Folien bleiben immer stehen**, der Marker
+  löscht nie, und **„Zurück" holt alles wieder**. Auf einer **Folie** löscht das Gekritzel nur
+  deren eigene Beschriftung – was darunter auf der Tafel liegt, bleibt unberührt.
+- **Folie** (Werkzeug bei den Schreibwerkzeugen): legt ein **durchsichtiges Blatt** auf die Tafel,
+  das **immer ganz vorn** liegt – auch über Werkzeugen, Bildern und Dokumenten. Im **Schreibmodus**
+  wird einfach darauf geschrieben (ein „Beschriften" wie beim Dokument braucht es nicht), und die
+  Schrift **bleibt auf der Folie**: Verschiebt oder vergrößert man sie, wandert die Beschriftung mit.
+  So lässt sich auch über einem **laufenden Werkzeug** etwas anstreichen, ohne das Werkzeug zu
+  verändern – während „Objekt bedienen" läuft, nimmt die Folie den Stift an, daneben bleibt das
+  Werkzeug bedienbar. Auch **verschieben und größer ziehen** lässt sie sich bei laufendem Werkzeug:
+  einfach in den **Auswahl-Modus** wechseln, „Objekt bedienen" darf dabei anbleiben. Der **grüne
+  Rand** zeigt, wie weit die Folie reicht; an den **dickeren abgerundeten Ecken** lässt sie sich
+  größer und kleiner ziehen, gegriffen wird sie irgendwo in der Fläche. Der **Radierer** nimmt auf
+  der Folie nur ihre eigene Schrift weg – wie beim beschrifteten Dokument den berührten Strich ganz.
+  Im **Kontextmenü** stehen **Farbe** und ein Regler für die **Transparenz** (100 % = ganz klar,
+  0 % = **deckend** – damit lässt sich etwas **abdecken** und später aufdecken), dazu
+  **„Auf Tafel legen"** (Folie samt Beschriftung wird als Bild auf die Tafel gelegt, die Folie
+  ist danach wieder frei), **„Kopieren"** (dasselbe Bild in die Zwischenablage) und
+  **„Beschriftung löschen"**. Im **Vollbild** gibt es die Folie im **☰-Menü der Pille**
+  („⬚ Folie") – damit lässt sich **über jedem Vollbild** etwas anschreiben, auch über Werkzeugen,
+  die sonst kein „Beschriften" kennen. Beim Verlassen des Vollbilds bleibt die Folie mit allem,
+  was darauf steht, auf der Tafelseite liegen.
 - **Konstruktionswerkzeuge:** **Kreis** (erster Punkt = Mittelpunkt – bleibt als Punkt sichtbar –,
   aufziehen = Radius, live angezeigt) und **Gerade** (zwei Punkte ziehen, loslassen → Gerade
   durch beide Punkte)
