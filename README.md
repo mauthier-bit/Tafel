@@ -4749,8 +4749,40 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Knöpfe als ein zusammenhängender Block, damit man sieht, was zusammengehört. Sie gehören zu
     keinem einzelnen Kasten und bleiben so auch bei ausgeblendeten Bedienelementen erreichbar.
     Wird die Fläche schmal (Tafel-Objekt, iPad hochkant), rutschen sie in eine zweite Kopfzeile.
-    Daneben liegt das **Zahnrad**: Dahinter steckt das Fenster **Einstellungen**, derzeit mit dem
-    Umschalter **in Dioptrien / als Brennweite**.
+    Daneben stehen der Knopf **Experiment** (siehe unten) und das **Zahnrad**: Dahinter steckt das
+    Fenster **Einstellungen**, derzeit mit dem Umschalter **in Dioptrien / als Brennweite**.
+  - **Experiment mit einer Testperson** (Knopf **Experiment** in der Kopfzeile): ein Versuch, bei
+    dem nicht gerechnet, sondern gemessen wird. Welcher, hängt vom Modus ab.
+    - Im Modus **Auflösung**: **zwei Punkte trennen.** Auf dem Schirm steht *ein* Punkt; nach dem
+      Start teilt er sich und die beiden Punkte wandern langsam auseinander. Sobald die Testperson
+      (aus z. B. 3 m) zwei sieht, stoppt sie – **„Stopp" rufen oder klatschen** (das Mikrofon hört
+      mit, mit Pegelanzeige und einstellbarer Ansprechschwelle), ein **Tipp auf den Schirm** oder
+      die **Leertaste** gehen immer. Ergebnis: Abstand d, Sehwinkel α = d/g in Bogenminuten und die
+      Sehschärfe 1′/α, daneben die beiden gerechneten Grenzen (Beugung an der Pupille,
+      Zapfenabstand) zum Vergleich. Einstellbar sind **Entfernung, Punktgröße, Kontrast,
+      hell auf dunkel / dunkel auf hell, Geschwindigkeit** und **waagerecht/senkrecht**.
+      **Punkte auf 1′ setzen** macht die Punkte so klein, dass man die Auflösung misst und nicht
+      ihre Größe. **Ins Modell** überträgt die Messung in die Zeichnung.
+    - Im Modus **Abbildung**: **der blinde Fleck.** Auf dem Schirm stehen ein **Fixierkreuz** und
+      daneben ein Punkt (für das rechte Auge rechts, für das linke links). Die Testperson fixiert
+      das Kreuz und geht darauf zu, bis der Punkt verschwindet; der gemessene Abstand kommt ins
+      Feld. Ergebnis: Lage des blinden Flecks in Grad und sein Ort auf der Netzhaut
+      (x = L · tan θ), mit dem zweiten Wert („taucht wieder auf bei") auch seine **Größe**.
+    - **Gemessen wird immer ein Auge**, das andere wird locker abgedeckt: Den blinden Fleck sieht
+      man nur einäugig überhaupt, und beim Auflösungsvermögen liegt man mit beiden Augen rund
+      10 % zu gut (binokulare Summation). Die **Messwerte** sammeln sich nach Auge getrennt in
+      einer Tabelle, mit Mittelwert.
+    - **Schirm messen:** Weil ein Bildpunkt auf jedem Gerät anders groß ist (und am Beamer vom
+      Abstand zur Wand abhängt), wird der Schirm **einmal je Gerät** mit dem Lineal gemessen:
+      Balken zeigen, messen, Länge eintragen (Komma erlaubt). Der Wert bleibt auf dem Gerät
+      gespeichert (`auge-schirm`); ändert sich die Darstellung (Vollbild, Tafelobjekt vergrößert,
+      anderes Gerät), sagt das Fenster von selbst, dass neu gemessen werden muss. Ohne Messung
+      rechnet es mit einem geschätzten Wert und schreibt überall dazu, dass geschätzt wird.
+      Das Ergebnis nennt außerdem die **Genauigkeit**: wie viele Bogenminuten ein Bildpunkt und
+      eine Reaktionszeit von 0,3 s ausmachen – und es meldet, wenn die Darstellung geruckelt hat.
+    - **Großer Schirm** blendet die Bedienelemente aus (und geht, wo das Gerät es zulässt, ins
+      Vollbild); als Tafelobjekt vorher mit **⤢** vergrößern oder das Werkzeug als eigene Seite
+      öffnen. Alle Einstellungen und Messwerte reisen im Tafelobjekt und im Teilen-Link mit.
   - **Sechs Gegenstände in Reitern:** **Blume (0,30 m), Mensch (1,5 m) und Haus (7 m)** sowie drei einzelne
     **Leuchtpunkte** (Punkt A, B, C) stehen gleichzeitig in verschiedener Entfernung. Der Mensch
     hat den früheren Baum (6 m) abgelöst: Mit 1,5 m liegt er der Größe nach genau zwischen Blume
