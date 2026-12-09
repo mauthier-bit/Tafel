@@ -235,7 +235,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   0 % = **deckend** – damit lässt sich etwas **abdecken** und später aufdecken), dazu
   **„Auf Tafel legen"** (Folie samt Beschriftung wird als Bild auf die Tafel gelegt, die Folie
   ist danach wieder frei), **„Kopieren"** (dasselbe Bild in die Zwischenablage) und
-  **„Beschriftung löschen"**. Im **Vollbild** gibt es die Folie im **☰-Menü der Pille**
+  **„Beschriftung löschen"**. Umgekehrt macht **„⬚ → Folie"** im Kontextmenü eines **Dokuments
+  oder Bildes** aus der angezeigten Seite eine Folie: **Weiß wird durchsichtig**, Schrift, Linien
+  und farbige Flächen bleiben stehen (ab fast weiß verschwindet alles, darunter wird weich
+  ausgeblendet, damit die Buchstabenränder nicht ausfransen). So lässt sich ein Arbeitsblatt
+  über ein laufendes Werkzeug legen – man sieht beides zugleich. Vorhandene Notizen kommen mit,
+  „Zurück" holt das Dokument wieder. Im **Vollbild** gibt es die Folie im **☰-Menü der Pille**
   („⬚ Folie") – damit lässt sich **über jedem Vollbild** etwas anschreiben, auch über Werkzeugen,
   die sonst kein „Beschriften" kennen. Beim Verlassen des Vollbilds bleibt die Folie mit allem,
   was darauf steht, auf der Tafelseite liegen.

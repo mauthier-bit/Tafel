@@ -1444,6 +1444,7 @@
     <button class="p" id="pr-docNoteClr" style="flex:1 1 auto" title="Nur die Notizen dieses Objekts bzw. der angezeigten Seite entfernen">🧽 Notizen löschen</button>
     <button class="p" id="pr-docBild" style="flex:1 1 auto" title="Die angezeigte Seite bzw. das Bild mitsamt den Notizen als Bilddatei sichern">🖼 Als Bild sichern</button>
     <button class="p" id="pr-docPdf" style="flex:1 0 100%" title="Alle Seiten als PDF-Datei sichern">📄 Als PDF sichern</button>
+    <button class="p" id="pr-zuFolie" style="flex:1 0 100%" title="Daraus eine Folie machen: Weiß wird durchsichtig, die Tafel bleibt darunter sichtbar">⬚ → Folie (Weiß wird durchsichtig)</button>
   </div>
   <hr class="psep" id="docSepU" style="display:none">
   <div class="prow" id="wheelRow" style="display:none;flex-direction:column;align-items:stretch;gap:6px;font-size:12px">
@@ -4372,6 +4373,7 @@ function refreshProps(){ const has=selection.length>0 && tool==='select';
     $('docSepO').style.display=dk?'block':'none'; $('docSepU').style.display=dk?'block':'none';
     ['pr-docPrev','pr-docNum','pr-docNext','pr-docPdf'].forEach(id=>$(id).style.display=dok?'':'none');
     $('pr-docBild').style.display=(dk&&(dk.type==='doc'||dk.type==='image'))?'':'none';
+    $('pr-zuFolie').style.display=(dk&&(dk.type==='doc'||dk.type==='image'))?'':'none';
     /* Beim Videoclip steht „Beschriften" in derselben Zeile wie Speichern und Trimmen */
     { const b=$('pr-docNote'), inClip=!!(dk&&dk.type==='embed'&&dk.etype==='clip');
       const ziel=inClip?$('clipRow'):$('docRow');
@@ -9936,7 +9938,7 @@ async function importPPTX(f){ if(typeof renderPPTX!=='function'){ toast('PPTX-Mo
   showBusy(false); }
 const docCur=o=>Math.max(0,Math.min((o.pages||[]).length-1,o.cur|0));
 function ensureImg(o){ if(!o) return;
-  if(o.type==='image'&&o.src&&!o._img){const im=new Image();im.onload=markDirty;im.src=o.src;o._img=im;}
+  if((o.type==='image'||o.type==='folie')&&o.src&&!o._img){const im=new Image();im.onload=markDirty;im.src=o.src;o._img=im;}
   else if(o.type==='doc'&&Array.isArray(o.pages)&&o.pages.length){ if(!Array.isArray(o._imgs)) o._imgs=[];
     const i=docCur(o); [i,i+1,i-1].forEach(k=>{ if(k<0||k>=o.pages.length||o._imgs[k]) return;
       const im=new Image(); im.onload=markDirty; im.src=o.pages[k]; o._imgs[k]=im; }); } }
@@ -10065,6 +10067,8 @@ function malFolie(c,o,rein){
   c.arcTo(o.x+o.w,o.y,o.x+o.w,o.y+o.h,rr); c.arcTo(o.x+o.w,o.y+o.h,o.x,o.y+o.h,rr);
   c.arcTo(o.x,o.y+o.h,o.x,o.y,rr); c.arcTo(o.x,o.y,o.x+o.w,o.y,rr); c.closePath();
   if(ta>0){ c.fillStyle=rgba(o.tint||FOLIE_TINT,ta); c.fill(); }
+  if(o.src){ if(!o._img) ensureImg(o);                 /* aus einem Dokument oder Bild entstandene Folie */
+    const im=o._img; if(im&&im.complete&&im.naturalWidth){ c.save(); c.clip(); c.drawImage(im,o.x,o.y,o.w,o.h); c.restore(); } }
   if(!rein){ c.strokeStyle=rgba(FOLIE_RAND,.85); c.lineWidth=bw; c.stroke(); }
   c.restore();
   docNotizMalen(c,o,0);                     /* was auf der Folie steht */
@@ -10112,6 +10116,48 @@ function folieCanvas(o){
   const g=c.getContext('2d'); g.setTransform(k,0,0,k,-o.x*k,-o.y*k);
   try{ malFolie(g,o,true); }catch(e){}
   return c; }
+
+/* Weiß durchsichtig machen: je heller ein Punkt, desto durchsichtiger wird er.
+   Ab WEISS_AUS (fast weiß) bleibt nichts stehen, unter WEISS_AN gar nichts weggenommen –
+   dazwischen weich, damit die Kanten von Schrift und Linien nicht ausfransen. */
+const WEISS_AUS=243, WEISS_AN=205;
+function weissDurchsichtig(cn){
+  const g=cn.getContext('2d'); let d;
+  try{ d=g.getImageData(0,0,cn.width,cn.height); }catch(e){ return cn; }   /* fremde Quelle: Bild bleibt wie es ist */
+  const p=d.data;
+  for(let i=0;i<p.length;i+=4){
+    const m=Math.min(p[i],p[i+1],p[i+2]);                 /* nur wirklich weiße Punkte, bunte bleiben */
+    if(m<=WEISS_AN) continue;
+    const a=(m>=WEISS_AUS)?0:Math.round(255*(WEISS_AUS-m)/(WEISS_AUS-WEISS_AN));
+    p[i+3]=Math.round(p[i+3]*a/255); }
+  g.putImageData(d,0,0); return cn; }
+/* Aus einem Dokument (angezeigte Seite) oder einem Bild eine Folie machen */
+function zuFolie(o){
+  if(!o||!(o.type==='doc'||o.type==='image')){ toast('Das geht nur bei Dokumenten und Bildern'); return; }
+  docSeiteBild(o,notizSeite(o),url=>{
+    if(!url){ toast('Dieses Bild lässt sich nicht lesen'); return; }
+    const im=new Image();
+    im.onload=()=>{
+      const bw=im.naturalWidth||im.width||1, bh=im.naturalHeight||im.height||1;
+      const k=Math.min(1,2400/Math.max(bw,bh));
+      const cn=document.createElement('canvas');
+      cn.width=Math.max(1,Math.round(bw*k)); cn.height=Math.max(1,Math.round(bh*k));
+      const g=cn.getContext('2d'); g.drawImage(im,0,0,cn.width,cn.height);
+      weissDurchsichtig(cn);
+      let src; try{ src=cn.toDataURL('image/png'); }
+      catch(err){ toast('Dieses Bild lässt sich nicht umwandeln (fremde Quelle)'); return; }
+      const f={type:'folie',id:uid(),x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0,groupId:o.groupId||null,
+        tint:FOLIE_TINT,ta:0,notes:{},src:src};
+      pushUndo();
+      const i=page().objects.indexOf(o);
+      if(i>=0) page().objects.splice(i,1,f); else page().objects.push(f);
+      if(docNote===o) docNote=null;
+      ensureImg(f); selection=[f]; refreshProps(); noteChipZeigen(); refreshEmbedUI();
+      markDirty(); scheduleAutosave();
+      toast('Folie fertig – Weiß ist jetzt durchsichtig; darauf schreiben geht wie gewohnt'); };
+    im.onerror=()=>toast('Dieses Bild lässt sich nicht lesen');
+    im.src=url; }); }
+$('pr-zuFolie').onclick=()=>{ if(selection.length===1) zuFolie(selection[0]); };
 
 /* Unsichtbares Feld genau über jeder Folie: Läuft ein Werkzeug im Bedienmodus, liegt die
    Zeichenfläche der Tafel still – über der Folie nimmt dieses Feld den Stift an und reicht
