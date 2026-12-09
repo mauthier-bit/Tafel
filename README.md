@@ -2401,6 +2401,21 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Aufnahme behalten will, wählt den Clip aus und tippt im **Kontextmenü** auf **„🎬 Video speichern"**
   (.mp4 bzw. .webm). (Nur über https.)
 - **Punktestand** (Werkzeug): Score-Board für Spiele – Teams mit Namen, hoch-/runterzählen.
+  - **👥 Mitglieder:** Der Knopf klappt die Klassenliste der aktuellen Klasse auf. Neben jedem
+    Namen steht ein Auswahlfeld mit allen Teams – so lassen sich die Mitglieder **von Hand**
+    zuordnen. **„Zufällig verteilen“** mischt die Namen und teilt sie reihum auf die Teams auf,
+    die Teams werden dabei gleich groß; **„Zuordnung leeren“** nimmt alle Namen wieder heraus.
+    Jeder Name steht in höchstens einem Team, unter jedem Team stehen seine Mitglieder, und eine
+    Zeile darunter nennt die Namen, die noch kein Team haben. Wird ein Team gelöscht, sind seine
+    Mitglieder wieder frei. Die Zuordnung gehört zur Klasse: beim Wechsel des Projekts wird sie
+    vergessen (Teams und Punkte bleiben stehen).
+  - **🏆 Siegerehrung:** Der Knopf feiert das Ergebnis im Vollbild – mit **Feuerwerk,
+    Konfetti und Applaus**. Bei **zwei oder drei Teams** erscheint nur der Sieger, groß und mit
+    Pokal; **ab vier Teams** kommt das **Siegertreppchen** mit den ersten drei Plätzen. Es baut
+    sich von hinten nach vorn auf (3., 2., 1. Platz), unter jedem Teamnamen stehen Punktzahl und
+    Mitglieder. **Gleichstand teilt sich einen Platz** – dann fällt der nächste weg (1., 1., 3.).
+    „🎉 Noch einmal“ wiederholt die Feier, „Fertig“, ein Tipp daneben oder **Esc** beendet sie.
+    Ohne Punkte oder mit nur einem Team gibt es stattdessen einen Hinweis.
 - **Gruppen bilden** (Werkzeug): erzeugt aus der Klassenliste zufällige, ausgewogene Gruppen
   in einstellbarer Größe; „Auf Tafel" schreibt die Gruppen auf die Tafel. Das Symbol zeigt zwei
   Personen, die in einem **flachen, oben offenen Oval** stehen – schräg von oben gesehen, sodass
