@@ -5449,6 +5449,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **mischen** – erst das Raster, dann noch ein freier Schnitt mitten hindurch. Die rot gestrichelten
     Linien zeigen, wo geschnitten wird, daneben steht die **Zahl der Teile**; **↩** nimmt den letzten
     Schnitt zurück, **🗑 Schnitte** räumt alle weg.
+  - **Schwierigkeitsgrad über das Drehen** (**↻ Drehen**, dreht den Schalter durch
+    **aus → Vierteldrehungen → frei**): Ist es **aus**, liegen alle Teile richtig herum und müssen nur
+    geschoben werden. Bei **Vierteldrehungen** liegen sie um 90°, 180° oder 270° verdreht da, bei
+    **frei** in jedem Winkel (in 5°-Schritten). Beim Spielen dreht ein **kurzer Tipp** auf ein Teil
+    es um eine **Vierteldrehung**, und am **blauen Griff** über dem zuletzt angefassten Teil lässt es
+    sich **fein drehen** (im Viertel-Modus rastet der Griff auf 90° ein). Ein Teil rastet erst ein,
+    wenn es **am richtigen Platz und gerade** ist – sonst steht unten „Fast – das Teil muss noch
+    gedreht werden". Der Schalter wirkt sofort: Die losen Teile drehen sich gleich mit.
   - Im **Benutzen-Modus** liegen die Teile **gemischt rund um den leeren Rahmen**, wie auf dem Tisch.
     Jedes Teil wird mit Finger oder Stift an seinen Platz geschoben und **rastet dort ein** (ab etwa
     3 % der Bildbreite Abstand) – danach liegt es fest. **✓ Prüfen** zählt, wie viele Teile richtig
