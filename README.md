@@ -791,11 +791,41 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   - Der Plan gehört **zur Klasse** (zum Projekt) und wird mit ihr gespeichert und exportiert. Die
     **Uhr** übernimmt diese Zeiten: „Schulstunden zeigen" richtet sich nach dem Stundenplan der aktiven
     Klasse – gibt es keinen, gelten die Standardzeiten (Bayern, 45-Minuten-Takt).
-- Das Klassen-Fenster („Klassenliste & Aufgaben") ist 760 px breit (damit die fünf Wochentage des
-  Stundenplans nebeneinander passen); **„🖨 Drucken"** steht mit
+- Das Klassen-Fenster („Klassenliste & Aufgaben") ist 900 px breit (damit die fünf Wochentage des
+  Stundenplans und die Einträge im Reiter „Events" nebeneinander passen); **„🖨 Drucken"** steht mit
   „Anzeigen/Verbergen", „Kategorien" und „Zurücksetzen" in einer Zeile. Reihenfolge der Reiter:
-  **Klassenliste · Stundenplan · Termine · Sitzplan · Sticker · Notizen**, beim Öffnen ist die
+  **Klassenliste · Stundenplan · Termine · Sitzplan · Events · Sticker · Notizen**, beim Öffnen ist die
   Klassenliste aktiv.
+- **🎂 Events** (Reiter im Klassen-Fenster): drei Anlässe zum Feiern, alle zur aktiven Klasse.
+  - **Geburtstage.** Neben jedem Namen der Klassenliste steht ein Feld für das Geburtsdatum
+    (**TT.MM.JJJJ**, das Jahr darf fehlen; auch **nachträglich** jederzeit eintragbar). Die Daten
+    lassen sich auch mit der Klassenliste importieren: In den Einstellungen nimmt der CSV-Import
+    je Zeile ein Datum neben dem Namen an. Hinter jedem Namen steht, wie alt das Kind wird und
+    wann es so weit ist; wer heute Geburtstag hat, steht oben. Ein **Schalter** oben schaltet die
+    Funktion ein: Ist er an, feiert die Tafel jedes Kind **von selbst** an seinem Geburtstag
+    (einmal am Tag, auch wenn die Tafel über Nacht läuft) – ist er aus, feiert sie nicht von
+    selbst. Gefeiert wird im Vollbild mit **Geburtstagstorte** und „Alles Gute zum Geburtstag,
+    *Name*!"; haben mehrere am selben Tag Geburtstag, stehen sie zusammen im Fenster. Die
+    **Melodie von „Happy Birthday"** spielt die Tafel auf Knopfdruck (selbst erzeugte Töne, kein
+    Nachladen). Der Knopf 🎂 neben einem Namen feiert jederzeit von Hand, auch bei
+    ausgeschaltetem Schalter. Der **29. Februar** wird in Nicht-Schaltjahren am 28. gefeiert.
+  - **🏅 Ehrung.** Name (die Klassenliste schlägt vor) und Anlass eingeben, „Ehrung starten":
+    Der Name erscheint groß auf der Tafel, begleitet von **Feuerwerk, Konfetti und Applaus**.
+  - **🎄 Adventskalender** – öffnet das Werkzeug `advent.html` (siehe unten).
+- **Adventsrechnen** (Werkzeug, aus dem Reiter „Events"): ein Adventskalender mit 24 Türchen.
+  **„🎲 Kind ziehen"** würfelt ein Kind **aus der Klassenliste** aus (jedes kommt erst wieder dran,
+  wenn alle anderen dran waren – abschaltbar), es sucht sich ein Türchen aus und rechnet eine
+  **weihnachtlich verpackte Kopfrechenaufgabe**. Die Aufgaben erzeugt derselbe Generator wie das
+  Spiel **Kopfrechen-Duell**, deshalb lassen sich im Kalender (⚙ Einstellungen) **Jahrgangsstufe**
+  (5–11), **Inhalte** (Ganze Zahlen, Einheiten, Zehnerpotenzen, Brüche, Dezimalbrüche, Potenzen,
+  Wurzeln, Logarithmen – was die Stufe noch nicht kennt, ist gesperrt) und **Schwierigkeit**
+  (leicht/gemischt/schwer) einstellen. Eingetippt wird mit dem Tastenfeld, ein Bruch mit dem
+  Bruchstrich `/`, Kommazahlen mit dem Komma. Stimmt das Ergebnis, geht das Türchen auf, Konfetti
+  fällt, die Lösung mit Rechenweg steht daneben und das Kind bekommt die **Belohnung** des Tages
+  (eine Liste, die der Reihe nach durchgewechselt wird). Geöffnete Türchen lassen sich jederzeit
+  wieder ansehen. Namen, Belohnungen und geöffnete Türchen gehören **zur Klasse** (zum Tafelobjekt);
+  „Namen aus der Klassenliste holen" trägt die Namen erneut ein. Allein im Browser geöffnet merkt
+  sich die Seite ihren Stand selbst.
 - **Stoppuhr: Rundenzeiten und Hundertstel.** Die Stoppuhr läuft auf **Hundertstelsekunden**
   (`mm:ss.hh`). Ist in den Einstellungen der **Knopf für Rundenzeiten** eingeschaltet, steht neben
   „Start" ein Knopf **„Runde"**: Jeder Tipp schreibt eine Zeile mit **Rundennummer, Gesamtzeit und
