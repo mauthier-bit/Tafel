@@ -5466,6 +5466,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Vergrößerung (z. B. „225 %") und stellt mit einem Tipp wieder alles her; kleiner als 100 % geht
     nicht. Beim Mischen, bei einem neuen Schnitt und beim Wechsel ins Bearbeiten ist die Lupe
     wieder aus. Sie gehört zur Ansicht: Gespeichert und geteilt wird sie nicht.
+  - **Einzelne Teile vergrößern**: Zwei Finger **auf einem Teil** machen nur dieses Teil größer
+    (bis fünffach) – praktisch, wenn auf dem Teil etwas Kleingedrucktes steht. Ohne zwei Finger
+    geht es mit dem Knopf **🧩+**: Er vergrößert das **zuletzt angefasste Teil** auf das 2,5-fache,
+    und aus ihm wird **🧩 1:1**, womit das Teil wieder seine Puzzlegröße bekommt. Solange ein Teil
+    vergrößert ist, zeigt ein **blau gestrichelter Rahmen**, wie groß es ins Puzzle gehört.
+    **Beim Ablegen im Rahmen wird es von selbst wieder normal groß** und rastet wie gewohnt ein;
+    Mischen, Lösung, ein neuer Schnitt und der Wechsel ins Bearbeiten stellen ebenfalls alles
+    zurück. Die Teilgröße ist Ansichtssache und wird nicht gespeichert.
   - Im **Benutzen-Modus** liegen die Teile **gemischt rund um den leeren Rahmen**, wie auf dem Tisch.
     Jedes Teil wird mit Finger oder Stift an seinen Platz geschoben und **rastet dort ein** (ab etwa
     3 % der Bildbreite Abstand) – danach liegt es fest. **✓ Prüfen** zählt, wie viele Teile richtig

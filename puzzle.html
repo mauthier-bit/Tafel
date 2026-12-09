@@ -270,6 +270,7 @@
     <button class="btn" id="bZoomM" title="Kleiner">🔍−</button>
     <button class="btn" id="bZoom0" title="Wieder ganz zeigen" hidden>100 %</button>
     <button class="btn" id="bZoomP" title="Größer – dann lässt sich lesen, was auf den Teilen steht">🔍+</button>
+    <button class="btn" id="bTeilZoom" title="Das zuletzt angefasste Teil größer machen – beim Ablegen im Rahmen wird es von selbst wieder normal">🧩+</button>
   </div>
   <div id="stage"><div id="box"><canvas id="cv"></canvas></div></div>
   <div id="msg"></div>
@@ -313,6 +314,7 @@ function zoomSetzen(z,mx,my){ const box=$('box');
 function zoomUI(){ const b=$('bZoom0'); if(!b) return;
   b.hidden=(zoom<=1.001); b.textContent=Math.round(zoom*100)+' %'; }
 function zoomAus(){ zoom=1; vx=0; vy=0; zoomUI(); }
+function lupeAus(){ zoomAus(); alleNormal(); }
 let malFarbe='#1f2430';
 let zug=null;                  /* laufende Geste */
 
@@ -471,15 +473,27 @@ function mischen(still){
     let r=0;
     if(D.dreh===1) r=(1+Math.floor(zz()*3))*Math.PI/2;          /* nie 0: es muss gedreht werden */
     else if(D.dreh===2) r=drehRund(0.4+zz()*5.4);
-    lagen[i]={x:x,y:y,r:r}; });
+    lagen[i]={x:x,y:y,r:r,s:1}; });
   D.lagen=lagen;
   ordnung=idx.slice();
   if(!still){ zeichnen(); sync(); melde(''); } }
 function klemmen(){ const R=rahmen();
   (D.lagen||[]).forEach((l,i)=>{ const t=teile[i]; if(!t||!l||l.f) return;
-    const tw=t.w/MW, th=t.h/MH;
-    l.x=Math.max(-R.x/R.w, Math.min((R.BW-R.x)/R.w-tw, l.x));
-    l.y=Math.max(-R.y/R.h, Math.min((R.BH-R.y)/R.h-th, l.y)); }); }
+    const tw=t.w/MW, th=t.h/MH, s=l.s||1;
+    const ux=tw*R.w*(s-1)/2/R.w, uy=th*R.h*(s-1)/2/R.h;   /* Überstand des vergrößerten Teils */
+    l.x=Math.max(-R.x/R.w+ux, Math.min((R.BW-R.x)/R.w-tw-ux, l.x));
+    l.y=Math.max(-R.y/R.h+uy, Math.min((R.BH-R.y)/R.h-th-uy, l.y)); }); }
+/* Ein Teil wieder auf Puzzlegröße bringen */
+function teilNormal(i){ const l=D.lagen[i]; if(!l||!(l.s>1.001)) return false; l.s=1; return true; }
+function alleNormal(){ let x=false; (D.lagen||[]).forEach((l,i)=>{ if(l&&l.s&&l.s!==1){ l.s=1; x=true; } }); return x; }
+function teilZoomSetzen(i,s){ const l=D.lagen[i]; if(!l) return;
+  l.s=Math.max(1,Math.min(5,s)); klemmen(); teilZoomUI(); zeichnen(); }
+function teilZoomUI(){ const b=$('bTeilZoom'); if(!b) return;
+  const l=(aktivTeil>=0)?D.lagen[aktivTeil]:null, gross=!!(l&&l.s>1.001);
+  b.classList.toggle('on',gross);
+  b.textContent=gross?'🧩 1:1':'🧩+';
+  b.title=gross?'Das Teil wieder so groß machen, wie es ins Puzzle gehört'
+               :'Das zuletzt angefasste Teil größer machen – beim Ablegen im Rahmen wird es von selbst wieder normal'; }
 
 /* ---------- Darstellung ---------- */
 function rahmen(spiel){ const box=$('box'), BW=box.clientWidth||400, BH=box.clientHeight||300;
@@ -492,9 +506,11 @@ function hinweisMalen(g,R){ g.save(); g.fillStyle='#fff'; g.fillRect(R.x,R.y,R.w
   g.font='600 '+Math.max(12,Math.round(R.w*0.035))+'px -apple-system,sans-serif';
   g.fillText('Oben ein Bild einfügen oder selbst zeichnen',R.x+R.w/2,R.y+R.h/2);
   g.restore(); }
-function teilMasse(i,R){ const t=teile[i], l=D.lagen[i];
-  const w=t.w/MW*R.w, h=t.h/MH*R.h, x=R.x+l.x*R.w, y=R.y+l.y*R.h;
-  return {x:x, y:y, w:w, h:h, cx:x+w/2, cy:y+h/2, r:l.r||0}; }
+function teilMasse(i,R){ const t=teile[i], l=D.lagen[i], s=l.s||1;
+  const w0=t.w/MW*R.w, h0=t.h/MH*R.h;                 /* Platzbedarf im Puzzle – davon hängt die Lage ab */
+  const cx=R.x+l.x*R.w+w0/2, cy=R.y+l.y*R.h+h0/2;     /* vergrößert wird um die Teilmitte */
+  const w=w0*s, h=h0*s;
+  return {x:cx-w/2, y:cy-h/2, w:w, h:h, cx:cx, cy:cy, r:l.r||0, s:s, w0:w0, h0:h0}; }
 function malTeil(g,i,R,hell){ const t=teile[i], l=D.lagen[i]; if(!t||!l) return;
   const m=teilMasse(i,R);
   g.save();
@@ -503,7 +519,10 @@ function malTeil(g,i,R,hell){ const t=teile[i], l=D.lagen[i]; if(!t||!l) return;
   else g.drawImage(t.cv,m.x,m.y,m.w,m.h);
   g.restore();
   if(hell&&l.f){ g.save(); g.strokeStyle='rgba(22,163,74,.9)'; g.lineWidth=2.5;
-    g.strokeRect(m.x+1,m.y+1,m.w-2,m.h-2); g.restore(); } }
+    g.strokeRect(m.x+1,m.y+1,m.w-2,m.h-2); g.restore(); }
+  if(m.s>1.02&&!l.f){ g.save(); g.strokeStyle='rgba(37,99,235,.55)'; g.lineWidth=2; g.setLineDash([6,5]);
+    g.strokeRect(m.cx-m.w0/2,m.cy-m.h0/2,m.w0,m.h0);  /* so groß gehört es ins Puzzle */
+    g.restore(); } }
 /* Drehgriff: hängt über dem zuletzt angefassten Teil und dreht sich mit ihm */
 function griffOrt(i,R){ const m=teilMasse(i,R), d=Math.max(26,m.h/2+22);
   return {x:m.cx+Math.sin(m.r)*d, y:m.cy-Math.cos(m.r)*d, cx:m.cx, cy:m.cy}; }
@@ -577,9 +596,16 @@ $('box').addEventListener('pointerdown',e=>{
   const p=ort(e), R=rahmen();
   if(D.edit===false){ finger.set(e.pointerId,ortRoh(e));
     if(finger.size===2){                       /* zweiter Finger: ab jetzt wird gekniffen */
+      const warTeil=(zug&&zug.teil!==undefined)?zug.teil:-1;
       zug=null; const m=fingerMitte();
-      kneifen={d0:m.d||1, z0:zoom, mx:m.x, my:m.y, vx0:vx, vy0:vy};
-      e.preventDefault(); return; }
+      const welt=[...finger.values()].map(q=>({x:(q.x-vx)/zoom, y:(q.y-vy)/zoom}));
+      const R2=rahmen(), t1=teilBei(welt[0],R2), t2=teilBei(welt[1],R2);
+      if(t1>=0&&t1===t2&&!D.lagen[t1].f){      /* beide Finger auf demselben Teil: nur dieses wird größer */
+        aktivTeil=t1; kneifen={teil:t1, d0:m.d||1, s0:D.lagen[t1].s||1}; }
+      else if(warTeil>=0&&!D.lagen[warTeil].f){ aktivTeil=warTeil;
+        kneifen={teil:warTeil, d0:m.d||1, s0:D.lagen[warTeil].s||1}; }
+      else kneifen={d0:m.d||1, z0:zoom, mx:m.x, my:m.y, vx0:vx, vy0:vy};
+      zeichnen(); e.preventDefault(); return; }
     if(finger.size>2){ e.preventDefault(); return; } }
   if(D.edit!==false){
     if(!hatVorlage()) return;
@@ -595,16 +621,19 @@ $('box').addEventListener('pointerdown',e=>{
       zug={drehe:aktivTeil, a0:Math.atan2(p.y-q.cy,p.x-q.cx), r0:D.lagen[aktivTeil].r||0};
       e.preventDefault(); return; } }
   const i=teilBei(p,R);
-  if(i<0){ if(aktivTeil>=0){ aktivTeil=-1; zeichnen(); }
+  if(i<0){ if(aktivTeil>=0){ aktivTeil=-1; teilZoomUI(); zeichnen(); }
     if(zoom>1){ const q=ortRoh(e); zug={schieb:true, x0:q.x, y0:q.y, vx0:vx, vy0:vy}; e.preventDefault(); }
     return; }
   if(D.lagen[i].f) return;                           /* liegt schon richtig */
   ordnung.splice(ordnung.indexOf(i),1); ordnung.push(i);
-  aktivTeil=i;
+  aktivTeil=i; teilZoomUI();
   zug={teil:i, dx:p.x-(R.x+D.lagen[i].x*R.w), dy:p.y-(R.y+D.lagen[i].y*R.h), p0:p, weit:false};
   zeichnen(); e.preventDefault(); });
 addEventListener('pointermove',e=>{
   if(D.edit===false&&finger.has(e.pointerId)) finger.set(e.pointerId,ortRoh(e));
+  if(kneifen&&kneifen.teil!==undefined&&finger.size>=2){ const m=fingerMitte();
+    teilZoomSetzen(kneifen.teil,kneifen.s0*(m.d/kneifen.d0));
+    e.preventDefault(); return; }
   if(kneifen&&finger.size>=2){ const m=fingerMitte();
     const z=Math.max(1,Math.min(6,kneifen.z0*(m.d/kneifen.d0)));
     vx=kneifen.vx0+(m.x-kneifen.mx); vy=kneifen.vy0+(m.y-kneifen.my);   /* zwei Finger schieben auch */
@@ -633,11 +662,15 @@ addEventListener('pointermove',e=>{
 function zeichnen2(){ quelleBauen(); zeichnen(); }      /* beim Zeichnen wächst die Vorlage mit */
 /* Liegt das Teil nah genug an seinem Platz – und gerade genug? Dann rastet es ein. */
 function einrasten(i){ const R=rahmen(), l=D.lagen[i], s=teile[i].soll;
+  /* Wer sein Teil in den Rahmen legt, bekommt es von selbst wieder in Puzzlegröße. */
+  if(l.s>1.001){ const m=teilMasse(i,R);
+    if(m.cx>R.x&&m.cx<R.x+R.w&&m.cy>R.y&&m.cy<R.y+R.h){ l.s=1; teilZoomUI();
+      melde('Im Rahmen abgelegt – das Teil ist wieder so groß, wie es ins Puzzle gehört.'); } }
   const nah=Math.hypot((l.x-s.x)*R.w,(l.y-s.y)*R.h)<R.w*0.035;
   if(!nah) return false;
   const schief=D.dreh?Math.min((l.r||0),2*Math.PI-(l.r||0))>0.14:false;
   if(schief){ melde('Fast – das Teil muss noch gedreht werden (antippen dreht es).'); return false; }
-  l.x=s.x; l.y=s.y; l.r=0; l.f=1; aktivTeil=-1;
+  l.x=s.x; l.y=s.y; l.r=0; l.s=1; l.f=1; aktivTeil=-1; teilZoomUI();
   const n=D.lagen.filter(q=>q&&q.f).length;
   if(n===teile.length){ melde('Fertig! Alle '+n+' Teile liegen richtig.','ok'); grünBis=Date.now()+1400; }
   else melde(n+' von '+teile.length+' Teilen liegen richtig.');
@@ -668,7 +701,7 @@ $('box').addEventListener('wheel',e=>{ if(D.edit!==false) return;
   zoomSetzen(zoom*(e.deltaY<0?1.15:1/1.15),q.x,q.y); },{passive:false});
 
 /* ---------- Nach jeder Änderung an der Vorlage oder den Schnitten ---------- */
-function neu(){ teileBauen(); D.lagen=[]; lagenPruefen(); zoomAus(); anzeige(); zeichnen(); sync(); }
+function neu(){ teileBauen(); D.lagen=[]; lagenPruefen(); lupeAus(); anzeige(); zeichnen(); sync(); }
 function anzeige(){ const n=teile.length;
   $('anz').textContent=(D.schnitte&&D.schnitte.length)?(n+' Teil'+(n===1?'':'e')):'noch kein Schnitt';
   $('spV').textContent=D.sp; $('zeV').textContent=D.ze;
@@ -716,6 +749,13 @@ $('bRaster').onclick=()=>{ if(!hatVorlage()){ toast('Zuerst ein Bild einfügen o
   D.schnitte=(D.schnitte||[]).filter(s=>s.art!=='raster');
   D.schnitte.push({art:'raster',sp:D.sp,ze:D.ze,z:1+Math.floor(Math.random()*1e6)});
   neu(); melde('Vorlage mit '+(D.sp*D.ze)+' Teilen – weitere Schnitte gehen zusätzlich.'); };
+$('bTeilZoom').onclick=()=>{
+  if(aktivTeil<0||!D.lagen[aktivTeil]||D.lagen[aktivTeil].f){ toast('Erst ein Teil antippen, dann wird es größer.'); return; }
+  const l=D.lagen[aktivTeil];
+  if(l.s>1.001){ teilZoomSetzen(aktivTeil,1); melde('Das Teil ist wieder so groß, wie es ins Puzzle gehört.'); return; }
+  teilZoomSetzen(aktivTeil,2.5);
+  melde('Teil vergrößert – der gestrichelte Rahmen zeigt seine Puzzlegröße; im Rahmen abgelegt wird es von selbst wieder normal.');
+  sync(); };
 $('bZoomP').onclick=()=>zoomSetzen(zoom*1.5);
 $('bZoomM').onclick=()=>zoomSetzen(zoom/1.5);
 $('bZoom0').onclick=()=>zoomSetzen(1);
@@ -743,17 +783,18 @@ $('bPruef').onclick=()=>{ if(!teile.length){ melde('Es ist noch nichts zerschnit
 $('bMisch').onclick=()=>{ mischen(); melde('Neu gemischt'); };
 $('bVorschau').onclick=()=>{ D.vorschau=!D.vorschau; anzeige(); zeichnen(); sync(); };
 $('bLoes').onclick=()=>{ if(!teile.length) return;
-  D.lagen=teile.map(t=>({x:t.soll.x,y:t.soll.y,r:0,f:1})); aktivTeil=-1;
+  D.lagen=teile.map(t=>({x:t.soll.x,y:t.soll.y,r:0,s:1,f:1})); aktivTeil=-1; teilZoomUI();
   grünBis=Date.now()+1600; zeichnen(); sync(); melde('Lösung gezeigt – mit „Mischen" geht es wieder von vorn.'); };
 
 /* ---------- Modus, Zustand, Tafel ---------- */
 function modusUI(){ const bearb=D.edit!==false;
   $('bar2').hidden=bearb;
-  if(bearb) zoomAus(); else zoomUI();           /* zerschnitten wird immer in voller Ansicht */
+  if(bearb){ zoomAus(); alleNormal(); } else zoomUI();   /* zerschnitten wird immer in voller Ansicht */
+  teilZoomUI();
   document.body.classList.toggle('nurBenutzen',!bearb);
   if(!bearb) melde(teile.length?('Teile an die richtige Stelle schieben – '+teile.length+' Teile'
       +(D.dreh?'; antippen dreht ein Teil um eine Vierteldrehung, der blaue Griff dreht fein':'')
-      +'. Mit zwei Fingern oder 🔍+ vergrößern, dann lässt sich auch Kleingedrucktes lesen')
+      +'. Mit zwei Fingern oder 🔍+ die ganze Fläche vergrößern; zwei Finger auf einem Teil machen nur dieses größer')
     :'Noch ist nichts zerschnitten: oben im Bearbeiten-Modus ein Bild einfügen und zerschneiden.');
   else melde('');
   if(window.TafelModus) TafelModus.refresh(); }
