@@ -5,7 +5,7 @@ const H5P_CACHE = 'tafel-h5p';   // entpackte .h5p-Inhalte (bleiben über App-Up
    Vorrat, der ein Tafel-Update ueberlebt. Erst wenn SPIELE_V hochgezaehlt wird (also wenn neue
    Spielstaende hereinkopiert wurden), wird er geleert und neu gefuellt. */
 const SPIELE_CACHE = 'tafel-spiele';
-const SPIELE_V = 's5';
+const SPIELE_V = 's6';
 const SPIELE = [
   'spiele/Breakout_Radioaktivitaet.html',
   'spiele/Bruno.html',

@@ -307,7 +307,8 @@ table.liste tr:last-child td{border-bottom:none;}
   <div class="karte" style="margin-top:14px">
    <h2>So geht es</h2>
    <p class="regeln">
-     Zieh mit dem Finger von Pin zu Pin – ein Tipp auf den <b>ersten</b> Pin schließt die Figur.
+     Zieh mit dem Finger von Pin zu Pin oder tippe die Pins einzeln an – das Band geht auch zu einem
+     weit entfernten Pin. Ein Tipp auf den <b>ersten</b> Pin schließt die Figur.
      Das Spiel <b>erkennt</b>, was entstanden ist, und sagt dir unter dem Brett, ob die Aufgabe erfüllt ist.<br>
      Jede Aufgabe ist <b>10 Punkte</b> wert. Jeder Fehlversuch kostet 3 Punkte, mindestens bleiben 2.
      Wer <b>Lösung</b> antippt, sieht die Figur, bekommt aber keine Punkte.<br>
@@ -864,13 +865,17 @@ function geoMal(){
   c.fillStyle='#8d97a6';
   GP.forEach(p=>{ c.beginPath(); c.arc(GX(p),GY(p),r,0,7); c.fill(); });
 }
-function geoTreffer(cx,cy){
+/* eng=true beim Spannen: Nur ein Pin, den der Finger wirklich beruehrt, kommt ins Band.
+   Mit dem grossen Fangradius (0,45) wuerde eine schraege Strecke die Pins daneben
+   einsammeln - bei (1,0) -> (0,2) liegen sie nur 0,447 Gitterweiten von der Geraden weg,
+   die Strecke waere also gar nicht spannbar. Beim Aufsetzen bleibt es grosszuegig. */
+function geoTreffer(cx,cy,eng){
   let best=-1, bd=Infinity;
   for(const p of GP){
     const dx=GX(p)-cx, dy=GY(p)-cy, d=dx*dx+dy*dy;
     if(d<bd){ bd=d; best=p.id; }
   }
-  const gr=GT.sk*0.45;
+  const gr=GT.sk*(eng?0.3:0.45);
   return bd<=gr*gr ? best : -1;
 }
 
@@ -878,6 +883,8 @@ function geoFertig(){
   if(geoZiehAufgabe()){ toast('Hier wird nichts gespannt – zieh eine Ecke an einen anderen Pin'); return false; }
   const b=D.geo.band;
   if(!b){ toast('Spanne erst ein Gummiband'); return false; }
+  if(b.p.length===2){ geoParken(); D.geo.stand=''; D.geo.standArt='';
+    geoRender(); sync(); toast('Strecke abgelegt – tippe einen Pin für ein neues Band'); return true; }
   if(b.p.length<3){ toast('Eine Figur braucht mindestens drei Pins'); return false; }
   b.zu=true; D.geo.figuren.push(b); D.geo.band=null;
   D.geo.stand=''; D.geo.standArt='';
@@ -899,13 +906,14 @@ function geoTipp(id,start){
     const p=b.p;
     if(p[p.length-1]===id) return '';
     if(id===p[0]) return (p.length>=3&&geoFertig()) ? 'fertig' : '';
-    if(!start){
-      if(p.indexOf(id)>=0) return '';
-      p.push(id); D.geo.stand=''; D.geo.standArt='';
-      geoMal(); geoStand(); return '';
-    }
-    /* Finger woanders aufgesetzt: altes Band liegen lassen, neues beginnen */
-    geoParken();
+    /* Auch ein Tipp irgendwo auf dem Brett verlaengert das Band - so lassen sich
+       Strecken ueber mehrere Maschen spannen, ohne genau dazwischen zu zielen.
+       Ein neues Band beginnt man mit "Fertig" (schliesst bzw. legt das alte ab). */
+    if(p.indexOf(id)>=0) return '';
+    p.push(id); D.geo.stand=''; D.geo.standArt='';
+    geoMal(); geoStand();
+    if(start){ geoInfoUI(); sync(); }
+    return '';
   }
   if(start){
     const k=D.geo.figuren.findIndex(f=>!f.zu&&f.p.length&&f.p[f.p.length-1]===id);
@@ -1281,7 +1289,9 @@ $('bAbbruch').onclick=()=>{
   });
   addEventListener('pointermove',ev=>{
     if(!zieht) return;
-    const q=stelle(ev), id=geoTreffer(q[0],q[1]);
+    /* Nur beim Spannen eng fangen - eine Ecke, die an einen anderen Pin gezogen wird,
+       sammelt nichts ein und darf grosszuegig einrasten. */
+    const q=stelle(ev), id=geoTreffer(q[0],q[1],ecke<0);
     if(id<0||id===letzt) return;
     if(ecke>=0){
       if(geoEckeZiehen(ecke,id,ersterZug)){ ersterZug=false; letzt=id; }
