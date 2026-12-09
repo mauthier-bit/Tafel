@@ -721,6 +721,16 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Balken **„▲ Vorne · Tafel ▲"**, wo vorne ist. Darunter stehen die noch nicht verteilten Namen (und
   eine Warnung bei doppelt eingeteilten). Dazu zwei Felder für die **Klassensprecher**.
   **🖨 Drucken** gibt den Sitzplan samt Klassensprechern aus.
+  - **🕵 Klassenmemory** (Knopf neben „Drucken"): legt zu jeder Schülerin und jedem Schüler einen
+    lustigen **Decknamen** an („Flinker Dachs", „Goldener Pfannkuchen"; jedes Kind bekommt ein eigenes
+    Tier bzw. Ding). Die Liste zeigt *Name → Deckname*; das **× neben einem Decknamen** nimmt das Kind
+    heraus (es kommt beim nächsten Öffnen nicht von selbst zurück – dafür gibt es
+    „👥 Namen aus der Klassenliste"), **🎲 Neue Decknamen** lost für alle neu aus, das × rechts oben
+    schließt die Liste. **▶ Spielen** verteilt die Decknamen **gemischt und zufällig** über die
+    sichtbare Tafel (als gewöhnliche Textobjekte, ein wenig gekippt, in einem gemischten Raster –
+    sie liegen also nicht übereinander) und schließt das Klassen-Fenster. Die echten Namen bleiben
+    dabei im Fenster, auf der Tafel stehen nur die Decknamen. **Zurück** nimmt die ganze Verteilung
+    in einem Schritt wieder weg. Decknamen werden bei der Klasse gespeichert.
 - **🗒 Notizen** (Reiter im Klassen-Fenster): ein großes Notizfeld zur aktiven Klasse, wird mit
   dem Projekt gespeichert (und exportiert).
 - **📅 Termine** (vierter Reiter): **Monatskalender** (‹ › blättern, „Heute"; Punkte zeigen Einträge:
@@ -801,7 +811,8 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     (**TT.MM.JJJJ**, das Jahr darf fehlen; auch **nachträglich** jederzeit eintragbar). Die Daten
     lassen sich auch mit der Klassenliste importieren: In den Einstellungen nimmt der CSV-Import
     je Zeile ein Datum neben dem Namen an. Hinter jedem Namen steht, wie alt das Kind wird und
-    wann es so weit ist; wer heute Geburtstag hat, steht oben. Ein **Schalter** oben schaltet die
+    wann es so weit ist; wer heute Geburtstag hat, steht oben. Die Namensliste steht in einem
+    eigenen, **scrollenden Kasten**, damit „Ehrung" und „Adventskalender" immer sichtbar bleiben. Ein **Schalter** oben schaltet die
     Funktion ein: Ist er an, feiert die Tafel jedes Kind **von selbst** an seinem Geburtstag
     (einmal am Tag, auch wenn die Tafel über Nacht läuft) – ist er aus, feiert sie nicht von
     selbst. Gefeiert wird im Vollbild mit **Geburtstagstorte** und „Alles Gute zum Geburtstag,
