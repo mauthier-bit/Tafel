@@ -855,9 +855,25 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   - **🏅 Ehrung.** Name (die Klassenliste schlägt vor), Anlass und der Knopf „Ehrung starten"
     stehen **in einer Zeile**: Der Name erscheint groß auf der Tafel, begleitet von **Feuerwerk,
     Konfetti und Applaus**.
-  - **🎄 Adventskalender** – nur Überschrift und der Knopf **„Öffnen"**, der das Werkzeug
-    `advent.html` holt (siehe unten); eingestellt wird im Kalender selbst.
+  - **🎄 Adventskalender.** Hier wird der Kalender **eingestellt**, nicht mehr im Kalender
+    selbst – an der Tafel soll niemand versehentlich daran drehen. Hinter **„⚙ Einstellungen
+    für den Kalender"** (zugeklappt, damit die Geburtstagsliste Platz hat) stehen
+    **Jahrgangsstufe**, **Schwierigkeit**, die **Belohnungen** (mit Strichpunkt getrennt), die
+    **Inhalte** (was die Stufe noch nicht kennt, ist gesperrt) und das Häkchen **„jedes Kind
+    kommt erst wieder dran, wenn alle anderen dran waren"**. Darunter **„Türchen zurücksetzen"**
+    (schließt alle Türchen und leert die Liste „wer war schon dran") und **„Öffnen"**, das das
+    Werkzeug `advent.html` holt (siehe unten). Die **Namen kommen immer aus der Klassenliste**,
+    der Klassenname aus dem Projekt. Alles gehört **zur Klasse** und wird mit ihr gespeichert;
+    liegt schon ein Kalender auf der Tafel, zieht er bei jeder Änderung **sofort nach**.
+  - Die **Geburtstagsliste** bekommt genau die Höhe, die nach Ehrung und Adventskalender übrig
+    bleibt (mindestens 140 px): Klappt man die Kalender-Einstellungen zu, wird sie höher, klappt
+    man sie auf, wieder niedriger – die unteren Bereiche bleiben immer sichtbar.
 - **Adventsrechnen** (Werkzeug, aus dem Reiter „Events"): ein Adventskalender mit 24 Türchen.
+  **In der Tafel hat der Kalender kein Zahnrad mehr** – eingestellt wird im Reiter „Events"
+  (siehe oben). Allein im Browser geöffnet bleibt das Zahnrad mit allen Feldern. Die **Namen aus
+  der Klassenliste** – das gezogene Kind, der Name auf dem geöffneten Türchen und „X bekommt …"
+  – stehen in einer **handgeschriebenen Schrift** (Noteworthy, sonst Marker Felt oder Chalkboard SE;
+  alles Schriften, die iPad und Mac schon haben, es wird nichts nachgeladen).
   **„🎲 Kind ziehen"** würfelt ein Kind **aus der Klassenliste** aus (jedes kommt erst wieder dran,
   wenn alle anderen dran waren – abschaltbar), es sucht sich ein Türchen aus und rechnet eine
   **weihnachtlich verpackte Kopfrechenaufgabe**. Die Aufgaben erzeugt derselbe Generator wie das
