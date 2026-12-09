@@ -855,19 +855,21 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   - **🏅 Ehrung.** Name (die Klassenliste schlägt vor), Anlass und der Knopf „Ehrung starten"
     stehen **in einer Zeile**: Der Name erscheint groß auf der Tafel, begleitet von **Feuerwerk,
     Konfetti und Applaus**.
-  - **🎄 Adventskalender.** Hier wird der Kalender **eingestellt**, nicht mehr im Kalender
-    selbst – an der Tafel soll niemand versehentlich daran drehen. Hinter **„⚙ Einstellungen
-    für den Kalender"** (zugeklappt, damit die Geburtstagsliste Platz hat) stehen
-    **Jahrgangsstufe**, **Schwierigkeit**, die **Belohnungen** (mit Strichpunkt getrennt), die
-    **Inhalte** (was die Stufe noch nicht kennt, ist gesperrt) und das Häkchen **„jedes Kind
-    kommt erst wieder dran, wenn alle anderen dran waren"**. Darunter **„Türchen zurücksetzen"**
-    (schließt alle Türchen und leert die Liste „wer war schon dran") und **„Öffnen"**, das das
-    Werkzeug `advent.html` holt (siehe unten). Die **Namen kommen immer aus der Klassenliste**,
+  - **🎄 Adventskalender.** Eine Zeile mit zwei Knöpfen: **„⚙ Einstellungen"** öffnet ein
+    eigenes Fenster, **„🎄 Öffnen"** holt das Werkzeug `advent.html` (siehe unten).
+  - Im Fenster **„Adventskalender"** wird der Kalender **eingestellt – nicht mehr im Kalender
+    selbst**, an der Tafel soll niemand versehentlich daran drehen: **Jahrgangsstufe**,
+    **Schwierigkeit**, **Belohnungen** (mit Strichpunkt getrennt), die **Inhalte der Aufgaben**
+    (was die Stufe noch nicht kennt, ist gesperrt), das Häkchen **„jedes Kind kommt erst wieder
+    dran, wenn alle anderen dran waren"** und **„Türchen zurücksetzen"** (schließt alle Türchen
+    und leert die Liste „wer war schon dran"). Die **Namen kommen immer aus der Klassenliste**,
     der Klassenname aus dem Projekt. Alles gehört **zur Klasse** und wird mit ihr gespeichert;
     liegt schon ein Kalender auf der Tafel, zieht er bei jeder Änderung **sofort nach**.
   - Die **Geburtstagsliste** bekommt genau die Höhe, die nach Ehrung und Adventskalender übrig
-    bleibt (mindestens 140 px): Klappt man die Kalender-Einstellungen zu, wird sie höher, klappt
-    man sie auf, wieder niedriger – die unteren Bereiche bleiben immer sichtbar.
+    bleibt – mindestens 140 px, höchstens 340 px. Gerechnet wird mit der Höhe, die der
+    Fensterkörper haben **darf** (72 % der Bildschirmhöhe), nicht mit seiner gerade sichtbaren
+    Höhe: Die hängt selbst am Inhalt und schrumpft beim Messen mit. Am iPad (820 px) sind das
+    **340 px** – rund zwölf Namen auf einen Blick, der Rest scrollt in der Liste.
 - **Adventsrechnen** (Werkzeug, aus dem Reiter „Events"): ein Adventskalender mit 24 Türchen.
   **In der Tafel hat der Kalender kein Zahnrad mehr** – eingestellt wird im Reiter „Events"
   (siehe oben). Allein im Browser geöffnet bleibt das Zahnrad mit allen Feldern. Die **Namen aus
