@@ -5438,6 +5438,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **✏️ Malen** zeichnet mit dem Stift auf das Bild (**↩** nimmt den letzten Strich zurück),
     **🖼 Bild** fügt ein Foto ein (wird auf 1200 px verkleinert), **🗑 Bild** räumt Bild und Zeichnung
     weg und lässt die Beschriftungen stehen.
+  - **Teilen mit Bild**: Das eingefügte Bild **geht mit** – verkleinert auf 380 px, damit der Link
+    nicht ausufert. Früher wurde es ab 60 000 Zeichen einfach weggelassen, und die Klasse bekam eine
+    leere Fläche. Daneben steht **▣ QR**: Dieser Knopf rechnet das Bild so weit herunter, bis die
+    ganze Aufgabe in einen **QR-Code** passt (als WebP, bis höchstens 200 px). Bei Skizzen und
+    Zeichnungen klappt das (gemessen: Kreisskizze 1 911 Zeichen, Code lesbar), bei Fotos nicht –
+    dann sagt es das Werkzeug, und man gibt den **Link** weiter. **Vorlagen** brauchen beides nicht:
+    Sie werden gerechnet, es reicht ihr Name im Link. Der Grund für die Grenze: Der Link **ist** die
+    Aufgabe, es gibt keinen Server, und in den größten QR-Code passen rund **2 750 Zeichen**.
 - **Puzzle** (Diverses, `puzzle.html`): ein **Bild**, eine **PDF-Seite** oder eine **eigene Zeichnung**
   zerschneiden und von der Klasse wieder zusammensetzen lassen.
   - Im **Bearbeiten-Modus** kommt zuerst die Vorlage: **🖼 Bild** nimmt eine Bilddatei oder die

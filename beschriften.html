@@ -281,6 +281,7 @@
     <span class="sep"></span>
     <button class="btn" id="fsM" title="Schrift kleiner">A−</button><button class="btn" id="fsP" title="Schrift größer">A+</button>
     <span id="teilenBtn" style="display:inline-flex"></span>
+    <span id="teilenQrBtn" style="display:inline-flex"></span>
     <span id="shotBtns" style="display:inline-flex;gap:5px"></span>
   </div>
   <div id="bar2" hidden>
@@ -474,6 +475,33 @@ $('bNeu').onclick=()=>{ D.zuord={}; geprueft=false; gewaehlt=null; pool=[]; zeic
 $('bLoes').onclick=()=>{ (D.marken||[]).forEach(m=>{ if(m.text&&m.text.trim()) D.zuord[m.id]=m.text; });
   geprueft=true; gewaehlt=null; zeichnen(); poolBauen(); melden('Lösung eingeblendet.','ok'); sync(); };
 
+/* ---------- Kleine Fassungen des Bildes, nur fürs Teilen ----------
+   Das Bild ist hier die Aufgabe – wer es weglässt, teilt eine leere Fläche. Deshalb geht es
+   verkleinert mit (380 px). Für den QR-Code wird es so weit eingedampft, wie es eben geht;
+   WebP packt Strichzeichnungen weit besser als JPEG, Fotos passen so oder so nicht hinein. */
+let teilBild='', qrBild='';
+const QR_PLATZ=2300;
+function kannWebp(){ const c=document.createElement('canvas'); c.width=c.height=2;
+  try{ return c.toDataURL('image/webp').indexOf('image/webp')===5; }catch(e){ return false; } }
+function kleinRechnen(im,kante,webp,guete){
+  const k=Math.min(1,kante/Math.max(im.width||1,im.height||1));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round((im.width||1)*k)); c.height=Math.max(1,Math.round((im.height||1)*k));
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(im,0,0,c.width,c.height);
+  try{ return webp?c.toDataURL('image/webp',guete):c.toDataURL('image/jpeg',guete); }catch(e){ return ''; } }
+function teilBilderBauen(){ teilBild=''; qrBild=''; qrKnopfUI();
+  if(!D.bild) return;
+  const im=new Image();
+  im.onload=()=>{ teilBild=kleinRechnen(im,380,false,0.55);
+    const webp=kannWebp();
+    for(const kante of [380,300,240,200]){ const u=kleinRechnen(im,kante,webp,webp?0.6:0.5);
+      if(u&&u.length<=QR_PLATZ){ qrBild=u; break; } }
+    qrKnopfUI(); };
+  im.onerror=()=>{ teilBild=''; qrBild=''; qrKnopfUI(); };
+  im.src=D.bild; }
+function qrKnopfUI(){ const h=$('teilenQrBtn'); if(h) h.hidden=!(D.bild&&!TafelTeilen.istGeteilt()); }
+
 /* ---------- Bild, Zeichnung, Dateien ---------- */
 $('bBild').onclick=()=>{ $('fBild').value=''; $('fBild').click(); };
 $('fBild').onchange=function(){ const f=this.files[0]; if(!f) return;
@@ -483,6 +511,7 @@ $('fBild').onchange=function(){ const f=this.files[0]; if(!f) return;
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);
       D.bild=c.toDataURL('image/jpeg',0.78); D.ar=c.width/c.height; D.vorlage='';
       $('box').style.setProperty('--ar',D.ar);
+      teilBilderBauen();
       bildLaden(()=>{ zeichnen(); sync(); }); toast('Bild eingefügt'); };
     im.src=String(rd.result); };
   rd.readAsDataURL(f); };
@@ -495,7 +524,8 @@ $('bSetzen').onclick=()=>{ markeSetzen=!markeSetzen; if(markeSetzen) malen=false
 $('bMalen').onclick=()=>{ malen=!malen; if(malen) markeSetzen=false; modiZeigen(); };
 $('bUndo').onclick=()=>{ if(!(D.striche||[]).length){ toast('Nichts zurückzunehmen'); return; } D.striche.pop(); zeichnen(); sync(); };
 $('bLeer').onclick=()=>{ if(!confirm('Bild und Zeichnung entfernen? Die Beschriftungen bleiben.')) return;
-  D.bild=''; D.vorlage=''; D.striche=[]; D.ar=4/3; $('box').style.setProperty('--ar',D.ar); bildEl=null; zeichnen(); sync(); };
+  D.bild=''; D.vorlage=''; D.striche=[]; D.ar=4/3; $('box').style.setProperty('--ar',D.ar); bildEl=null;
+  teilBilderBauen(); zeichnen(); sync(); };
 $('bSave').onclick=()=>{ const name=(prompt('Dateiname:', (D.titel||'beschriftung').replace(/[\\/:*?"<>|]+/g,'_'))||'').trim(); if(!name) return;
   const blob=new Blob([JSON.stringify(D)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name.replace(/\.json$/i,'')+'.json';
@@ -537,6 +567,7 @@ function uebernehmen(d){ D=Object.assign(D,d);
   D.marken.forEach(m=>{ if(!m.id) m.id=uid(); });
   $('titel').value=D.titel||''; $('box').style.setProperty('--ar',D.ar||4/3);
   schrift(); modusUI(); pool=[]; geprueft=false;
+  teilBilderBauen();          /* kommt ein Bild von der Tafel, gleich die Teilen-Fassungen mitrechnen */
   bildLaden(()=>{ zeichnen(); poolBauen(); }); }
 function sync(){ if(window.parent===window||!ready) return;
   try{ parent.postMessage({type:'embed-data',data:D},'*'); }catch(e){} }
@@ -549,8 +580,18 @@ if(window.TafelShot) TafelShot.buttons($('shotBtns'),()=>TafelShot.rasterize($('
 if(window.TafelTeilen&&!TafelTeilen.istGeteilt())
   TafelTeilen.knopf($('teilenBtn'),'beschriften.html',()=>{
     const d=Object.assign({},D,{zuord:{},edit:false});
-    if(d.bild&&d.bild.length>60000){ d.bild=''; toast('Das eingefügte Bild ist zu groß für einen QR-Code – geteilt wird die Aufgabe ohne Bild.'); }
+    if(d.bild){ d.bild=teilBild||'';
+      if(!d.bild) toast('Das Bild lässt sich nicht verkleinern – geteilt wird ohne Bild.');
+      else if(d.bild.length>1800) toast('Das Bild geht mit, dafür wird der Link lang: In einen QR-Code passt es meist nicht – dann unten „Link kopieren" und weitergeben.'); }
     return {w:'bes', d}; },{cls:'btn'});
+  const qk=TafelTeilen.knopf($('teilenQrBtn'),'beschriften.html',()=>{
+    const d=Object.assign({},D,{zuord:{},edit:false});
+    if(d.bild){
+      if(qrBild){ d.bild=qrBild; toast('Fürs Scannen eingedampft: Das Bild ist gröber, dafür passt die Aufgabe in den QR-Code.'); }
+      else { d.bild=teilBild||''; toast('Dieses Bild passt auch stark verkleinert nicht in einen QR-Code – Fotos sind dafür zu reich an Einzelheiten. Geteilt wird mit dem guten Bild, bitte den Link weitergeben.'); } }
+    return {w:'bes', d}; },{cls:'btn', html:'▣ QR'});
+  if(qk) qk.title='Teilen mit gröberem Bild, damit es in einen QR-Code passt – gut bei Zeichnungen und Skizzen, bei Fotos reicht es nicht';
+  teilBilderBauen();
 
 window.addEventListener('load',()=>{
   const geteilt=window.TafelTeilen&&TafelTeilen.istGeteilt();
