@@ -5457,6 +5457,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     sich **fein drehen** (im Viertel-Modus rastet der Griff auf 90° ein). Ein Teil rastet erst ein,
     wenn es **am richtigen Platz und gerade** ist – sonst steht unten „Fast – das Teil muss noch
     gedreht werden". Der Schalter wirkt sofort: Die losen Teile drehen sich gleich mit.
+  - **Lupe im Benutzen-Modus** (nur dort, zerschnitten wird immer in voller Ansicht): Mit **zwei
+    Fingern aufziehen** oder den Knöpfen **🔍− / 🔍+** lässt sich die Fläche bis auf das Sechsfache
+    vergrößern, damit man lesen kann, was auf den Teilen steht. Die Knöpfe vergrößern auf das
+    **zuletzt angefasste Teil** – also erst das Teil antippen, dann 🔍+. Geschoben wird mit **zwei
+    Fingern** oder mit **einem Finger auf freier Fläche** (ein Finger auf einem Teil schiebt
+    weiterhin das Teil), am Rechner geht auch das **Mausrad**. Der Knopf dazwischen zeigt die
+    Vergrößerung (z. B. „225 %") und stellt mit einem Tipp wieder alles her; kleiner als 100 % geht
+    nicht. Beim Mischen, bei einem neuen Schnitt und beim Wechsel ins Bearbeiten ist die Lupe
+    wieder aus. Sie gehört zur Ansicht: Gespeichert und geteilt wird sie nicht.
   - Im **Benutzen-Modus** liegen die Teile **gemischt rund um den leeren Rahmen**, wie auf dem Tisch.
     Jedes Teil wird mit Finger oder Stift an seinen Platz geschoben und **rastet dort ein** (ab etwa
     3 % der Bildbreite Abstand) – danach liegt es fest. **✓ Prüfen** zählt, wie viele Teile richtig

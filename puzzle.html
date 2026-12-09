@@ -266,6 +266,10 @@
     <button class="btn" id="bMisch">🔀 Mischen</button>
     <button class="btn" id="bVorschau" title="Das fertige Bild blass im Rahmen zeigen">👁 Vorlage</button>
     <button class="btn" id="bLoes">💡 Lösung</button>
+    <span class="sep"></span>
+    <button class="btn" id="bZoomM" title="Kleiner">🔍−</button>
+    <button class="btn" id="bZoom0" title="Wieder ganz zeigen" hidden>100 %</button>
+    <button class="btn" id="bZoomP" title="Größer – dann lässt sich lesen, was auf den Teilen steht">🔍+</button>
   </div>
   <div id="stage"><div id="box"><canvas id="cv"></canvas></div></div>
   <div id="msg"></div>
@@ -292,6 +296,23 @@ let ready=false, bildEl=null, quelle=null, teile=[], ordnung=[], stand='';
 let werkzeug='linie';          /* 'linie' | 'frei' | 'malen' */
 let aktivTeil=-1;              /* zuletzt angefasstes Teil – nur dort hängt der Drehgriff */
 let teilBild='';               /* kleine Fassung der Vorlage – nur fürs Teilen */
+/* Lupe im Benutzen-Modus: zoom = Vergrößerung, vx/vy = Verschiebung in Kasten-Pixeln.
+   Sie gehört zur Ansicht, nicht zur Aufgabe, wird also nicht gespeichert und nicht geteilt. */
+let zoom=1, vx=0, vy=0, finger=new Map(), kneifen=null;
+function zoomKlemmen(){ const box=$('box'), BW=box.clientWidth||400, BH=box.clientHeight||300;
+  vx=Math.min(0,Math.max(BW*(1-zoom),vx)); vy=Math.min(0,Math.max(BH*(1-zoom),vy)); }
+function zoomSetzen(z,mx,my){ const box=$('box');
+  if(mx===undefined){                         /* ohne Fingerstelle: auf das zuletzt angefasste Teil */
+    if(aktivTeil>=0&&teile[aktivTeil]&&D.lagen[aktivTeil]){
+      const m=teilMasse(aktivTeil,rahmen()); mx=m.cx*zoom+vx; my=m.cy*zoom+vy; }
+    else { mx=(box.clientWidth||400)/2; my=(box.clientHeight||300)/2; } }
+  const alt=zoom; zoom=Math.max(1,Math.min(6,z));
+  vx=mx-(mx-vx)*zoom/alt; vy=my-(my-vy)*zoom/alt;
+  if(zoom===1){ vx=0; vy=0; }
+  zoomKlemmen(); zoomUI(); zeichnen(); }
+function zoomUI(){ const b=$('bZoom0'); if(!b) return;
+  b.hidden=(zoom<=1.001); b.textContent=Math.round(zoom*100)+' %'; }
+function zoomAus(){ zoom=1; vx=0; vy=0; zoomUI(); }
 let malFarbe='#1f2430';
 let zug=null;                  /* laufende Geste */
 
@@ -514,8 +535,9 @@ function zeichnen(){
     g.restore();
     g.save(); g.strokeStyle='#94a3b8'; g.lineWidth=1.5; g.strokeRect(R.x,R.y,R.w,R.h); g.restore();
     return; }
-  /* Benutzen: Rahmen (Zielfläche) und die Teile */
+  /* Benutzen: Rahmen (Zielfläche) und die Teile – unter der Lupe */
   klemmen();
+  g.save(); g.translate(vx,vy); g.scale(zoom,zoom);
   g.save(); g.fillStyle='#fff'; g.fillRect(R.x,R.y,R.w,R.h);
   if(D.vorschau&&quelle){ g.globalAlpha=.2; g.drawImage(quelle,R.x,R.y,R.w,R.h); g.globalAlpha=1; }
   g.strokeStyle='#cbd5e1'; g.setLineDash([7,6]); g.lineWidth=2; g.strokeRect(R.x,R.y,R.w,R.h);
@@ -524,11 +546,16 @@ function zeichnen(){
   ordnung.forEach(i=>{ if(D.lagen[i]&&D.lagen[i].f) malTeil(g,i,R,hell); });
   ordnung.forEach(i=>{ if(!(D.lagen[i]&&D.lagen[i].f)) malTeil(g,i,R,false); });
   if(D.dreh&&aktivTeil>=0&&teile[aktivTeil]&&D.lagen[aktivTeil]&&!D.lagen[aktivTeil].f) griffMalen(g,aktivTeil,R);
+  g.restore();
   if(hell) requestAnimationFrame(zeichnen); }
 function melde(t,art){ const m=$('msg'); m.textContent=t||''; m.className=art||''; }
 
 /* ---------- Finger und Stift ---------- */
-function ort(e){ const r=$('box').getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function ort(e){ const r=$('box').getBoundingClientRect();
+  const x=e.clientX-r.left, y=e.clientY-r.top;
+  if(D.edit===false&&zoom!==1) return {x:(x-vx)/zoom, y:(y-vy)/zoom};
+  return {x:x, y:y}; }
+function ortRoh(e){ const r=$('box').getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
 function inBild(p,R){ return {x:(p.x-R.x)/R.w, y:(p.y-R.y)/R.h}; }
 function teilBei(p,R){ for(let k=ordnung.length-1;k>=0;k--){ const i=ordnung[k], t=teile[i], l=D.lagen[i];
     if(!t||!l) continue;
@@ -544,8 +571,16 @@ function teilBei(p,R){ for(let k=ordnung.length-1;k>=0;k--){ const i=ordnung[k],
 function drehSchritt(){ return (D.dreh===2)?(Math.PI/36):(Math.PI/2); }   /* frei: 5°, sonst Viertel */
 function drehRund(r){ const st=drehSchritt(), v=Math.round(r/st)*st;
   return ((v%(2*Math.PI))+2*Math.PI)%(2*Math.PI); }
+function fingerMitte(){ const a=[...finger.values()];
+  return {x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2, d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}; }
 $('box').addEventListener('pointerdown',e=>{
   const p=ort(e), R=rahmen();
+  if(D.edit===false){ finger.set(e.pointerId,ortRoh(e));
+    if(finger.size===2){                       /* zweiter Finger: ab jetzt wird gekniffen */
+      zug=null; const m=fingerMitte();
+      kneifen={d0:m.d||1, z0:zoom, mx:m.x, my:m.y, vx0:vx, vy0:vy};
+      e.preventDefault(); return; }
+    if(finger.size>2){ e.preventDefault(); return; } }
   if(D.edit!==false){
     if(!hatVorlage()) return;
     const b=inBild(p,R);
@@ -560,14 +595,28 @@ $('box').addEventListener('pointerdown',e=>{
       zug={drehe:aktivTeil, a0:Math.atan2(p.y-q.cy,p.x-q.cx), r0:D.lagen[aktivTeil].r||0};
       e.preventDefault(); return; } }
   const i=teilBei(p,R);
-  if(i<0){ if(aktivTeil>=0){ aktivTeil=-1; zeichnen(); } return; }
+  if(i<0){ if(aktivTeil>=0){ aktivTeil=-1; zeichnen(); }
+    if(zoom>1){ const q=ortRoh(e); zug={schieb:true, x0:q.x, y0:q.y, vx0:vx, vy0:vy}; e.preventDefault(); }
+    return; }
   if(D.lagen[i].f) return;                           /* liegt schon richtig */
   ordnung.splice(ordnung.indexOf(i),1); ordnung.push(i);
   aktivTeil=i;
   zug={teil:i, dx:p.x-(R.x+D.lagen[i].x*R.w), dy:p.y-(R.y+D.lagen[i].y*R.h), p0:p, weit:false};
   zeichnen(); e.preventDefault(); });
-addEventListener('pointermove',e=>{ if(!zug) return;
+addEventListener('pointermove',e=>{
+  if(D.edit===false&&finger.has(e.pointerId)) finger.set(e.pointerId,ortRoh(e));
+  if(kneifen&&finger.size>=2){ const m=fingerMitte();
+    const z=Math.max(1,Math.min(6,kneifen.z0*(m.d/kneifen.d0)));
+    vx=kneifen.vx0+(m.x-kneifen.mx); vy=kneifen.vy0+(m.y-kneifen.my);   /* zwei Finger schieben auch */
+    const alt=zoom; zoom=z;
+    vx=m.x-(m.x-vx)*zoom/alt; vy=m.y-(m.y-vy)*zoom/alt;
+    if(zoom===1){ vx=0; vy=0; }
+    zoomKlemmen(); zoomUI(); zeichnen(); e.preventDefault(); return; }
+  if(!zug) return;
   const p=ort(e), R=rahmen();
+  if(zug.schieb){ const q=ortRoh(e);
+    vx=zug.vx0+(q.x-zug.x0); vy=zug.vy0+(q.y-zug.y0);
+    zoomKlemmen(); zeichnen(); e.preventDefault(); return; }
   if(zug.drehe!==undefined){ const l=D.lagen[zug.drehe], m=teilMasse(zug.drehe,R);
     const a=Math.atan2(p.y-m.cy,p.x-m.cx);
     l.r=drehRund(zug.r0+(a-zug.a0)); zeichnen(); e.preventDefault(); return; }
@@ -593,8 +642,11 @@ function einrasten(i){ const R=rahmen(), l=D.lagen[i], s=teile[i].soll;
   if(n===teile.length){ melde('Fertig! Alle '+n+' Teile liegen richtig.','ok'); grünBis=Date.now()+1400; }
   else melde(n+' von '+teile.length+' Teilen liegen richtig.');
   return true; }
-addEventListener('pointerup',()=>{ if(!zug) return;
+addEventListener('pointerup',e=>{
+  if(e&&e.pointerId!==undefined){ finger.delete(e.pointerId); if(finger.size<2) kneifen=null; }
+  if(!zug) return;
   const z=zug; zug=null;
+  if(z.schieb){ zeichnen(); return; }
   if(z.drehe!==undefined){ einrasten(z.drehe); zeichnen(); sync(); return; }
   if(z.teil!==undefined){
     const l=D.lagen[z.teil];
@@ -607,10 +659,16 @@ addEventListener('pointerup',()=>{ if(!zug) return;
     D.schnitte.push({art:'linie',p:[z.a[0],z.a[1],z.b[0],z.b[1]]}); neu(); return; }
   if(z.art==='frei'){ if(z.p.length<6){ zeichnen(); return; }
     D.schnitte.push({art:'frei',p:z.p}); neu(); } });
-addEventListener('pointercancel',()=>{ zug=null; zeichnen(); });
+addEventListener('pointercancel',e=>{
+  if(e&&e.pointerId!==undefined){ finger.delete(e.pointerId); if(finger.size<2) kneifen=null; }
+  zug=null; zeichnen(); });
+/* Mausrad am Rechner: mit Strg oder einfach so vergrößern */
+$('box').addEventListener('wheel',e=>{ if(D.edit!==false) return;
+  e.preventDefault(); const q=ortRoh(e);
+  zoomSetzen(zoom*(e.deltaY<0?1.15:1/1.15),q.x,q.y); },{passive:false});
 
 /* ---------- Nach jeder Änderung an der Vorlage oder den Schnitten ---------- */
-function neu(){ teileBauen(); D.lagen=[]; lagenPruefen(); anzeige(); zeichnen(); sync(); }
+function neu(){ teileBauen(); D.lagen=[]; lagenPruefen(); zoomAus(); anzeige(); zeichnen(); sync(); }
 function anzeige(){ const n=teile.length;
   $('anz').textContent=(D.schnitte&&D.schnitte.length)?(n+' Teil'+(n===1?'':'e')):'noch kein Schnitt';
   $('spV').textContent=D.sp; $('zeV').textContent=D.ze;
@@ -658,6 +716,9 @@ $('bRaster').onclick=()=>{ if(!hatVorlage()){ toast('Zuerst ein Bild einfügen o
   D.schnitte=(D.schnitte||[]).filter(s=>s.art!=='raster');
   D.schnitte.push({art:'raster',sp:D.sp,ze:D.ze,z:1+Math.floor(Math.random()*1e6)});
   neu(); melde('Vorlage mit '+(D.sp*D.ze)+' Teilen – weitere Schnitte gehen zusätzlich.'); };
+$('bZoomP').onclick=()=>zoomSetzen(zoom*1.5);
+$('bZoomM').onclick=()=>zoomSetzen(zoom/1.5);
+$('bZoom0').onclick=()=>zoomSetzen(1);
 const DREH_TEXT=['↻ Drehen: aus','↻ Drehen: Vierteldrehungen','↻ Drehen: frei'];
 $('bDreh').onclick=()=>{ D.dreh=((D.dreh|0)+1)%3; anzeige();
   const zz=lcg(1+Math.floor(Math.random()*1e6));          /* Umschalten dreht die losen Teile gleich mit */
@@ -688,9 +749,11 @@ $('bLoes').onclick=()=>{ if(!teile.length) return;
 /* ---------- Modus, Zustand, Tafel ---------- */
 function modusUI(){ const bearb=D.edit!==false;
   $('bar2').hidden=bearb;
+  if(bearb) zoomAus(); else zoomUI();           /* zerschnitten wird immer in voller Ansicht */
   document.body.classList.toggle('nurBenutzen',!bearb);
   if(!bearb) melde(teile.length?('Teile an die richtige Stelle schieben – '+teile.length+' Teile'
-      +(D.dreh?'; antippen dreht ein Teil um eine Vierteldrehung, der blaue Griff dreht fein':''))
+      +(D.dreh?'; antippen dreht ein Teil um eine Vierteldrehung, der blaue Griff dreht fein':'')
+      +'. Mit zwei Fingern oder 🔍+ vergrößern, dann lässt sich auch Kleingedrucktes lesen')
     :'Noch ist nichts zerschnitten: oben im Bearbeiten-Modus ein Bild einfügen und zerschneiden.');
   else melde('');
   if(window.TafelModus) TafelModus.refresh(); }
