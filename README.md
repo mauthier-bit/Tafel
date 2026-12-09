@@ -641,9 +641,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Darunter steht eine eigene Leiste **Lineatur (Schreiblinien)** mit **Klasse 1 / 2 / 3 / 4** – die
   Schreiblinien der Grundschule nach DIN 16552-1:
   - **Klasse 1:** Vierliniensystem (Oberlinie, Mittellinie, Grundlinie, Unterlinie) mit **5 mm**
-    Linienabstand; die Grundlinie ist kräftiger, die Hilfslinien blasser, und das **Schreibband
-    zwischen Mittel- und Grundlinie ist zart hinterlegt** (wie die Kontrastlineatur im Heft).
-  - **Klasse 2:** dasselbe Vierliniensystem mit **4 mm**.
+    Linienabstand. Damit auf einen Blick klar ist, **welche Linien zu einer Zeile gehören**, ist die
+    **Grundlinie kräftig und dick**, die Mittellinie dünn, **Ober- und Unterlinie gestrichelt**, das
+    **Schreibband zwischen Mittel- und Grundlinie zart hinterlegt** (wie die Kontrastlineatur im
+    Heft) – und zwischen zwei Schreibzeilen bleibt **ein halber Zeilenhöhe breiter Zwischenraum**
+    (Schreibzeile 15 mm, Abstand 7,5 mm).
+  - **Klasse 2:** dasselbe Bild mit **4 mm** (Schreibzeile 12 mm, Abstand 6 mm).
   - **Klasse 3:** **zwei Linien** je Schreibzeile (Mittel- und Grundlinie) im Abstand **3,5 mm**,
     Zeilenraster rund 9 mm.
   - **Klasse 4:** die einfache Schreiblinie – das bisherige Muster „Linien", unverändert.
@@ -839,9 +842,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     dem Einplanen der Noten, bis der Ton tatsächlich läuft. Das gilt auch für Gong, Applaus und
     Lärmampel. Der Knopf 🎂 neben einem Namen feiert jederzeit von Hand, auch bei
     ausgeschaltetem Schalter. Der **29. Februar** wird in Nicht-Schaltjahren am 28. gefeiert.
-  - **🏅 Ehrung.** Name (die Klassenliste schlägt vor) und Anlass eingeben, „Ehrung starten":
-    Der Name erscheint groß auf der Tafel, begleitet von **Feuerwerk, Konfetti und Applaus**.
-  - **🎄 Adventskalender** – öffnet das Werkzeug `advent.html` (siehe unten).
+  - **🏅 Ehrung.** Name (die Klassenliste schlägt vor), Anlass und der Knopf „Ehrung starten"
+    stehen **in einer Zeile**: Der Name erscheint groß auf der Tafel, begleitet von **Feuerwerk,
+    Konfetti und Applaus**.
+  - **🎄 Adventskalender** – nur Überschrift und der Knopf **„Öffnen"**, der das Werkzeug
+    `advent.html` holt (siehe unten); eingestellt wird im Kalender selbst.
 - **Adventsrechnen** (Werkzeug, aus dem Reiter „Events"): ein Adventskalender mit 24 Türchen.
   **„🎲 Kind ziehen"** würfelt ein Kind **aus der Klassenliste** aus (jedes kommt erst wieder dran,
   wenn alle anderen dran waren – abschaltbar), es sucht sich ein Türchen aus und rechnet eine
