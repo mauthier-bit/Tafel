@@ -269,6 +269,7 @@
     <button class="tb nurV" id="bNeu" title="Neue Figuren auslosen"><svg viewBox="0 0 32 20"><path d="M4 5h5l14 10h5M4 15h5l4-3M23 2l4 3-4 3M23 12l4 3-4 3"/></svg><span>Neu</span></button>
     <button class="tb nurG" id="bZurueck" title="Letzten Pin bzw. letzte Figur zurücknehmen"><svg viewBox="0 0 32 20"><path d="M14.5 10.7 10.9 7.1l3.6-3.6"/><path d="M10.9 7.1h7.9a3.6 3.6 0 0 1 0 7.2h-2.2"/></svg><span>Zurück</span></button>
     <button class="tb nurG" id="bFertig" title="Gummiband zur Figur schließen"><svg viewBox="0 0 32 20"><path d="M8 15l3-9 10 2 2 8z"/></svg><span>Fertig</span></button>
+    <button class="tb nurG" id="bEcken" aria-pressed="false" title="Ecken ändern: Ecke ziehen verschiebt sie, Antippen löscht sie"><svg viewBox="0 0 32 20"><path d="M9 16 16 4l7 12z"/><circle cx="9" cy="16" r="2.2" fill="currentColor" stroke="none"/><circle cx="23" cy="16" r="2.2" fill="currentColor" stroke="none"/><circle cx="16" cy="4" r="2.2" fill="currentColor" stroke="none"/></svg><span>Ecken</span></button>
     </div><div id="barMid">
     <button class="tb" id="bCheck" title="Auswahl prüfen"><svg viewBox="0 0 32 20"><path d="M8 11l5 5 11-12"/></svg><span>Prüfen</span></button>
     <button class="tb tafelLoesung" id="bSol" title="Alle richtigen Figuren zeigen"><svg viewBox="0 0 32 20"><circle cx="16" cy="10" r="7"/><path d="M16 6v5l3 2"/></svg><span>Lösung</span></button>
@@ -329,6 +330,10 @@
       <li><b>Farben</b>: Die gewählte Farbe gilt für das nächste Gummiband – so lassen sich Figuren vergleichen.</li>
       <li><b>Fertig</b> schließt das Band auch ohne Tipp auf den ersten Pin, <b>Zurück</b> nimmt den letzten
           Pin zurück (und danach die letzte fertige Figur), <b>Leeren</b> räumt das Brett.</li>
+      <li><b>Ecken</b> schaltet das nachträgliche Ändern ein: Jede Ecke bekommt einen weißen Griff.
+          Einen Griff <b>ziehen</b> setzt die Ecke auf einen anderen Pin, einen Griff <b>antippen</b> löscht
+          sie. <b>Zurück</b> nimmt auch diese Änderungen zurück. Solange der Knopf an ist, wird nichts
+          Neues gespannt.</li>
       <li>Wer den Finger woanders aufsetzt, beginnt ein <b>neues</b> Band; das alte bleibt offen liegen.
           Ein Tipp auf seinen Endpunkt nimmt es wieder auf.</li>
       <li><b>Prüfen</b> sagt, ob eine der Figuren die Aufgabe erfüllt, <b>Lösung</b> spannt eine mögliche Figur.</li>
@@ -1217,6 +1222,17 @@ function geoMal(){
   }
   D.geo.figuren.forEach(f=>geoBandMalen(c,f,false));
   if(D.geo.band) geoBandMalen(c,D.geo.band,true);
+  /* Im Ecken-Modus bekommt jede Ecke einen weissen Griff - wie bei den Zieh-Aufgaben. */
+  if(eckenAn()){
+    const dick=Math.max(3,GT.sk*0.07);
+    c.lineWidth=Math.max(1.5,dick*0.5);
+    D.geo.figuren.concat(D.geo.band?[D.geo.band]:[]).forEach(f=>{
+      const farbe=GFARBEN[(f.f|0)%GFARBEN.length];
+      (f.p||[]).forEach(id=>{ const q=GP[id]; if(!q) return;
+        c.beginPath(); c.arc(GX(q),GY(q),dick*1.45,0,7);
+        c.fillStyle='#fff'; c.fill(); c.strokeStyle=farbe; c.stroke(); });
+    });
+  }
   const r=Math.max(2.5,GT.sk*0.065);
   c.fillStyle='#8d97a6';
   GP.forEach(p=>{ c.beginPath(); c.arc(GX(p),GY(p),r,0,7); c.fill(); });
@@ -1233,6 +1249,58 @@ function geoTreffer(cx,cy,eng){
   }
   const gr=GT.sk*(eng?0.3:0.45);
   return bd<=gr*gr ? best : -1;
+}
+
+/* ---------- Ecken nachtraeglich aendern ----------
+   Griff ziehen = Ecke auf einen anderen Pin setzen, Griff antippen = Ecke loeschen.
+   Der Schritt davor wird als ganzer Stand gemerkt, damit "Zurück" ihn zurücknimmt.
+   Die Liste steht absichtlich nicht in D: Sie geht beim Neuladen verloren und soll
+   weder im Projekt noch im geteilten Link landen. */
+let ECKHIST=[];
+function eckenAn(){ return !!D.geo.ecken && !geoZiehAufgabe(); }
+function eckeSuchen(id){
+  const alle=(D.geo.band?[D.geo.band]:[]).concat(D.geo.figuren.slice().reverse());
+  for(const f of alle){ const i=(f.p||[]).indexOf(id); if(i>=0) return {f:f, idx:i}; }
+  return null;
+}
+function eckSchnapp(){
+  ECKHIST.push(JSON.stringify({b:D.geo.band, f:D.geo.figuren}));
+  if(ECKHIST.length>40) ECKHIST.shift();
+}
+function eckZurueck(){
+  if(!ECKHIST.length) return false;
+  const alt=JSON.parse(ECKHIST.pop());
+  D.geo.band=alt.b; D.geo.figuren=alt.f;
+  D.geo.stand=''; D.geo.standArt='';
+  geoRender(); sync(); return true;
+}
+function eckeSetzen(f,idx,id,ersterZug){
+  if(!f||!GP[id]||f.p[idx]===id) return false;
+  if(f.p.indexOf(id)>=0) return false;            /* Pin ist schon eine andere Ecke */
+  /* Nur zu Beginn des Zuges merken - sonst nimmt "Zurueck" jeden ueberfahrenen Pin
+     einzeln zurueck statt den ganzen Zug. */
+  if(ersterZug) eckSchnapp();
+  f.p[idx]=id;
+  D.geo.stand=''; D.geo.standArt='';
+  geoMal(); geoStand(); return true;
+}
+function eckeLoeschen(f,idx){
+  if(!f) return false;
+  const rest=f.p.length-1;
+  if(f.zu&&rest<3){ toast('Eine geschlossene Figur braucht mindestens drei Ecken'); return false; }
+  eckSchnapp();
+  f.p.splice(idx,1);
+  if(f.p.length<2){                               /* nichts mehr da - ganz weg */
+    if(f===D.geo.band) D.geo.band=null;
+    else D.geo.figuren.splice(D.geo.figuren.indexOf(f),1);
+  }
+  D.geo.stand=''; D.geo.standArt='';
+  geoRender(); sync(); return true;
+}
+function eckenSetzen(an){
+  D.geo.ecken=!!an;
+  if(!D.geo.ecken) ECKHIST=[];
+  geoRender(); sync();
 }
 
 /* ---------- Anzeige ---------- */
@@ -1253,7 +1321,9 @@ function geoInfoUI(){
   if(!liste.length&&geoZiehAufgabe()){ geoZiehAufbauen(); geoMal(); return geoInfoUI(); }
   if(!liste.length){
     const s=document.createElement('span'); s.className='lbl'; s.style.fontWeight='400';
-    s.textContent=(D.geo.band&&D.geo.band.p.length>1)
+    s.textContent=eckenAn()
+      ? 'Ecken ändern: Griff ziehen verschiebt die Ecke, Antippen löscht sie.'
+      : (D.geo.band&&D.geo.band.p.length>1)
       ? 'Noch offen – tippe zum Schließen wieder auf den ersten Pin.'
       : 'Ziehe mit dem Finger von Pin zu Pin.';
     box.appendChild(s); return;
@@ -1291,6 +1361,10 @@ function geoRender(){
   if($('geoAufgabe').value!==a.k) $('geoAufgabe').value=a.k;
   if($('geoGitter').value!==D.geo.gitter) $('geoGitter').value=D.geo.gitter;
   if($('geoGroesse').value!==String(D.geo.groesse)) $('geoGroesse').value=String(D.geo.groesse);
+  const be=$('bEcken');
+  be.classList.toggle('on',eckenAn());
+  be.setAttribute('aria-pressed',eckenAn()?'true':'false');
+  be.disabled=!!a.zieh;
   geoFarbenUI(); geoMal(); geoInfoUI(); geoStand();
 }
 
@@ -1353,6 +1427,10 @@ function geoZurueck(){
     fig.p=h.pop();
     D.geo.stand=''; D.geo.standArt='';
     geoRender(); sync(); return;
+  }
+  if(eckenAn()){
+    if(eckZurueck()) return;
+    toast('Nichts zum Zurücknehmen'); return;
   }
   const b=D.geo.band;
   if(b&&!b.zu&&b.p.length>Math.max(1,b.fest|0)){ b.p.pop(); if(b.p.length<2&&!(b.fest|0)) D.geo.band=null; }
@@ -1491,6 +1569,7 @@ function geoZustandPruefen(){
   g.vor=a.vor?gids(a.vor):[];
   g.ziehStart=a.zieh?gids(a.zieh):[];
   if(!Array.isArray(g.ziehHist)) g.ziehHist=[];
+  g.ecken=!!g.ecken;                       /* Ecken-Ändern-Modus */
   if(!Array.isArray(g.figuren)) g.figuren=[];
   g.figuren=g.figuren
     .filter(f=>f&&Array.isArray(f.p)&&f.p.length>=2&&f.p.every(i=>GP[i]))
@@ -1532,6 +1611,7 @@ $('tabV').onclick=()=>tabSetzen('v');
 $('tabG').onclick=()=>tabSetzen('g');
 $('bZurueck').onclick=()=>geoZurueck();
 $('bFertig').onclick=()=>geoFertig();
+$('bEcken').onclick=()=>eckenSetzen(!D.geo.ecken);
 $('geoAufgabe').onchange=()=>geoAufgabeSetzen($('geoAufgabe').value);
 $('geoGitter').onchange=()=>geoGitterSetzen($('geoGitter').value);
 $('geoGroesse').onchange=()=>geoGroesseSetzen(+$('geoGroesse').value);
@@ -1553,7 +1633,7 @@ function geoEckeZiehen(idx,id,ersterZug){
    Canvas, pointermove/up am Fenster. */
 (function(){
   const cv=$('geoCv');
-  let zieht=false, letzt=-1, ecke=-1, ersterZug=false;
+  let zieht=false, letzt=-1, ecke=-1, ersterZug=false, griff=null, bewegt=false;
   function stelle(ev){ const r=cv.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
   cv.addEventListener('pointerdown',ev=>{
     const q=stelle(ev), id=geoTreffer(q[0],q[1]);
@@ -1566,6 +1646,12 @@ function geoEckeZiehen(idx,id,ersterZug){
       zieht=true; ersterZug=true; letzt=id;
       return;
     }
+    if(eckenAn()){                              /* Ecken ändern statt spannen */
+      griff=eckeSuchen(id);
+      if(!griff){ toast('Fass einen weißen Griff an – ziehen verschiebt die Ecke, Antippen löscht sie'); return; }
+      zieht=true; bewegt=false; letzt=id;
+      return;
+    }
     zieht=true; letzt=id;
     if(geoTipp(id,true)==='fertig'){ zieht=false; letzt=-1; }
   });
@@ -1573,8 +1659,12 @@ function geoEckeZiehen(idx,id,ersterZug){
     if(!zieht) return;
     /* Nur beim Spannen eng fangen - eine Ecke, die an einen anderen Pin gezogen wird,
        sammelt nichts ein und darf grosszuegig einrasten. */
-    const q=stelle(ev), id=geoTreffer(q[0],q[1],ecke<0);
+    const q=stelle(ev), id=geoTreffer(q[0],q[1],ecke<0&&!griff);
     if(id<0||id===letzt) return;
+    if(griff){
+      if(eckeSetzen(griff.f,griff.idx,id,!bewegt)){ bewegt=true; letzt=id; }
+      return;
+    }
     if(ecke>=0){
       if(geoEckeZiehen(ecke,id,ersterZug)){ ersterZug=false; letzt=id; }
       return;
@@ -1584,10 +1674,11 @@ function geoEckeZiehen(idx,id,ersterZug){
   });
   addEventListener('pointerup',()=>{
     if(!zieht) return;
-    zieht=false; letzt=-1; ecke=-1; ersterZug=false;
+    if(griff&&!bewegt) eckeLoeschen(griff.f,griff.idx);   /* nur getippt = Ecke weg */
+    zieht=false; letzt=-1; ecke=-1; ersterZug=false; griff=null; bewegt=false;
     geoInfoUI(); sync();
   });
-  addEventListener('pointercancel',()=>{ zieht=false; letzt=-1; ecke=-1; ersterZug=false; });
+  addEventListener('pointercancel',()=>{ zieht=false; letzt=-1; ecke=-1; ersterZug=false; griff=null; bewegt=false; });
 })();
 
 /* Prüfhilfe für den Funktionstest – zeigt die errechneten Eigenschaften */

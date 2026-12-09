@@ -3320,6 +3320,13 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
       solche Strecke die beiden Pins daneben ein, die nur 0,447 Gitterweiten von der Geraden
       entfernt liegen, und war damit gar nicht spannbar. Ein **Tipp** auf irgendeinen Pin
       verlängert das Band ebenfalls dorthin, ganz ohne zwischen den Pins hindurchzuzielen.
+    - **Ecken nachträglich ändern**: Der Knopf **Ecken** schaltet um. Dann trägt jede Ecke jeder
+      Figur einen weißen Griff: **ziehen** setzt die Ecke auf einen anderen Pin (nicht auf einen,
+      der schon Ecke derselben Figur ist), **antippen** löscht sie. Eine geschlossene Figur behält
+      mindestens drei Ecken; bleibt von einem offenen Band nur ein Pin übrig, verschwindet es.
+      **Zurück** nimmt jede dieser Änderungen wieder zurück, ein Zug zählt dabei als ein Schritt.
+      Solange der Knopf an ist, wird nichts Neues gespannt; bei den Zieh-Aufgaben ist er gesperrt,
+      dort hängen die Griffe ohnehin schon an der Figur.
     - **Gitterstruktur** wählbar: **Quadrate**, **gleichseitige Dreiecke** oder **Sechsecke**
       (Wabengitter). **Größe** von 3×3 bis 10×10 Pins. Sechs **Farben** für nebeneinander liegende
       Figuren; **Fertig** schließt die Figur bzw. legt eine Strecke aus zwei Pins ab, danach beginnt

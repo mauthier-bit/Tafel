@@ -82,6 +82,7 @@ h1{font-size:2.1rem;margin:4px 0 2px;letter-spacing:-.01em;}
 .leiste button{flex:1;border:1px solid var(--linie2);border-radius:12px;padding:12px 8px;background:#fff;
   font-weight:650;min-height:52px;}
 .leiste button.haupt{background:var(--blau);color:#fff;border-color:var(--blau);flex:1.5;}
+.leiste button.an{background:var(--blau);color:#fff;border-color:var(--blau);}
 .leiste button.weiter{background:var(--gut);color:#fff;border-color:var(--gut);flex:1.5;}
 .leiste button:disabled{opacity:.4;}
 
@@ -309,6 +310,8 @@ table.liste tr:last-child td{border-bottom:none;}
    <p class="regeln">
      Zieh mit dem Finger von Pin zu Pin oder tippe die Pins einzeln an – das Band geht auch zu einem
      weit entfernten Pin. Ein Tipp auf den <b>ersten</b> Pin schließt die Figur.
+     Mit <b>Ecken</b> lässt sich eine fertige Figur noch ändern: Griff ziehen verschiebt die Ecke,
+     Griff antippen löscht sie.
      Das Spiel <b>erkennt</b>, was entstanden ist, und sagt dir unter dem Brett, ob die Aufgabe erfüllt ist.<br>
      Jede Aufgabe ist <b>10 Punkte</b> wert. Jeder Fehlversuch kostet 3 Punkte, mindestens bleiben 2.
      Wer <b>Lösung</b> antippt, sieht die Figur, bekommt aber keine Punkte.<br>
@@ -335,6 +338,7 @@ table.liste tr:last-child td{border-bottom:none;}
  <div id="fuss"><span id="stand"></span></div>
  <div class="leiste">
    <button id="bZurueck">Zurück</button>
+   <button id="bEcken" aria-pressed="false" title="Ecken ändern: Griff ziehen verschiebt die Ecke, Antippen löscht sie">Ecken</button>
    <button id="bLeeren">Leeren</button>
    <button id="bLoesung">Lösung</button>
    <button id="bPruefen" class="haupt">Prüfen</button>
@@ -861,6 +865,17 @@ function geoMal(){
   }
   D.geo.figuren.forEach(f=>geoBandMalen(c,f,false));
   if(D.geo.band) geoBandMalen(c,D.geo.band,true);
+  /* Im Ecken-Modus bekommt jede Ecke einen weissen Griff - wie bei den Zieh-Aufgaben. */
+  if(eckenAn()){
+    const dick=Math.max(3,GT.sk*0.07);
+    c.lineWidth=Math.max(1.5,dick*0.5);
+    D.geo.figuren.concat(D.geo.band?[D.geo.band]:[]).forEach(f=>{
+      const farbe=GFARBEN[(f.f|0)%GFARBEN.length];
+      (f.p||[]).forEach(id=>{ const q=GP[id]; if(!q) return;
+        c.beginPath(); c.arc(GX(q),GY(q),dick*1.45,0,7);
+        c.fillStyle='#fff'; c.fill(); c.strokeStyle=farbe; c.stroke(); });
+    });
+  }
   const r=Math.max(2.5,GT.sk*0.065);
   c.fillStyle='#8d97a6';
   GP.forEach(p=>{ c.beginPath(); c.arc(GX(p),GY(p),r,0,7); c.fill(); });
@@ -932,6 +947,10 @@ function geoZurueck(){
     fig.p=h.pop();
     D.geo.stand=''; D.geo.standArt='';
     geoRender(); sync(); return;
+  }
+  if(eckenAn()){
+    if(eckZurueck()) return;
+    toast('Nichts zum Zurücknehmen'); return;
   }
   const b=D.geo.band;
   if(b&&!b.zu&&b.p.length>Math.max(1,b.fest|0)){ b.p.pop(); if(b.p.length<2&&!(b.fest|0)) D.geo.band=null; }
@@ -1032,6 +1051,56 @@ function variante(a){
   return {vor:roh.vor.map(f), zieh:roh.zieh.map(f), bsp:roh.bsp.map(f)};
 }
 
+/* ---------- Ecken nachtraeglich aendern ----------
+   Griff ziehen = Ecke auf einen anderen Pin setzen, Griff antippen = Ecke loeschen.
+   Der Stand vor dem Zug wird gemerkt, damit "Zurück" ihn zurücknimmt. Die Liste steht
+   absichtlich nicht in D - sie soll nicht im geteilten Link landen. */
+let ECKHIST=[];
+function eckenAn(){ return !!D.geo.ecken && !geoZiehAufgabe(); }
+function eckeSuchen(id){
+  const alle=(D.geo.band?[D.geo.band]:[]).concat(D.geo.figuren.slice().reverse());
+  for(const f of alle){ const i=(f.p||[]).indexOf(id); if(i>=0) return {f:f, idx:i}; }
+  return null;
+}
+function eckSchnapp(){
+  ECKHIST.push(JSON.stringify({b:D.geo.band, f:D.geo.figuren}));
+  if(ECKHIST.length>40) ECKHIST.shift();
+}
+function eckZurueck(){
+  if(!ECKHIST.length) return false;
+  const alt=JSON.parse(ECKHIST.pop());
+  D.geo.band=alt.b; D.geo.figuren=alt.f;
+  D.geo.stand=''; D.geo.standArt='';
+  geoRender(); sync(); return true;
+}
+function eckeSetzen(f,idx,id,ersterZug){
+  if(!f||!GP[id]||f.p[idx]===id) return false;
+  if(f.p.indexOf(id)>=0) return false;            /* Pin ist schon eine andere Ecke */
+  /* Nur zu Beginn des Zuges merken - sonst nimmt "Zurueck" jeden ueberfahrenen Pin einzeln zurueck. */
+  if(ersterZug) eckSchnapp();
+  f.p[idx]=id;
+  D.geo.stand=''; D.geo.standArt='';
+  geoMal(); geoStand(); return true;
+}
+function eckeLoeschen(f,idx){
+  if(!f) return false;
+  if(f.fest&&idx<f.fest){ toast('Der graue Teil der Aufgabe bleibt stehen'); return false; }
+  if(f.zu&&f.p.length-1<3){ toast('Eine geschlossene Figur braucht mindestens drei Ecken'); return false; }
+  eckSchnapp();
+  f.p.splice(idx,1);
+  if(f.p.length<2){                               /* nichts mehr da - ganz weg */
+    if(f===D.geo.band) D.geo.band=null;
+    else D.geo.figuren.splice(D.geo.figuren.indexOf(f),1);
+  }
+  D.geo.stand=''; D.geo.standArt='';
+  geoRender(); sync(); return true;
+}
+function eckenSetzen(an){
+  D.geo.ecken=!!an;
+  if(!D.geo.ecken) ECKHIST=[];
+  geoRender();
+}
+
 /* ---------- Anzeige des Bretts ---------- */
 function geoInfoUI(){
   const box=$('geoInfo'); box.innerHTML='';
@@ -1065,7 +1134,12 @@ function geoStand(){
   s.className=(D.geo.standArt==='gut'?'gut':D.geo.standArt==='schlecht'?'schlecht':'');
   s.textContent=D.geo.stand||'';
 }
-function geoRender(){ geoMal(); geoInfoUI(); geoStand(); }
+function geoRender(){
+  const be=$('bEcken');
+  if(be){ be.classList.toggle('an',eckenAn()); be.setAttribute('aria-pressed',eckenAn()?'true':'false');
+    be.disabled=!!geoZiehAufgabe(); }
+  geoMal(); geoInfoUI(); geoStand();
+}
 
 /* ---------- Spielstand ---------- */
 const S={ stufe:2, runden:10, liste:[], nr:0, punkte:0, fehl:0, fertig:false,
@@ -1100,6 +1174,7 @@ function rundeStarten(){
   D.geo.vor=gids(v.vor);
   D.geo.ziehStart=gids(v.zieh);
   D.geo.ziehHist=[];
+  D.geo.ecken=false; ECKHIST=[];          /* jede Aufgabe beginnt im Spann-Modus */
   S.fehl=0; S.fertig=false;
   D.geo.stand=''; D.geo.standArt='';
   if(geoZiehAufgabe()) geoZiehAufbauen();
@@ -1260,6 +1335,7 @@ $('bPruefen').onclick=pruefen;
 $('bWeiter').onclick=weiter;
 $('bLoesung').onclick=loesungZeigen;
 $('bZurueck').onclick=()=>{ if(!S.fertig) geoZurueck(); };
+$('bEcken').onclick=()=>eckenSetzen(!D.geo.ecken);
 $('bLeeren').onclick=()=>{ if(!S.fertig) geoLeeren(); };
 $('bAbbruch').onclick=()=>{
   if(S.nr>0||S.punkte>0||S.fehl>0){ if(!confirm('Spiel beenden? Die Punkte dieser Runde gehen verloren.')) return; }
@@ -1270,7 +1346,7 @@ $('bAbbruch').onclick=()=>{
    Kein setPointerCapture (Safari), pointerdown am Canvas, pointermove/up am Fenster. */
 (function(){
   const cv=$('geoCv');
-  let zieht=false, letzt=-1, ecke=-1, ersterZug=false;
+  let zieht=false, letzt=-1, ecke=-1, ersterZug=false, griff=null, bewegt=false;
   function stelle(ev){ const r=cv.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
   cv.addEventListener('pointerdown',ev=>{
     if(S.fertig) return;
@@ -1284,6 +1360,12 @@ $('bAbbruch').onclick=()=>{
       zieht=true; ersterZug=true; letzt=id;
       return;
     }
+    if(eckenAn()){                              /* Ecken ändern statt spannen */
+      griff=eckeSuchen(id);
+      if(!griff){ toast('Fass einen weißen Griff an – ziehen verschiebt die Ecke, Antippen löscht sie'); return; }
+      zieht=true; bewegt=false; letzt=id;
+      return;
+    }
     zieht=true; letzt=id;
     if(geoTipp(id,true)==='fertig'){ zieht=false; letzt=-1; }
   });
@@ -1291,8 +1373,12 @@ $('bAbbruch').onclick=()=>{
     if(!zieht) return;
     /* Nur beim Spannen eng fangen - eine Ecke, die an einen anderen Pin gezogen wird,
        sammelt nichts ein und darf grosszuegig einrasten. */
-    const q=stelle(ev), id=geoTreffer(q[0],q[1],ecke<0);
+    const q=stelle(ev), id=geoTreffer(q[0],q[1],ecke<0&&!griff);
     if(id<0||id===letzt) return;
+    if(griff){
+      if(eckeSetzen(griff.f,griff.idx,id,!bewegt)){ bewegt=true; letzt=id; }
+      return;
+    }
     if(ecke>=0){
       if(geoEckeZiehen(ecke,id,ersterZug)){ ersterZug=false; letzt=id; }
       return;
@@ -1302,10 +1388,12 @@ $('bAbbruch').onclick=()=>{
   });
   addEventListener('pointerup',()=>{
     if(!zieht) return;
+    if(griff&&!bewegt) eckeLoeschen(griff.f,griff.idx);   /* nur getippt = Ecke weg */
+    griff=null; bewegt=false;
     zieht=false; letzt=-1; ecke=-1; ersterZug=false;
     geoInfoUI();
   });
-  addEventListener('pointercancel',()=>{ zieht=false; letzt=-1; ecke=-1; ersterZug=false; });
+  addEventListener('pointercancel',()=>{ zieht=false; letzt=-1; ecke=-1; ersterZug=false; griff=null; bewegt=false; });
 })();
 addEventListener('resize',()=>{ if($('spielBild').classList.contains('an')) geoMal(); });
 addEventListener('orientationchange',()=>setTimeout(()=>{ if($('spielBild').classList.contains('an')) geoMal(); },250));
