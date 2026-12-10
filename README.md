@@ -2605,9 +2605,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **Beispiele gleich hinter dem Term** (Graph und Maschine, je Funktion eine eigene Liste): `ax+b`,
   `a/(x+b)+c`, `ax^2+bx+c`, `b*a^x`, `a*sin(bx)+c`, `ax^3+bx^2+cx`, `a/(x+b)^2+c`, `ax^b+c`, `a*e^x`,
   `ln(bx)` und `a*sqrt(bx)` – also genau die Funktionsklassen, die sich mit den Schiebereglern
-  **a, b, c** erkunden lassen. **Die Wurzel darf man `sqrt(x)` oder deutsch `wurzel(x)` schreiben** –
-  beides versteht der Term-Zerleger in **allen** Reitern (auch Transformationen, lim, f⁻¹ und
-  Modellieren), gerechnet und angezeigt wird in beiden Fällen dasselbe: im Rechenweg steht √.
+  **a, b, c** erkunden lassen. **Deutsche Namen gehen auch:** `wurzel(x)` statt `sqrt(x)` und
+  `betrag(x)` statt `abs(x)` – beides versteht der Term-Zerleger in **allen** Reitern (auch
+  Transformationen, lim, f⁻¹ und Modellieren), gerechnet wird jeweils dasselbe; im Rechenweg
+  stehen danach √ bzw. abs( ).
   Das Termfeld ist dafür etwas kürzer. **Mit dem Beispiel springen auch a, b und c auf Startwerte**,
   sonst lägen `b*a^x`, `a*sin(bx)+c`, `ln(bx)` und `a*sqrt(bx)` mit b = 0 flach auf der x-Achse oder
   ganz außerhalb und man sähe nichts; die übrigen starten mit den gewohnten 1 / 0 / 0, also als
