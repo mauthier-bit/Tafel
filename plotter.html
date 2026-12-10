@@ -1398,7 +1398,8 @@ function draw(){ if(!W||!H) return;
       else { ctx.lineTo(px,py); }
       prev=py; prevX=x; }
     ctx.stroke();
-    luecken.forEach(l=>luckeKringel(f,l.x,l.y,l.zu)); });
+    luecken.forEach(l=>luckeKringel(f,l.x,l.y,l.zu));
+    hebbareLuecken(f).forEach(o=>{ if(o.x>=xmin&&o.x<=xmax) luckeKringel(f,o.x,o.y,false); }); });
   punkteZeigen();
   if(nullAn) nullstellenZeigen();
   if(y0An) y0Zeigen();
@@ -1426,6 +1427,29 @@ function sprungSuchen(fn,x1,x2){
   }
   if(!isFinite(ya)||!isFinite(yb)) return null;
   return {x:(a+b)/2, yl:ya, yr:yb}; }
+/* ---- hebbare Lücken ----
+   Dieselbe Rechnung wie im Reiter lim, nur kürzer: Wird der Nenner null und der Zähler
+   ebenso oft, bleibt nach dem Kürzen ein Wert stehen – der Graph läuft ohne Sprung weiter,
+   die eine Stelle fehlt aber. Gezeichnet wird sie als offener Kringel auf der Kurve.
+   Gerechnet wird nur neu, wenn sich Term oder Parameter geändert haben. */
+const lkCache=new WeakMap();
+function hebbareLuecken(f){
+  const sig=f.term+'|'+params.a+','+params.b+','+params.c;
+  const alt=lkCache.get(f); if(alt&&alt.sig===sig) return alt.luecken;
+  let out=[];
+  if(!stueckeVon(f.toks)){                       /* abschnittsweise Terme haben ihre eigenen Randpunkte */
+    const ast=lmAst(f.toks);
+    ratP=params; const rat=ast?lmRat(ast):null; ratP=null;
+    if(rat){ const z=pTrim(rat.z), nn=pTrim(rat.n);
+      if(pGrad(nn)>0) lmEinfach(pNull(nn)).forEach(x0=>{
+        let zz=z.slice(), nk=nn.slice(), kz=0, kn=0;
+        while(kz<10&&pGrad(zz)>0&&Math.abs(pWert(zz,x0))<1e-9*lmNorm(zz)){ zz=pTeil(zz,x0).q; kz++; }
+        while(kn<10&&pGrad(nk)>0&&Math.abs(pWert(nk,x0))<1e-9*lmNorm(nk)){ nk=pTeil(nk,x0).q; kn++; }
+        if(kn>kz) return;                        /* dort bleibt ein Faktor im Nenner: Polstelle */
+        const y=(kz>kn)?0:pWert(zz,x0)/pWert(nk,x0);
+        if(isFinite(y)) out.push({x:x0,y:y}); }); } }
+  lkCache.set(f,{sig,luecken:out});
+  return out; }
 /* Offener Kringel (der Wert gehört nicht dazu) – dieselbe Darstellung wie an den Nahtstellen
    abschnittsweise definierter Funktionen. */
 function luckeKringel(f,x,y,zu){ const px=view.ox+x*view.ux, py=view.oy-y*view.uy;

@@ -2618,8 +2618,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Kurve schrumpft der Höhenunterschied mit, an einem Sprung bleibt er stehen; Polstellen
   (1/x, tan x) bleiben wie bisher einfach getrennt, ohne Kringel. Das gilt im **Graphen**, im
   **lim**-Bild und in **Transformationen**; im Reiter **f⁻¹** wird die Linie nur getrennt.
-  Eine **hebbare** Lücke ohne Sprung ((x²−1)/(x−1) bei 1) findet weiterhin nur der Reiter lim –
-  im Graphen liegt dort weiter ein Punkt zu viel auf der Kurve.
+  **Hebbare Lücken stehen auch im Graphen** als offener Kringel auf der Kurve: Bei
+  (x²−1)/(x−1) fehlt der Punkt (1|2), bei (x³−x)/(x²−x) gleich zwei – (0|1) und (1|2).
+  Gerechnet wird wie im Reiter lim (Zähler und Nenner als Polynome, gemeinsame Faktoren
+  gekürzt), es geht also bei **gebrochen-rationalen** Termen; die Kringel hängen an den
+  **Schiebereglern** mit (a·(x²−1)/(x−1) rückt mit a von (1|2) auf (1|4)) und jede Funktion
+  bekommt sie in **ihrer Farbe**. Gerechnet wird nur, wenn sich Term oder Parameter ändern –
+  Zoomen und Schieben kosten nichts.
   Das Termfeld ist dafür etwas kürzer. **Mit dem Beispiel springen auch a, b und c auf Startwerte**,
   sonst lägen `b*a^x`, `a*sin(bx)+c`, `ln(bx)` und `a*sqrt(bx)` mit b = 0 flach auf der x-Achse oder
   ganz außerhalb und man sähe nichts; die übrigen starten mit den gewohnten 1 / 0 / 0, also als
