@@ -2602,6 +2602,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
 - **Funktionsplotter** (Werkzeug) – **sechs Reiter: Graph, Maschine, Transformationen, lim, f⁻¹, Modellieren.**
   Der Funktionsterm lässt sich im **Graph** und an der **Maschine** eingeben und gilt sofort überall; „＋“ legt eine
   weitere Funktion an (im Graph eine Eingabezeile, sonst eine weitere Maschine).
+  **Beispiele gleich hinter dem Term** (Graph und Maschine, je Funktion eine eigene Liste): `ax+b`,
+  `a/(x+b)+c`, `ax^2+bx+c`, `b*a^x`, `a*sin(bx)+c`, `ax^3+bx^2+cx`, `a/(x+b)^2+c` – also genau die
+  Funktionsklassen, die sich mit den Schiebereglern **a, b, c** erkunden lassen. Das Termfeld ist dafür
+  etwas kürzer. **Mit dem Beispiel springen auch a, b und c auf Startwerte**, sonst lägen `b*a^x` und
+  `a*sin(bx)+c` mit b = 0 flach auf der x-Achse und man sähe nichts; die übrigen fünf starten mit den
+  gewohnten 1 / 0 / 0, also als x, x², 1/x, x³ und 1/x². Danach schiebt man a, b und c wie immer.
   **Jede Maschine hat ihre eigene Wertetabelle** – im selben Kasten, gleich unter dem Rechenweg. Die
   x-Werte gehören damit **zur Funktion** und nicht mehr allen gemeinsam: An der einen Maschine lassen
   sich ganz andere Stellen betrachten als an der nächsten. Auch der **Haken „Tabelle"** gehört zur

@@ -27,6 +27,11 @@
   .fname{font-size:calc(var(--k) * 14px);white-space:nowrap;font-weight:700;}
   .fterm{flex:1;min-width:0;padding:calc(var(--k) * 7px) 8px;border:1px solid #cfd6e0;border-radius:8px;font-size:calc(var(--k) * 15px);font-family:inherit;-webkit-user-select:text;user-select:text;}
   .func.active .fterm{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.18);}
+  /* Beispiele je Funktion – sitzt gleich hinter dem Term und bleibt schmal: Die Terme
+     stehen ja erst in der aufgeklappten Liste, dafuer darf das Termfeld kuerzer werden. */
+  .fbsp{flex:0 0 auto;width:calc(var(--k) * 88px);border:1px solid #cfd6e0;background:#f4f6fa;color:#53617a;
+    border-radius:8px;padding:calc(var(--k) * 4px) 5px;font:700 calc(var(--k) * 12.5px) inherit;
+    line-height:normal;cursor:pointer;}
   .fdel{border:none;background:#eef1f5;color:#8a93a2;width:30px;height:30px;border-radius:8px;font-size:18px;line-height:1;cursor:pointer;flex:none;}
   .fhide{border:none;background:#eef1f5;width:30px;height:30px;border-radius:8px;font-size:15px;line-height:1;cursor:pointer;flex:none;filter:grayscale(1);opacity:.6;}
   .fhide.on{background:#dbeafe;filter:none;opacity:1;}
@@ -1013,6 +1018,30 @@ function termText(toks,xv,mitP,zus,xvH){
   return s; }
 const klammer=v=>(v<0?'(−'+zahl(-v)+')':zahl(v));
 
+/* ---- Beispiele hinter dem Term (Reiter Graph und Maschine) ----
+   Lauter Funktionsklassen mit den Schiebereglern a, b und c: antippen, dann an a, b, c
+   schieben und zusehen, was der Parameter macht. Geschrieben wie im Heft („ax+b"), das
+   Zusammengeschriebene zerlegt tokenize() selbst in a·x. */
+/* Jedes Beispiel bringt Startwerte fuer a, b und c mit. Ohne sie laegen „b*a^x" und
+   „a*sin(bx)+c" mit b = 0 flach auf der x-Achse – man saehe nach dem Antippen nichts.
+   Die uebrigen fuenf starten mit den gewohnten 1 / 0 / 0, also mit x, x^2, 1/x, x^3, 1/x^2. */
+const GBSP=[['ax+b',{a:2,b:1,c:0}],  ['a/(x+b)+c',{a:1,b:0,c:0}],  ['ax^2+bx+c',{a:1,b:0,c:0}],
+  ['b*a^x',{a:2,b:1,c:0}],           ['a*sin(bx)+c',{a:1,b:1,c:0}],['ax^3+bx^2+cx',{a:1,b:0,c:0}],
+  ['a/(x+b)^2+c',{a:1,b:0,c:0}]];
+const BSPSEL='<select class="fbsp" title="Beispiel einsetzen – a, b und c springen dabei auf Startwerte und lassen sich dann schieben">'
+  +'<option value="">Beispiel …</option>'+GBSP.map(b=>'<option>'+b[0]+'</option>').join('')+'</select>';
+/* nach: was ausser dem Term noch nachgezogen werden muss (die Maschine laeuft z. B. neu an) */
+function bspVerdrahten(root,i,ausser,nach){
+  const sel=root.querySelector('.fbsp'), inp=root.querySelector('.fterm');
+  if(!sel||!inp) return;
+  sel.onchange=()=>{ const t=sel.value; sel.selectedIndex=0;        /* zurueck auf „Beispiel …“ */
+    if(!t) return;
+    activeIdx=i; markActive();
+    const b=GBSP.find(e=>e[0]===t);                   /* Startwerte mitsetzen, sonst bleibt der Graph flach */
+    if(b){ params.a=b[1].a; params.b=b[1].b; params.c=b[1].c; updateSliders(); }
+    inp.value=t; termGeaendert(i,t,ausser);
+    if(nach) nach(); }; }
+
 /* ---- Funktionszeilen (Tab Graph) ---- */
 function retok(){ funcs.forEach(f=>f.toks=tokenize(f.term)); }
 function markActive(){ document.querySelectorAll('#funcs .func').forEach((r,i)=>r.classList.toggle('active',i===activeIdx)); }
@@ -1029,6 +1058,7 @@ function termGeaendert(i,wert,ausser){ if(!funcs[i]) return; funcs[i].term=wert;
 function maskeZeigen(root,f,i){ const inp=root.querySelector('.fterm'), vd=root.querySelector('.verdeckt'), b=root.querySelector('.fhide');
   if(!inp||!vd||!b) return; const h=!!f.hide;
   inp.style.display=h?'none':''; vd.style.display=h?'':'none';
+  const bs=root.querySelector('.fbsp'); if(bs) bs.style.display=h?'none':'';
   b.classList.toggle('on',h); b.title=h?'Term wieder zeigen':'Term verdecken';
   if(!b.onclick) b.onclick=()=>{ funcs[i].hide=!funcs[i].hide; if(lastInp===inp) lastInp=null; neuBauen(); sync(); };
   graphSchalter(root,f,i); }
@@ -1046,7 +1076,7 @@ function funcNeu(){ funcs.push({term:'', color:GCOL[funcs.length%GCOL.length], w
 
 function buildRows(){ const host=$('funcs'); host.innerHTML='';
   funcs.forEach((f,i)=>{ const row=document.createElement('div'); row.className='frow func'+(i===activeIdx?' active':'');
-    row.innerHTML='<span class="fcol"></span><b class="fname"></b><input class="fterm" spellcheck="false" placeholder="z. B. a*x^2+b*x+c, sin(a*x), 1/x" title="Abschnittsweise: Term und Bedingung abwechselnd mit ; trennen – z. B. x^2; x&lt;=2; x+2; 2&lt;x&lt;=3; x^3; x&gt;3"><span class="verdeckt">? ? ?</span><button class="fhide" type="button">👁</button><button class="fgraph" type="button">∿</button><button class="fdel" title="Funktion entfernen">×</button>';
+    row.innerHTML='<span class="fcol"></span><b class="fname"></b><input class="fterm" spellcheck="false" placeholder="z. B. a*x^2+b*x+c, sin(a*x), 1/x" title="Abschnittsweise: Term und Bedingung abwechselnd mit ; trennen – z. B. x^2; x&lt;=2; x+2; 2&lt;x&lt;=3; x^3; x&gt;3">'+BSPSEL+'<span class="verdeckt">? ? ?</span><button class="fhide" type="button">👁</button><button class="fgraph" type="button">∿</button><button class="fdel" title="Funktion entfernen">×</button>';
     const dot=row.querySelector('.fcol'); dot.style.background=f.color;
     dot.title='Farbe dieser Funktion wählen';
     dot.onclick=e=>{ e.stopPropagation(); farbwahl(i,dot); };
@@ -1054,6 +1084,7 @@ function buildRows(){ const host=$('funcs'); host.innerHTML='';
     const inp=row.querySelector('.fterm'); inp.value=f.term; if(keysOn) inp.inputMode='none';
     inp.addEventListener('focus',()=>{ activeIdx=i; lastInp=inp; markActive(); sync(); });
     inp.addEventListener('input',()=>termGeaendert(i,inp.value,'g'));
+    bspVerdrahten(row,i,'g');
     const del=row.querySelector('.fdel'); del.style.display=funcs.length>1?'':'none';
     del.onclick=()=>funcLoeschen(i);
     maskeZeigen(row,f,i);
@@ -1151,7 +1182,7 @@ function refreshTable(){ document.querySelectorAll('#tmMasch .masch').forEach((d
 function buildMachines(){ const host=$('tmMasch'); if(!host) return; host.innerHTML='';
   const list=document.createElement('div'); list.id='mlist';
   funcs.forEach((f,i)=>{ const d=document.createElement('div'); d.className='masch'; d.dataset.i=i;
-    d.innerHTML='<div class="mkopf"><span class="fcol"></span><b class="fname"></b><input class="fterm" spellcheck="false" placeholder="Term"><span class="verdeckt">? ? ?</span><button class="fhide" type="button">👁</button><button class="fdel" title="Maschine entfernen">×</button></div>'
+    d.innerHTML='<div class="mkopf"><span class="fcol"></span><b class="fname"></b><input class="fterm" spellcheck="false" placeholder="Term">'+BSPSEL+'<span class="verdeckt">? ? ?</span><button class="fhide" type="button">👁</button><button class="fdel" title="Maschine entfernen">×</button></div>'
       +'<div class="mmitte">'
       +'<div class="mxrow"><div class="mein"><span class="mlab">x</span>=<input class="mxin" spellcheck="false"></div>'
       +'<input class="mxs" type="range" title="x einstellen" aria-label="x einstellen"></div>'
@@ -1176,6 +1207,7 @@ function buildMachines(){ const host=$('tmMasch'); if(!host) return; host.innerH
     inp.addEventListener('focus',()=>{ activeIdx=i; lastInp=inp; markActive(); });
     inp.addEventListener('keydown',e=>e.stopPropagation());
     inp.addEventListener('input',()=>{ termGeaendert(i,inp.value,'m'); refreshMachine(d,i,true); laufen(d); });
+    bspVerdrahten(d,i,'m',()=>{ refreshMachine(d,i,true); laufen(d); });
     const mx=d.querySelector('.mxin'); mx.inputMode=keysOn?'none':'decimal'; mx.value=f.mx==null?'2':f.mx;
     mx.addEventListener('focus',()=>{ activeIdx=i; lastInp=mx; });
     mx.addEventListener('keydown',e=>e.stopPropagation());
