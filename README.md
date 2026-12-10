@@ -2602,10 +2602,22 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
 - **Funktionsplotter** (Werkzeug) – **sechs Reiter: Graph, Maschine, Transformationen, lim, f⁻¹, Modellieren.**
   Der Funktionsterm lässt sich im **Graph** und an der **Maschine** eingeben und gilt sofort überall; „＋“ legt eine
   weitere Funktion an (im Graph eine Eingabezeile, sonst eine weitere Maschine).
-  **Beispiele gleich hinter dem Term** (Graph und Maschine, je Funktion eine eigene Liste): `ax+b`,
+  **Beispiele gleich hinter dem Term** (Graph und Maschine, je Funktion eine eigene Liste): `mx+t`,
   `a/(x+b)+c`, `ax^2+bx+c`, `b*a^x`, `a*sin(bx)+c`, `ax^3+bx^2+cx`, `a/(x+b)^2+c`, `ax^b+c`, `a*e^x`,
-  `ln(bx)` und `a*sqrt(bx)` – also genau die Funktionsklassen, die sich mit den Schiebereglern
-  **a, b, c** erkunden lassen. **Deutsche Namen gehen auch:** `wurzel(x)` statt `sqrt(x)` und
+  `ln(bx)` und `a*sqrt(bx)` – also genau die Funktionsklassen, die sich mit Schiebereglern
+  erkunden lassen; jedes Beispiel bringt Startwerte für seine Parameter mit.
+  **Die Regler richten sich nach dem Term** (nur in **Graph** und **Maschine**): Steht kein Parameter
+  im Term, ist die Reglerzeile leer – `x^2` zeigt also gar keinen Regler mehr. Und die Parameter
+  müssen nicht a, b, c heißen: **jeder einzelne Buchstabe außer x und e** (x ist die Variable,
+  e die eulersche Zahl) wird als Parameter erkannt, auch zusammengeschrieben. `mx+t` bekommt also
+  Regler für **m** und **t**, `k*sin(w*x)` welche für **k** und **w** – so heißen die Größen am
+  Graphen wie an der Tafel. Die Reihenfolge der Regler ist die des ersten Auftretens im Term, bei
+  mehreren Funktionen über alle Zeilen hinweg; **höchstens fünf** bekommen einen Regler, ein
+  sechster bleibt auf seinem Startwert stehen und wird darunter genannt. Startwert ist **1**, wenn
+  der Buchstabe mit ·, / oder ^ verbunden ist (sonst läge die Kurve flach), sonst **0**; ein Wert,
+  den es schon gibt, bleibt beim Umschreiben des Terms erhalten.
+  Die Reiter **Transformationen, lim, f⁻¹ und Modellieren** sind davon unberührt – dort bleiben die
+  festen Größen a, b, c (bei Transformationen a, b, c, d). **Deutsche Namen gehen auch:** `wurzel(x)` statt `sqrt(x)` und
   `betrag(x)` statt `abs(x)` – beides versteht der Term-Zerleger in **allen** Reitern (auch
   Transformationen, lim, f⁻¹ und Modellieren). **Geschrieben wird der Betrag wie im Heft:**
   aus `abs(x² − 4)` wird **|x² − 4|** – im Rechenweg der Maschine, im großen Term über dem

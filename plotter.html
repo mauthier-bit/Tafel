@@ -113,6 +113,7 @@
   .sl label{width:calc(var(--k) * 46px);font-weight:700;color:#2563eb;}
   .sl input[type=range]{flex:1;}
   .sl .v{width:calc(var(--k) * 46px);text-align:right;font-variant-numeric:tabular-nums;}
+  .slhint{font-size:calc(var(--k) * 12px);color:#b45309;padding:1px 0 2px;}
   #wrap{flex:1;position:relative;min-height:0;}
   .panel{position:absolute;inset:0;display:none;}
   .panel.on{display:block;}
@@ -889,10 +890,12 @@ function resize(){ if(!cv.clientWidth||!cv.clientHeight) return;
 
 /* ---- Term auswerten ---- */
 /* Terme mit ';' sind abschnittsweise definiert und werden eigens gelesen. */
-function tokenize(s){ const g=String(s==null?'':s);
-  if(g.indexOf(';')<0) return tokenEinfach(g);
-  const stk=stueckeLesen(g); return stk?[{k:'stk',v:stk}]:[{k:'?'}]; }
-function tokenEinfach(s){ s=String(s).replace(/\|([^|]*)\|/g,'abs($1)');   /* |x| = Betrag */
+/* mitP: im Reiter Graph und Maschine zaehlt jeder einzelne Buchstabe als moeglicher Parameter,
+   „mx+t" wird also zu m·x + t zerlegt. Die uebrigen Reiter zerlegen wie bisher. */
+function tokenize(s,mitP){ const g=String(s==null?'':s);
+  if(g.indexOf(';')<0) return tokenEinfach(g,mitP);
+  const stk=stueckeLesen(g,mitP); return stk?[{k:'stk',v:stk}]:[{k:'?'}]; }
+function tokenEinfach(s,mitP){ s=String(s).replace(/\|([^|]*)\|/g,'abs($1)');   /* |x| = Betrag */
   const t=[]; let i=0; while(i<s.length){ const c=s[i];
   if(c===' '){i++;continue;}
   if('+-*/^(),'.includes(c)){ t.push({k:c}); i++; continue; }
@@ -900,7 +903,8 @@ function tokenEinfach(s){ s=String(s).replace(/\|([^|]*)\|/g,'abs($1)');   /* |x
   if(/[0-9.]/.test(c)){ let j=i; while(j<s.length&&/[0-9.]/.test(s[j]))j++; t.push({k:'num',v:parseFloat(s.slice(i,j))}); i=j; continue; }
   if(/[a-zA-Z]/.test(c)){ let j=i; while(j<s.length&&/[a-zA-Z0-9]/.test(s[j]))j++; const w=s.slice(i,j).toLowerCase();
     // zusammengeschriebene Namen zerlegen: „ax“ → a·x, „2xsin“ → 2·x·sin
-    let k=0; while(k<w.length){ const nm=PNAMES.find(n=>w.startsWith(n,k));
+    const NAM=mitP?PNAMEN_P:PNAMES;
+    let k=0; while(k<w.length){ const nm=NAM.find(n=>w.startsWith(n,k));
       if(!nm){ const r=w.slice(k); t.push({k:'id',v:PALIAS[r]||r}); break; }
       t.push({k:'id',v:PALIAS[nm]||nm}); k+=nm.length; }
     i=j; continue; }
@@ -916,11 +920,32 @@ const PFUNCS=['asin','acos','atan','sin','cos','tan','sqrt','abs','ln','log','ex
    dahinter einen zweiten Namen, und angezeigt wird wie gewohnt √. */
 const PALIAS={wurzel:'sqrt',betrag:'abs'};
 const PNAMES=[...PFUNCS,...Object.keys(PALIAS),'pi','x','a','b','c','e'];
+/* ---- Parameter im Reiter Graph und Maschine ----
+   Welche Buchstaben Parameter sind, liest das Werkzeug am Term ab: jeder einzelne Buchstabe
+   ausser x (die Variable) und e (die eulersche Zahl). „mx+t" bekommt also Regler fuer m und t,
+   hoechstens fuenf auf einmal. Die Reiter Transformationen, lim, f⁻¹ und Modellieren behalten
+   ihre festen Groessen a, b, c (und d) – dort aendert sich nichts. */
+const PBUCH='abcdfghijklmnopqrstuvwyz'.split('');
+const PMAX=5;
+const PNAMEN_P=[...PNAMES,...PBUCH];
+const istParamName=n=>typeof n==='string'&&n.length===1&&n!=='x'&&n!=='e';
+/* Parameter eines Terms in der Reihenfolge ihres Auftretens, jeder mit Startwert:
+   1, wenn der Buchstabe mit ·, / oder ^ verbunden ist (mit 0 laege die Kurve sonst flach), sonst 0 */
+function paramSammeln(T,out){ out=out||[];
+  (T||[]).forEach((t,i)=>{
+    if(t.k==='stk'){ (t.v||[]).forEach(p=>{ paramSammeln(p.t,out); paramSammeln(p.lo,out); paramSammeln(p.hi,out); }); return; }
+    if(t.k!=='id'||!istParamName(t.v)) return;
+    const nach=T[i+1]?T[i+1].k:null, vor=i>0?T[i-1].k:null;
+    const mal=nach==='*'||nach==='/'||nach==='^'||vor==='*'||vor==='/'||vor==='^';
+    if(!out.some(o=>o.n===t.v)) out.push({n:t.v,std:mal?1:0}); });
+  return out; }
+function paramListe(){ const out=[]; funcs.forEach(f=>paramSammeln(f.toks,out)); return out; }
+function paramWerte(liste){ liste.forEach(o=>{ if(typeof params[o.n]!=='number') params[o.n]=o.std; }); }
 /* w: eigene Werte fuer a und b (das Anpassen im Reiter Modellieren rechnet damit,
    ohne die Schieberegler des Reiters Graph anzufassen) */
 function evalAt(x, T, w){ const stk=stueckeVon(T); if(stk) return stueckWert(stk,x,w);
-  const sc={x,a:params.a,b:params.b,c:params.c,pi:Math.PI,e:Math.E};
-  if(w){ if(w.a!==undefined) sc.a=w.a; if(w.b!==undefined) sc.b=w.b; if(w.c!==undefined) sc.c=w.c; }
+  const sc=Object.assign({},params); sc.x=x; sc.pi=Math.PI; sc.e=Math.E;
+  if(w) for(const k in w){ if(w[k]!==undefined) sc[k]=w[k]; }
   let p=0;
   const peek=()=>T[p], next=()=>T[p++];
   function E(){ let v=Tm(); while(peek()&&(peek().k==='+'||peek().k==='-')){ const o=next().k, r=Tm(); v=o==='+'?v+r:v-r; } return v; }
@@ -943,17 +968,17 @@ function evalAt(x, T, w){ const stk=stueckeVon(T); if(stk) return stueckWert(stk
    „x^2; x<=2; x+2; 2<x<=3; x^3; x>3“. Der letzte Abschnitt darf ohne Bedingung
    bleiben („sonst“). Trifft mehr als eine Bedingung zu, gewinnt der vordere Abschnitt.
    Die Grenzen bleiben als Terme gespeichert, damit „x<a“ dem Schieberegler folgt. */
-function stueckeLesen(s){
+function stueckeLesen(s,mitP){
   const teile=String(s).split(';').map(t=>t.trim()).filter(t=>t!=='');
   if(!teile.length) return null;
   const roh=[]; let offen=null;
-  for(const t of teile){ const b=bedLesen(t);
+  for(const t of teile){ const b=bedLesen(t,mitP);
     if(b){ if(offen&&offen.bed===null){ offen.bed=b; roh.push(offen); offen=null; }
            else { if(offen) roh.push(offen); offen={t:null,bed:b}; }
       continue; }
-    if(offen&&offen.t===null){ offen.t=tokenEinfach(t); roh.push(offen); offen=null; continue; }
+    if(offen&&offen.t===null){ offen.t=tokenEinfach(t,mitP); roh.push(offen); offen=null; continue; }
     if(offen) roh.push(offen);
-    offen={t:tokenEinfach(t),bed:null}; }
+    offen={t:tokenEinfach(t,mitP),bed:null}; }
   if(offen) roh.push(offen);
   const aus=[];
   for(const p of roh){ if(!p.t||!p.t.length) return null;
@@ -963,7 +988,7 @@ function stueckeLesen(s){
   for(let i=0;i<aus.length-1;i++) if(aus[i].sonst) return null;
   return aus.length?aus:null; }
 /* eine Bedingung lesen: „x<=2“, „2<x<=3“, „x>a“, „sonst“ – sonst null */
-function bedLesen(s){ const t=String(s).replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/=</g,'<=').replace(/=>/g,'>=').trim();
+function bedLesen(s,mitP){ const t=String(s).replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/=</g,'<=').replace(/=>/g,'>=').trim();
   if(/^(sonst|rest|else|immer|übrige|uebrige)$/i.test(t)) return {lo:null,loZu:false,hi:null,hiZu:false,sonst:true};
   if(!/[<>]/.test(t)) return null;
   const ops=[], tl=[]; const re=/<=|>=|<|>/g; let m, last=0;
@@ -975,8 +1000,11 @@ function bedLesen(s){ const t=String(s).replace(/≤/g,'<=').replace(/≥/g,'>='
     if(lx&&!rx){ art=(op[0]==='<')?'hi':'lo'; w=R; }
     else if(rx&&!lx){ art=(op[0]==='<')?'lo':'hi'; w=L; }
     else return null;
-    const G=tokenEinfach(w);
-    if(!G.length||G.some(q=>q.k==='id'&&q.v==='x')||!isFinite(evalAt(0,G))) return null;
+    const G=tokenEinfach(w,mitP);
+    /* Eine Grenze wie „x < m" darf einen Parameter enthalten, der noch keinen Wert hat –
+       er bekommt seinen Regler erst, wenn der Term gelesen ist. */
+    const hatP=G.some(q=>q.k==='id'&&istParamName(q.v));
+    if(!G.length||G.some(q=>q.k==='id'&&q.v==='x')||(!hatP&&!isFinite(evalAt(0,G)))) return null;
     if(art==='hi'){ if(hi===null){ hi=G; hiZu=zu; } else hiZu=hiZu&&zu; }
     else { if(lo===null){ lo=G; loZu=zu; } else loZu=loZu&&zu; } }
   if(lo===null&&hi===null) return null;
@@ -1016,7 +1044,7 @@ function termText(toks,xv,mitP,zus,xvH){
         const noetig=(xv.charAt(0)==='−'&&vor!=='(')||(zus&&!(vor==='('&&nach===')'));
         const ein=xvH||xv;
         s+= noetig ? '('+ein+')' : ein; }
-      else if(mitP&&(t.v==='a'||t.v==='b'||t.v==='c')) s+=klammer(params[t.v]);
+      else if(mitP&&istParamName(t.v)&&typeof params[t.v]==='number') s+=klammer(params[t.v]);
       else if(t.v==='abs'&&toks[i+1]&&toks[i+1].k==='('){ s+='|'; betrag.push(true); i++; }
       else s+=(SYM[t.v]||t.v);
       continue; }
@@ -1034,14 +1062,16 @@ const klammer=v=>(v<0?'(−'+zahl(-v)+')':zahl(v));
    Lauter Funktionsklassen mit den Schiebereglern a, b und c: antippen, dann an a, b, c
    schieben und zusehen, was der Parameter macht. Geschrieben wie im Heft („ax+b"), das
    Zusammengeschriebene zerlegt tokenize() selbst in a·x. */
-/* Jedes Beispiel bringt Startwerte fuer a, b und c mit. Ohne sie laegen „b*a^x" und
+/* Jedes Beispiel bringt die Startwerte seiner eigenen Parameter mit. Ohne sie laegen „b*a^x" und
    „a*sin(bx)+c" mit b = 0 flach auf der x-Achse – man saehe nach dem Antippen nichts.
-   Die uebrigen fuenf starten mit den gewohnten 1 / 0 / 0, also mit x, x^2, 1/x, x^3, 1/x^2. */
-const GBSP=[['ax+b',{a:2,b:1,c:0}],  ['a/(x+b)+c',{a:1,b:0,c:0}],  ['ax^2+bx+c',{a:1,b:0,c:0}],
+   Die uebrigen starten mit den gewohnten 1 / 0 / 0, also mit x, x^2, 1/x, x^3, 1/x^2.
+   Die Gerade heisst „mx+t" – so steht sie an der Tafel, und sie zeigt gleich, dass die
+   Parameter nicht a, b, c heissen muessen. */
+const GBSP=[['mx+t',{m:1,t:0}],      ['a/(x+b)+c',{a:1,b:0,c:0}],  ['ax^2+bx+c',{a:1,b:0,c:0}],
   ['b*a^x',{a:2,b:1,c:0}],           ['a*sin(bx)+c',{a:1,b:1,c:0}],['ax^3+bx^2+cx',{a:1,b:0,c:0}],
   ['a/(x+b)^2+c',{a:1,b:0,c:0}],     ['ax^b+c',{a:1,b:2,c:0}],     ['a*e^x',{a:1,b:0,c:0}],
   ['ln(bx)',{a:1,b:1,c:0}],          ['a*sqrt(bx)',{a:1,b:1,c:0}]];
-const BSPSEL='<select class="fbsp" title="Beispiel einsetzen – a, b und c springen dabei auf Startwerte und lassen sich dann schieben">'
+const BSPSEL='<select class="fbsp" title="Beispiel einsetzen – die Regler springen dabei auf Startwerte und lassen sich dann schieben">'
   +'<option value="">Beispiel …</option>'+GBSP.map(b=>'<option>'+b[0]+'</option>').join('')+'</select>';
 /* nach: was ausser dem Term noch nachgezogen werden muss (die Maschine laeuft z. B. neu an) */
 function bspVerdrahten(root,i,ausser,nach){
@@ -1051,17 +1081,17 @@ function bspVerdrahten(root,i,ausser,nach){
     if(!t) return;
     activeIdx=i; markActive();
     const b=GBSP.find(e=>e[0]===t);                   /* Startwerte mitsetzen, sonst bleibt der Graph flach */
-    if(b){ params.a=b[1].a; params.b=b[1].b; params.c=b[1].c; updateSliders(); }
+    if(b){ Object.assign(params,b[1]); updateSliders(); }
     inp.value=t; termGeaendert(i,t,ausser);
     if(nach) nach(); }; }
 
 /* ---- Funktionszeilen (Tab Graph) ---- */
-function retok(){ funcs.forEach(f=>f.toks=tokenize(f.term)); }
+function retok(){ funcs.forEach(f=>f.toks=tokenize(f.term,true)); }
 function markActive(){ document.querySelectorAll('#funcs .func').forEach((r,i)=>r.classList.toggle('active',i===activeIdx)); }
 function neuRechnen(){ draw(); refreshTable(); refreshMachines(); }
 function neuBauen(){ buildRows(); buildTable(); buildMachines(); updateSliders(); draw(); }
 /* Term aus einem beliebigen Tab übernehmen */
-function termGeaendert(i,wert,ausser){ if(!funcs[i]) return; funcs[i].term=wert; funcs[i].toks=tokenize(wert);
+function termGeaendert(i,wert,ausser){ if(!funcs[i]) return; funcs[i].term=wert; funcs[i].toks=tokenize(wert,true);
   updateSliders(); draw();
   if(ausser!=='t') refreshTable(); else refreshTable(true);
   if(ausser!=='m') refreshMachines(); else refreshMachines(true);
@@ -1136,12 +1166,21 @@ addEventListener('resize',farbeZu);
    (In den Reitern Transformationen und Modellieren blendet das CSS die Zeile aus.) */
 function updateSliders(){ const el=$('sliders'); el.innerHTML='';
   const ziel=(tab==='l')?lm.p:((tab==='u')?uk.p:params);
-  ['a','b','c'].forEach(p=>{ const row=document.createElement('div'); row.className='sl';
+  /* Graph und Maschine zeigen genau die Parameter, die in den Termen vorkommen (hoechstens drei);
+     lim und f⁻¹ behalten ihre festen Regler a, b, c. */
+  let namen=['a','b','c'], zuviel=[];
+  if(tab==='g'||tab==='t'){ const liste=paramListe(); paramWerte(liste);
+    namen=liste.slice(0,PMAX).map(o=>o.n); zuviel=liste.slice(PMAX).map(o=>o.n); }
+  namen.forEach(p=>{ const row=document.createElement('div'); row.className='sl';
     row.innerHTML='<label>'+p+' =</label><input type="range" min="-5" max="5" step="0.1"><span class="v"></span>';
     const r=row.querySelector('input'), v=row.querySelector('.v'); r.value=ziel[p]; v.textContent=(+ziel[p]).toFixed(1);
     r.oninput=()=>{ ziel[p]=+r.value; v.textContent=(+r.value).toFixed(1);
       if(tab==='l') lmNeu(); else if(tab==='u') ukNeu(); else neuRechnen(); sync(); };
-    el.appendChild(row); }); }
+    el.appendChild(row); });
+  if(zuviel.length){ const h=document.createElement('div'); h.className='slhint';
+    h.textContent='Nur '+PMAX+' Parameter bekommen einen Regler – '+
+      zuviel.map(n=>n+' = '+zahl(params[n])).join(', ')+(zuviel.length>1?' bleiben':' bleibt')+' fest.';
+    el.appendChild(h); } }
 
 /* ---- Tab Tabelle ---- */
 /* Jede Maschine hat ihre eigene Wertetabelle – im selben Kasten, unter dem Rechenweg.
@@ -1434,7 +1473,7 @@ function sprungSuchen(fn,x1,x2){
    Gerechnet wird nur neu, wenn sich Term oder Parameter geändert haben. */
 const lkCache=new WeakMap();
 function hebbareLuecken(f){
-  const sig=f.term+'|'+params.a+','+params.b+','+params.c;
+  const sig=f.term+'|'+JSON.stringify(params);
   const alt=lkCache.get(f); if(alt&&alt.sig===sig) return alt.luecken;
   let out=[];
   if(!stueckeVon(f.toks)){                       /* abschnittsweise Terme haben ihre eigenen Randpunkte */
@@ -1710,12 +1749,12 @@ function trWechsel(i){ if((tr.akt|0)===i) return;
 /* Ergebniskurve der ruhenden Funktion */
 function trAltG(x){ const o=tr.alt;
   const v=(o.frei&&o.frei.length>1) ? freiAt(o.frei,o.b*(x+o.c))
-        : (()=>{ const alt=params; params={a:NaN,b:NaN,c:NaN};
+        : (()=>{ const alt=params; params={};
                  try{ return evalAt(o.b*(x+o.c),altToks); } finally{ params=alt; } })();
   return o.a*v+o.d; }
 function trAltF(x){ const o=tr.alt;
   if(o.frei&&o.frei.length>1) return freiAt(o.frei,x);
-  const alt=params; params={a:NaN,b:NaN,c:NaN};
+  const alt=params; params={};
   try{ return evalAt(x,altToks); } finally{ params=alt; } }
 function trGCol2(){ const o=tr.alt, c=k=>(o.col&&o.col[k])||TRSTD[k];
   if(o.d!==0) return c('d'); if(o.c!==0) return c('c');
@@ -1723,7 +1762,7 @@ function trGCol2(){ const o=tr.alt, c=k=>(o.col&&o.col[k])||TRSTD[k];
 
 /* Der Grundterm darf nur x enthalten – a, b, c sind hier die Transformationsgrößen. */
 function trF(x){ if(trFreiDa()) return trFrei(x);
-  const alt=params; params={a:NaN,b:NaN,c:NaN};
+  const alt=params; params={};
   try{ return evalAt(x,trToks); } finally{ params=alt; } }
 /* Zwischenschritte in der Reihenfolge a → b → c → d: erst strecken, dann verschieben.
    Jeder Schritt ist dabei eine Streckung an einer Achse bzw. eine Verschiebung –
@@ -2995,6 +3034,7 @@ function lmRat(nd){ if(!nd) return null;
     if(n==='x') return R([0,1],[1]);
     if(n==='pi') return R([Math.PI],[1]);
     if(n==='e') return R([Math.E],[1]);
+    if(ratP&&typeof ratP[n]==='number') return R([ratP[n]],[1]);   /* Graph und f⁻¹: auch m, t, … */
     if(n==='a'||n==='b'||n==='c') return R([(ratP||lm.p)[n]],[1]);
     return null; }
   if(nd.k==='neg'){ const a=lmRat(nd.a); return a?R(pNeg(a.z),a.n):null; }
@@ -4817,7 +4857,7 @@ addEventListener('message',e=>{ if(e.source!==window&&(window.parent===window||e
         funcs[i].gaus=!!g.gaus; funcs[i].tpk=!!g.tpk; funcs[i].pkt=Array.isArray(g.pkt)?g.pkt.slice():[]; });   // nur Farbe/Dicke → Eingaben nicht neu bauen (Fokus bleibt)
       document.querySelectorAll('#funcs .func').forEach((r,i)=>{ if(funcs[i]){ r.querySelector('.fcol').style.background=funcs[i].color; r.querySelector('.fname').style.color=funcs[i].color; maskeZeigen(r,funcs[i],i); } }); }
     else { funcs=nf.map(g=>({term:g.term||'', color:g.color, width:g.width, mx:g.mx, hide:!!g.hide,
-        gaus:!!g.gaus, tpk:!!g.tpk, pkt:Array.isArray(g.pkt)?g.pkt.slice():[], xs:g.xs.slice(), tabAn:g.tabAn!==false, toks:tokenize(g.term||'')})); if(activeIdx>=funcs.length)activeIdx=funcs.length-1; strukturNeu=true; }
+        gaus:!!g.gaus, tpk:!!g.tpk, pkt:Array.isArray(g.pkt)?g.pkt.slice():[], xs:g.xs.slice(), tabAn:g.tabAn!==false, toks:tokenize(g.term||'',true)})); if(activeIdx>=funcs.length)activeIdx=funcs.length-1; strukturNeu=true; }
   }
   if(d.nullAn!==undefined){ nullAn=!!d.nullAn; const b=$('btnN'); if(b) b.classList.toggle('on',nullAn); }
   if(d.y0An!==undefined){ y0An=!!d.y0An; const b=$('btnY0'); if(b) b.classList.toggle('on',y0An); }
