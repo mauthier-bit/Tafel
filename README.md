@@ -1278,6 +1278,23 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   (grün ist die Vorgabe). Die Ampel **wächst mit dem Objekt**; wird es sehr schmal, bleibt nur
   die Ampel ohne Aufschrift stehen. Der gewählte Stand wird **mit dem Tafel-Projekt gespeichert**.
   Bedient wird sie wie jedes Tafelobjekt über **„Objekt bedienen"**.
+- **Links** (Diverses, `links.html`): die **Lesezeichenliste für den Unterricht** – Seiten, die man
+  immer wieder braucht, liegen als Knopf bereit; ein Tipp öffnet sie. Wie der Lehrer-Stundenplan
+  **kein Tafelobjekt, sondern ein eigenes Fenster**, und **geräteweit gespeichert** (`tafel_links`):
+  dieselbe Liste in jedem Projekt, in jeder Klasse, auf jeder Seite.
+  - **+ Neuer Link**: Name und Adresse; `https://` darf fehlen und wird ergänzt, eine Adresse, die der
+    Browser nicht versteht, wird abgelehnt. **Suchen** filtert schon beim Tippen nach **Name und
+    Adresse**. **Ordnen** blendet je Zeile **↑ ↓** (verschieben), **✎** (ändern) und **×** (löschen) ein.
+  - **▣** zeigt den Link als **QR-Code** (Ruhezone aus der Modulzahl gerechnet, also wirklich 4 Module),
+    damit die Klasse die Seite auf dem eigenen Gerät öffnet, ohne abzutippen.
+  - **⊞** legt die Seite als **bewegliches Objekt auf die Tafel**, statt einen Tab zu öffnen – das ist
+    der „tafelinterne Browser“, soweit es ihn geben kann: **Jede Webseite entscheidet selbst, ob sie
+    sich einbetten lässt** (X-Frame-Options/CSP), und das lässt sich weder umgehen noch vorher
+    abfragen. Gemessen im Dezember 2026: **GeoGebra, Mathegym, Abiturlösung** und die einzelnen
+    **PhET-Simulationen** erlauben es, **LEIFIphysik, ISB, IQB, MintApps** und die PhET-Startseite
+    nicht – dort bleibt die Fläche leer und die Platzhalterkarte des Objekts bietet „↗ Öffnen“ an.
+  - Angelegt ist die Liste mit **GeoGebra, LEIFIphysik, PhET, Mathegym, Abiturlösung, MintApps, ISB**
+    und **IQB**; gelöschte Vorgaben holt in der Hilfe „Vorgabe-Links wieder ergänzen“ zurück.
 - **Lehrer-Stundenplan** (Diverses, `lehrerplan.html`): der **eigene** Wochenplan der Lehrkraft,
   unabhängig von der Klasse – Zeiten links, **Mo–Fr** (auf Wunsch **Mo–Sa**) als Spalten.
   Er ist **kein Tafelobjekt, sondern ein eigenes Fenster**: Der Knopf öffnet ihn, das × schließt ihn,
