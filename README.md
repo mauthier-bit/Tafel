@@ -1293,8 +1293,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     abfragen. Gemessen im Dezember 2026: **GeoGebra, Mathegym, Abiturlösung** und die einzelnen
     **PhET-Simulationen** erlauben es, **LEIFIphysik, ISB, IQB, MintApps** und die PhET-Startseite
     nicht – dort bleibt die Fläche leer und die Platzhalterkarte des Objekts bietet „↗ Öffnen“ an.
-  - Angelegt ist die Liste mit **GeoGebra, LEIFIphysik, PhET, Mathegym, Abiturlösung, MintApps, ISB**
-    und **IQB**; gelöschte Vorgaben holt in der Hilfe „Vorgabe-Links wieder ergänzen“ zurück.
+  - Angelegt ist die Liste mit **GeoGebra, LEIFIphysik, PhET, Mathegym, Abiturlösung, MintApps, ISB,
+    IQB** und **ByCS** (`portal.bycs.de`); gelöschte Vorgaben holt in der Hilfe „Vorgabe-Links wieder
+    ergänzen“ zurück. **ByCS** sperrt das Einbetten zwar nicht, die **Anmeldung schlägt im Rahmen aber
+    fehl** (Sitzungs-Cookies, wie beim Vertretungsplan) – also im Browser öffnen, nicht mit ⊞.
 - **Lehrer-Stundenplan** (Diverses, `lehrerplan.html`): der **eigene** Wochenplan der Lehrkraft,
   unabhängig von der Klasse – Zeiten links, **Mo–Fr** (auf Wunsch **Mo–Sa**) als Spalten.
   Er ist **kein Tafelobjekt, sondern ein eigenes Fenster**: Der Knopf öffnet ihn, das × schließt ihn,
