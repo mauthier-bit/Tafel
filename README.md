@@ -2608,16 +2608,17 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   erkunden lassen; jedes Beispiel bringt Startwerte für seine Parameter mit.
   **Die Regler richten sich nach dem Term** (nur in **Graph** und **Maschine**): Steht kein Parameter
   im Term, ist die Reglerzeile leer – `x^2` zeigt also gar keinen Regler mehr. Und die Parameter
-  müssen nicht a, b, c heißen: **jeder einzelne Buchstabe außer x und e** (x ist die Variable,
-  e die eulersche Zahl) wird als Parameter erkannt, auch zusammengeschrieben. `mx+t` bekommt also
+  müssen nicht a, b, c heißen: **jeder einzelne Buchstabe außer x, y und e** (x ist die Variable,
+  y der Funktionswert, e die eulersche Zahl) wird als Parameter erkannt, auch zusammengeschrieben. `mx+t` bekommt also
   Regler für **m** und **t**, `k*sin(w*x)` welche für **k** und **w** – so heißen die Größen am
   Graphen wie an der Tafel. Die Reihenfolge der Regler ist die des ersten Auftretens im Term, bei
   mehreren Funktionen über alle Zeilen hinweg; **höchstens fünf** bekommen einen Regler, ein
   sechster bleibt auf seinem Startwert stehen und wird darunter genannt. Startwert ist **1**, wenn
   der Buchstabe mit ·, / oder ^ verbunden ist (sonst läge die Kurve flach), sonst **0**; ein Wert,
   den es schon gibt, bleibt beim Umschreiben des Terms erhalten.
-  Die Reiter **Transformationen, lim, f⁻¹ und Modellieren** sind davon unberührt – dort bleiben die
-  festen Größen a, b, c (bei Transformationen a, b, c, d). **Deutsche Namen gehen auch:** `wurzel(x)` statt `sqrt(x)` und
+  **lim und f⁻¹ machen es genauso** – mit ihren **eigenen** Werten (ein m im lim-Term hat nichts mit
+  dem m im Graph zu tun) und mit **höchstens drei** Reglern. **Transformationen und Modellieren**
+  bleiben unberührt bei ihren festen Größen (dort a, b, c, d als Transformationsgrößen). **Deutsche Namen gehen auch:** `wurzel(x)` statt `sqrt(x)` und
   `betrag(x)` statt `abs(x)` – beides versteht der Term-Zerleger in **allen** Reitern (auch
   Transformationen, lim, f⁻¹ und Modellieren). **Geschrieben wird der Betrag wie im Heft:**
   aus `abs(x² − 4)` wird **|x² − 4|** – im Rechenweg der Maschine, im großen Term über dem
@@ -2675,6 +2676,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   ausgefüllten Punkt auf der y-Achse mit `y = −1,5` daneben, in der Farbe jeder Funktion. Gibt es ihn
   nicht (`1/x`, `√(x−3)`, ein Abschnitt, der x = 0 auslässt), wird für diese Funktion nichts gezeichnet.
   **Formel-Tastatur** („⌨ Formeln"): In der oberen Zeile stehen neben den Funktionen auch **x, a, b, c**
+  (andere Parameterbuchstaben tippt man über die eigene Tastatur)
   sowie **; < ≤ > ≥** für abschnittsweise definierte Funktionen; ein zweites `x` liegt wie bisher rechts
   unten im Zahlenblock.
   **Nullstellen (Reiter Graph):** Der Knopf **„Nullstellen"** blendet die Nullstellen **am Graphen**
@@ -2798,9 +2800,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     einzelnen Teile dabei – z. B. bei `x·e^(−x)` für x → +∞: „Die einzelnen Teile: x → +∞, e^(−x) → 0",
     bei `x·ln(x)` für x → 0⁺: „x → 0, ln(x) → −∞", bei `sin(x)/x`: „sin(x) bleibt zwischen −1 und 1,
     im Nenner x → +∞". Dazu kommt jeweils, welcher Teil gewinnt.
-  - **Parameter a, b, c** dürfen im Term stehen; gerechnet wird mit den **eingestellten Reglerwerten**
-    (sie stehen in der Kopfzeile). Die **Regler für a, b und c** stehen in **Graph, Tabelle, Maschine und
-    lim** immer bereit, auch wenn der Term sie (noch) nicht enthält. Der Reiter lim hat dabei **eigene
+  - **Parameter** dürfen im Term stehen – a, b, c oder beliebige andere Buchstaben (außer x, y, e);
+    gerechnet wird mit den **eingestellten Reglerwerten** (sie stehen in der Kopfzeile, die auch die
+    Namen nennt). Die Regler erscheinen **nur für die Buchstaben, die im Term stehen** (höchstens drei),
+    und verschwinden wieder, wenn man sie aus dem Term nimmt. Der Reiter lim hat dabei **eigene
     Werte**: zieht man dort an a, bleibt a in den vorderen drei Reitern, wie es war – und umgekehrt. Zieht man den Regler, ändern sich Grenzwerte, Lücken und Begründungen
     sofort mit – bei `a/(x−2)` kippen mit dem Vorzeichen von a auch die beiden Seiten der Polstelle.
     Eine **symbolische Fallunterscheidung** (a > 0 / a < 0) macht der Reiter nicht.
@@ -3128,7 +3131,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   sie an. Beide Punkte zieht man mit dem Finger die Achse entlang, der Wert rastet auf einem Zehntel des
   Achsenschritts ein. **⤴ Teilen** gibt den ganzen Zustand (Terme, Parameter, Tabelle, Maschinen, Reiter,
   verdeckte Terme) als Link und QR-Code an die Klasse.
-  Funktionsterm eingeben (mit Parametern **a, b, c** → Schieberegler),
+  Funktionsterm eingeben (Parameter wie **a, b, c** oder **m, t** → Schieberegler),
   Malpunkte dürfen fehlen (`2x`, `ax^2+bx+c`, `3(x+1)`, `2sin(x)`, `(x+1)(x−1)`), `|x|` ist der Betrag;
   das Minuszeichen bindet **schwächer als die Potenz** (`-x^2` ist also −(x²), `2^-3` bleibt möglich),
   und ein Term mit Tippfehler wird **nicht** gezeichnet, statt eine falsche Kurve zu zeigen;

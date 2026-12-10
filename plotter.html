@@ -922,13 +922,15 @@ const PALIAS={wurzel:'sqrt',betrag:'abs'};
 const PNAMES=[...PFUNCS,...Object.keys(PALIAS),'pi','x','a','b','c','e'];
 /* ---- Parameter im Reiter Graph und Maschine ----
    Welche Buchstaben Parameter sind, liest das Werkzeug am Term ab: jeder einzelne Buchstabe
-   ausser x (die Variable) und e (die eulersche Zahl). „mx+t" bekommt also Regler fuer m und t,
-   hoechstens fuenf auf einmal. Die Reiter Transformationen, lim, f⁻¹ und Modellieren behalten
-   ihre festen Groessen a, b, c (und d) – dort aendert sich nichts. */
-const PBUCH='abcdfghijklmnopqrstuvwyz'.split('');
-const PMAX=5;
+   ausser x (die Variable), y (der Funktionswert) und e (die eulersche Zahl). „mx+t" bekommt also
+   Regler fuer m und t, hoechstens fuenf auf einmal. Die Reiter lim und f⁻¹ machen es genauso, mit
+   ihren eigenen Werten (lm.p, uk.p) und hoechstens drei Reglern. Transformationen und Modellieren
+   bleiben bei ihren festen Groessen a, b, c (und d). */
+const PBUCH='abcdfghijklmnopqrstuvwz'.split('');   /* ohne x, y und e */
+const PMAX=5;          /* Graph und Maschine */
+const PMAXL=3;         /* lim und Umkehrfunktion */
 const PNAMEN_P=[...PNAMES,...PBUCH];
-const istParamName=n=>typeof n==='string'&&n.length===1&&n!=='x'&&n!=='e';
+const istParamName=n=>typeof n==='string'&&n.length===1&&n!=='x'&&n!=='y'&&n!=='e';
 /* Parameter eines Terms in der Reihenfolge ihres Auftretens, jeder mit Startwert:
    1, wenn der Buchstabe mit ·, / oder ^ verbunden ist (mit 0 laege die Kurve sonst flach), sonst 0 */
 function paramSammeln(T,out){ out=out||[];
@@ -940,7 +942,8 @@ function paramSammeln(T,out){ out=out||[];
     if(!out.some(o=>o.n===t.v)) out.push({n:t.v,std:mal?1:0}); });
   return out; }
 function paramListe(){ const out=[]; funcs.forEach(f=>paramSammeln(f.toks,out)); return out; }
-function paramWerte(liste){ liste.forEach(o=>{ if(typeof params[o.n]!=='number') params[o.n]=o.std; }); }
+function paramWerte(liste,ziel){ const z=ziel||params;
+  liste.forEach(o=>{ if(typeof z[o.n]!=='number') z[o.n]=o.std; }); return liste; }
 /* w: eigene Werte fuer a und b (das Anpassen im Reiter Modellieren rechnet damit,
    ohne die Schieberegler des Reiters Graph anzufassen) */
 function evalAt(x, T, w){ const stk=stueckeVon(T); if(stk) return stueckWert(stk,x,w);
@@ -1171,6 +1174,9 @@ function updateSliders(){ const el=$('sliders'); el.innerHTML='';
   let namen=['a','b','c'], zuviel=[];
   if(tab==='g'||tab==='t'){ const liste=paramListe(); paramWerte(liste);
     namen=liste.slice(0,PMAX).map(o=>o.n); zuviel=liste.slice(PMAX).map(o=>o.n); }
+  else if(tab==='l'||tab==='u'){                       /* lim und f⁻¹: eigene Terme, eigene Werte */
+    const liste=paramWerte(paramSammeln(tokenize((tab==='l'?lm.term:uk.term)||'',true)),ziel);
+    namen=liste.slice(0,PMAXL).map(o=>o.n); zuviel=liste.slice(PMAXL).map(o=>o.n); }
   namen.forEach(p=>{ const row=document.createElement('div'); row.className='sl';
     row.innerHTML='<label>'+p+' =</label><input type="range" min="-5" max="5" step="0.1"><span class="v"></span>';
     const r=row.querySelector('input'), v=row.querySelector('.v'); r.value=ziel[p]; v.textContent=(+ziel[p]).toFixed(1);
@@ -1178,8 +1184,8 @@ function updateSliders(){ const el=$('sliders'); el.innerHTML='';
       if(tab==='l') lmNeu(); else if(tab==='u') ukNeu(); else neuRechnen(); sync(); };
     el.appendChild(row); });
   if(zuviel.length){ const h=document.createElement('div'); h.className='slhint';
-    h.textContent='Nur '+PMAX+' Parameter bekommen einen Regler – '+
-      zuviel.map(n=>n+' = '+zahl(params[n])).join(', ')+(zuviel.length>1?' bleiben':' bleibt')+' fest.';
+    h.textContent='Nur '+(namen.length)+' Parameter bekommen einen Regler – '+
+      zuviel.map(n=>n+' = '+zahl(ziel[n])).join(', ')+(zuviel.length>1?' bleiben':' bleibt')+' fest.';
     el.appendChild(h); } }
 
 /* ---- Tab Tabelle ---- */
@@ -3034,8 +3040,7 @@ function lmRat(nd){ if(!nd) return null;
     if(n==='x') return R([0,1],[1]);
     if(n==='pi') return R([Math.PI],[1]);
     if(n==='e') return R([Math.E],[1]);
-    if(ratP&&typeof ratP[n]==='number') return R([ratP[n]],[1]);   /* Graph und f⁻¹: auch m, t, … */
-    if(n==='a'||n==='b'||n==='c') return R([(ratP||lm.p)[n]],[1]);
+    { const q=ratP||lm.p; if(q&&typeof q[n]==='number') return R([q[n]],[1]); }   /* a, b, c – und m, t, … */
     return null; }
   if(nd.k==='neg'){ const a=lmRat(nd.a); return a?R(pNeg(a.z),a.n):null; }
   if(nd.k==='+'||nd.k==='-'){ const a=lmRat(nd.l), b=lmRat(nd.r); if(!a||!b) return null;
@@ -3460,7 +3465,8 @@ function lmGerade(p){ const m=p[1]||0, b=p[0]||0;
 
 /* ---- Hauptanalyse ---- */
 function lmAnalyse(){
-  const toks=tokenize(lm.term||'');
+  const toks=tokenize(lm.term||'',true);
+  paramWerte(paramSammeln(toks),lm.p);          /* Parameter dieses Terms bekommen einen Wert, bevor gerechnet wird */
   const f=x=>evalAt(x,toks,lm.p);
   const e={term:lm.term||'', farbe:'#2563eb', toks, f,
            karten:[], pole:[], loecher:[], raender:[], asym:[], schief:null, vergleich:null, ok:false, kopf:'', hinweis:''};
@@ -3685,7 +3691,7 @@ function lmAnalyse(){
 }
 function lmOrd(k){ const x=k.x; if(x===-Infinity) return -1e9; if(x===Infinity) return 1e9; return x*10+(k.seite||0)*0.1; }
 function lmKopf(e,art,toks){
-  const pars=['a','b','c'].filter(p=>(toks||[]).some(t=>t.k==='id'&&t.v===p));
+  const pars=paramSammeln(toks).map(o=>o.n).filter(p=>typeof lm.p[p]==='number');
   const pt=pars.length?(' · gerechnet mit '+pars.map(p=>p+' = '+zahl(lm.p[p])).join('; ')+'; die Regler oben zeigen, wie sich das Verhalten ändert'):'';
   return lmKopf0(e,art)+pt; }
 function lmKopf0(e,art){
@@ -4329,7 +4335,8 @@ function ukAsym(e,ber){
   return A; }
 /* ---- Rechnen ---- */
 function ukAnalyse(){
-  const toks=tokenize(uk.term||'');
+  const toks=tokenize(uk.term||'',true);
+  paramWerte(paramSammeln(toks),uk.p);
   const f=x=>evalAt(x,toks,uk.p);
   const e={term:uk.term||'', toks, f, ast:null, ok:false, hinweis:'', bereiche:[], umkehr:null};
   if(!toks.length){ e.hinweis='Oben einen Term eintragen – dann stehen hier die Bereiche, in denen f umkehrbar ist.'; return e; }
