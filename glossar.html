@@ -38,6 +38,10 @@
   .card p{margin:6px 0 0;line-height:1.4;color:#334155;}
   .card.zu p{display:none;}
   .card .mehr{float:right;color:#94a3b8;font-weight:700;}
+  .ref{display:inline;border:0;background:none;padding:0;margin:0;font:inherit;color:#2563eb;font-weight:700;
+       text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+  .ref.weg{color:#94a3b8;text-decoration:underline dotted;cursor:default;font-weight:600;}
+  .card.treffer{box-shadow:0 0 0 3px #fcd34d;}
   .lgroup{margin:14px 0 4px;font-weight:800;color:#64748b;letter-spacing:.06em;}
   .lgroup:first-child{margin-top:0;}
   #edit{flex:1;min-height:0;display:none;flex-direction:column;padding:8px 12px 12px;gap:6px;}
@@ -234,6 +238,7 @@
     <button class="tb tafelEdit" id="fSave" title="Glossar als Datei speichern"><svg viewBox="0 0 32 20"><path d="M10 2h10l3 3v13H10Z M13 2v5h7V2 M13 18v-6h7v6"/></svg><span>Speichern</span></button>
     <button class="tb tafelEdit" id="fLoad" title="Glossar aus Datei laden"><svg viewBox="0 0 32 20"><g transform="translate(6,0) scale(.833)"><path d="M3 20V9.5a1.8 1.8 0 0 1 1.8-1.8h3.9l1.8 1.8H18a1.8 1.8 0 0 1 1.8 1.8v1"/><path d="M3 20l2.4-6.6h16L19 20Z"/><path d="M12 7V1.8M9.6 4.2 12 1.8l2.4 2.4"/></g></svg><span>Laden</span></button>
     <button class="tb tafelEdit" id="bLehr" title="Vorlage: Fachbegriffe aus dem LehrplanPLUS (Mathematik und Physik)"><svg viewBox="0 0 32 20"><path d="M6 3h9a2 2 0 0 1 2 2v12a1.8 1.8 0 0 0-2-1.2H6Z"/><path d="M26 3h-9a2 2 0 0 0-2 2v12a1.8 1.8 0 0 1 2-1.2h9Z"/><path d="M8 7h5M8 10h4M19 7h5M19 10h4"/></svg><span>Lehrplan</span></button>
+    <button class="tb tafelEdit" id="bWo" title="Geräteweit: in jedem Projekt dasselbe Glossar – oder nur auf dieser Tafelseite"><svg viewBox="0 0 32 20"><circle cx="16" cy="10" r="8"/><path d="M8 10h16M16 2c2.4 2.3 3.6 5 3.6 8s-1.2 5.7-3.6 8c-2.4-2.3-3.6-5-3.6-8s1.2-5.7 3.6-8Z"/></svg><span>geräteweit</span></button>
     <input type="file" id="fFile" accept=".json,.txt,text/plain,application/json" hidden>
     <span class="sep"></span>
     </div><div id="barMid">
@@ -249,7 +254,8 @@
   <div id="bar2"></div>
   <div id="view"><div id="cards"></div><div id="empty" hidden></div></div>
   <div id="edit">
-    <div class="help">Pro Zeile ein Eintrag: <b>Begriff = Erklärung</b>. Mit <b>#&nbsp;Überschrift</b> beginnt ein neuer Abschnitt (z. B. ein Kapitel).</div>
+    <div class="help">Pro Zeile ein Eintrag: <b>Begriff = Erklärung</b>. Mit <b>#&nbsp;Überschrift</b> beginnt ein neuer Abschnitt (z. B. ein Kapitel).
+      <b>[[Begriff]]</b> in der Erklärung wird zum Verweis, den man antippen kann – <b>[[Begriff|anderer Text]]</b> zeigt etwas anderes an.</div>
     <textarea id="ta" spellcheck="false"></textarea>
     <div style="display:flex;gap:6px;justify-content:flex-end">
       <button class="btn" id="eCancel">Abbrechen</button><button class="btn pri" id="eOk">Übernehmen</button>
@@ -279,6 +285,37 @@ Leistung = Arbeit je Zeit: P = W : t. Einheit: Watt (W).
 Wirkungsgrad = Verhältnis von nutzbarer zu zugeführter Energie, immer kleiner als 100 %.`;
 let D={ v:1, text:DEMO, sort:'az', quiz:false, open:{}, q:'', group:'', fontSize:15, fontBold:false, fontItalic:false };
 let items=[], groups=[];
+
+/* ---------- Wo die Einträge liegen ----------
+   Das Regelwerk einer Klasse soll in jedem Projekt dasselbe sein und auch zum Nachschlagen
+   bereitstehen. Der Text liegt deshalb geräteweit im localStorage – eine bewusste Ausnahme von
+   „Werkzeugzustand gehört ins Tafelobjekt“. Ein einzelnes Glossar lässt sich mit dem Knopf
+   „geräteweit / diese Seite“ an seine Tafelseite binden (z. B. eine Begriffsliste für eine Stunde);
+   bestehende Glossare mit eigenem Inhalt bleiben automatisch an ihrer Seite. */
+const GKEY='tafel_glossar';
+const istGeteiltesGlossar=()=>!!(window.TafelTeilen&&TafelTeilen.istGeteilt());
+const geraetweit=()=>D.quelle!=='seite'&&!istGeteiltesGlossar();
+function geraetLesen(){ try{ const o=JSON.parse(localStorage.getItem(GKEY)||'null');
+  return (o&&typeof o.text==='string')?o.text:null; }catch(e){ return null; } }
+function geraetSchreiben(t){ try{ localStorage.setItem(GKEY,JSON.stringify({v:1,text:t})); }
+  catch(e){ toast('Das Gerät konnte das Glossar nicht speichern'); } }
+/* Text ändern: immer ins Objekt (fürs Teilen und fürs Bild), bei „geräteweit“ zusätzlich ins Gerät */
+function textSetzen(t){ D.text=t; if(geraetweit()) geraetSchreiben(t); }
+function quelleKlaeren(){
+  if(istGeteiltesGlossar()){ D.quelle='seite'; return; }        /* die Schülerfassung zeigt, was im Link steht */
+  if(D.quelle!=='geraet'&&D.quelle!=='seite'){
+    const t=(D.text||'').trim();
+    D.quelle=(t&&t!==DEMO.trim())?'seite':'geraet'; }           /* alte Glossare mit eigenem Inhalt bleiben an ihrer Seite */
+  if(geraetweit()){ const t=geraetLesen();
+    if(t===null) geraetSchreiben(D.text||DEMO); else D.text=t; }
+  woKnopf(); }
+function woKnopf(){ const b=$('bWo'); if(!b) return;
+  b.hidden=istGeteiltesGlossar();
+  b.classList.toggle('on',geraetweit());
+  b.querySelector('span').textContent=geraetweit()?'geräteweit':'diese Seite'; }
+/* Eine zweite geöffnete Glossarseite zieht nach */
+addEventListener('storage',e=>{ if(e.key!==GKEY||!geraetweit()) return;
+  const t=geraetLesen(); if(t!==null&&t!==D.text){ D.text=t; D.open={}; render(); } });
 
 /* ---------- Text -> Einträge ---------- */
 function parse(){
@@ -315,13 +352,38 @@ function render(){
     const offen=D.quiz?!!D.open[it.b]:(D.open[it.b]!==false);
     c.className='card'+(offen?'':' zu'); c.style.setProperty('--c',colOf(it));
     const tag=(it.g&&(D.sort==='az'||D.group))?'<span class="tag">'+esc(it.g)+'</span>':'';
-    c.innerHTML='<h3>'+esc(it.b)+tag+(it.e?'<span class="mehr">'+(offen?'▾':'▸')+'</span>':'')+'</h3>'+(it.e?'<p>'+esc(it.e)+'</p>':'');
+    c.dataset.b=it.b;
+    c.innerHTML='<h3>'+esc(it.b)+tag+(it.e?'<span class="mehr">'+(offen?'▾':'▸')+'</span>':'')+'</h3>'+(it.e?'<p>'+mitVerweisen(it.e)+'</p>':'');
+    c.querySelectorAll('.ref').forEach(b=>b.onclick=ev=>{ ev.stopPropagation();   /* nicht die Karte zuklappen */
+      if(b.dataset.ziel) springe(b.dataset.ziel);
+      else toast('Den Eintrag „'+b.textContent+'“ gibt es noch nicht'); });
     c.onclick=()=>{ if(!it.e) return; D.open[it.b]=!offen; render(); sync(); };
     box.appendChild(c);
   });
   renderChips(); renderBar2(); sync();
 }
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const unesc=t=>String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+/* [[Begriff]] oder [[Begriff|Anzeigetext]] wird zum Verweis auf einen anderen Eintrag */
+function mitVerweisen(t){
+  const da=new Set(items.map(key));
+  return esc(t).replace(/\[\[([^\[\]|]{1,60})(?:\|([^\[\]|]{1,60}))?\]\]/g,(m,ziel,txt)=>{
+    const z=unesc(ziel).trim(), an=(txt||ziel).trim();
+    return da.has(z.toLowerCase())
+      ? '<button class="ref" data-ziel="'+esc(z).replace(/"/g,'&quot;')+'">'+an+'</button>'
+      : '<span class="ref weg" title="Diesen Eintrag gibt es noch nicht">'+an+'</span>'; }); }
+/* Verweis angetippt: zum Eintrag springen, ihn aufklappen und kurz hervorheben */
+function springe(name){
+  const ziel=items.find(i=>key(i)===String(name).toLowerCase());
+  if(!ziel){ toast('Den Eintrag „'+name+'“ gibt es noch nicht'); return; }
+  if(D.group&&ziel.g!==D.group) D.group='';
+  if((D.q||'').trim()){ D.q=''; $('q').value=''; }
+  if(D.quiz) D.open[ziel.b]=true; else delete D.open[ziel.b];
+  render(); sync();
+  const el=[...$('cards').children].find(e=>e.dataset&&e.dataset.b===ziel.b);
+  if(!el) return;
+  el.scrollIntoView({block:'center',behavior:'smooth'});
+  el.classList.add('treffer'); setTimeout(()=>el.classList.remove('treffer'),1400); }
 function renderChips(){
   const el=$('groupChips'); el.innerHTML='';
   if(groups.length<2) return;
@@ -357,18 +419,44 @@ $('bQuiz').onclick=()=>{ D.quiz=!D.quiz; $('bQuiz').classList.toggle('on',D.quiz
   render(); };
 $('bEdit').onclick=()=>{ $('ta').value=D.text||''; $('view').style.display='none'; $('edit').style.display='flex'; $('ta').focus(); };
 $('eCancel').onclick=()=>{ $('edit').style.display='none'; $('view').style.display='block'; };
-$('eOk').onclick=()=>{ D.text=$('ta').value; $('edit').style.display='none'; $('view').style.display='block'; D.open={}; render(); };
+$('eOk').onclick=()=>{ textSetzen($('ta').value); $('edit').style.display='none'; $('view').style.display='block'; D.open={}; render(); };
 $('fSave').onclick=()=>{ if(!items.length){ toast('Noch keine Begriffe'); return; }
   const name=(prompt('Dateiname:','glossar-'+new Date().toISOString().slice(0,10))||'').trim(); if(!name) return;
   const blob=new Blob([D.text],{type:'text/plain;charset=utf-8'});
   const fname=name.replace(/[\\/:*?"<>|]+/g,'_').replace(/\.(txt|json)$/i,'')+'.txt';
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); toast('Gespeichert: '+fname); };
+$('bWo').onclick=()=>{
+  if(geraetweit()){                                   /* geräteweit -> nur diese Seite */
+    D.quelle='seite'; if(typeof D.textSeite==='string'&&D.textSeite.trim()){ D.text=D.textSeite; D.open={}; }
+    D.textSeite=null; woKnopf(); render(); sync();
+    toast('Dieses Glossar gehört jetzt nur zu dieser Tafelseite'); return; }
+  const eigen=(D.text||'').trim(), gemein=geraetLesen();
+  D.textSeite=D.text;                                  /* zum Zurückschalten aufheben */
+  if(gemein===null||!gemein.trim()){ D.quelle='geraet'; textSetzen(D.text||DEMO); }
+  else if(!eigen||eigen===gemein.trim()||eigen===DEMO.trim()){ D.quelle='geraet'; D.text=gemein; }
+  else { D.quelle='geraet';
+    const dazu=confirm('Die Einträge dieser Seite ins geräteweite Glossar übernehmen?\n\n'+
+                       'OK: sie werden angehängt (gleiche Begriffe nur einmal).\n'+
+                       'Abbrechen: es gilt das geräteweite Glossar, die Einträge dieser Seite bleiben aufgehoben.');
+    if(dazu) textSetzen(verschmelzen(gemein,D.text)); else D.text=gemein; }
+  D.open={}; woKnopf(); render(); sync();
+  toast('Dieses Glossar gilt jetzt in jedem Projekt'); };
+/* Einträge anhängen, die es noch nicht gibt – Abschnittsüberschrift kommt mit */
+function verschmelzen(ziel,quelle){
+  const namen=new Set(), nam=t=>{ const m=t.match(/^([^=:]{1,60})\s*[=:]/); return (m?m[1]:t).trim().toLowerCase(); };
+  ziel.split(/\r?\n/).forEach(l=>{ const t=l.trim(); if(t&&!/^#/.test(t)) namen.add(nam(t)); });
+  let g='', neu=[];
+  quelle.split(/\r?\n/).forEach(l=>{ const t=l.trim(); if(!t) return;
+    if(/^#/.test(t)){ g=t; return; }
+    const n=nam(t); if(namen.has(n)) return; namen.add(n);
+    if(g){ neu.push(g); g=''; } neu.push(t); });
+  return neu.length?(ziel.replace(/\s+$/,'')+'\n'+neu.join('\n')):ziel; }
 $('fLoad').onclick=()=>{ $('fFile').value=''; $('fFile').click(); };
 $('fFile').onchange=()=>{ const f=$('fFile').files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ let t=String(rd.result||'');
     try{ const o=JSON.parse(t); if(o&&typeof o.text==='string') t=o.text; }catch(e){}
-    D.text=t; D.open={}; render(); toast('Geladen: '+f.name); };
+    textSetzen(t); D.open={}; render(); toast('Geladen: '+f.name); };
   rd.readAsText(f); };
 $('bPrint').onclick=()=>{
   if(!window.TafelShot) return;
@@ -393,7 +481,12 @@ function post(){ syncT=null; if(window.parent===window||!ready) return;
 function sync(){ if(!syncT) syncT=setTimeout(post,250); }
 addEventListener('message',e=>{ if(e.source!==window&&(window.parent===window||e.source!==window.parent)) return;   /* nur Tafel oder eigenes Fenster (Teilen-Link) */
   if(!(e.data&&e.data.type==='embed-data'&&e.data.data)) return;
+  /* Kommt der Zustand ohne „quelle“, entscheidet der Inhalt des Objekts – nicht die Vorbelegung
+     dieser frisch geladenen Seite (sonst überschreibt das geräteweite Glossar ein altes Objekt). */
+  const hatQuelle=Object.prototype.hasOwnProperty.call(e.data.data,'quelle');
   D=Object.assign(D,e.data.data); ready=true;
+  if(!hatQuelle) D.quelle=null;
+  quelleKlaeren();
   if(window.TafelModus) TafelModus.refresh();
   document.documentElement.style.setProperty('--fs',(D.fontSize||15)+'px');
   $('q').value=D.q||''; $('bQuiz').classList.toggle('on',!!D.quiz);
@@ -401,6 +494,7 @@ addEventListener('message',e=>{ if(e.source!==window&&(window.parent===window||e
   render(); barFade(); });
 window.addEventListener('load',()=>{
   document.documentElement.style.setProperty('--fs',(D.fontSize||15)+'px');
+  if(window.parent===window) quelleKlaeren(); else woKnopf();   /* im Tafelobjekt entscheidet der Zustand von der Tafel */
   if(window.parent===window&&D.edit===undefined) D.edit=true;
   if(window.TafelModus) TafelModus.init({get:()=>D.edit!==false, set:v=>{ D.edit=v; render(); sync(); }});
   render(); barFade();
@@ -421,7 +515,7 @@ if(window.TafelLehrplan&&TafelLehrplan.verfuegbar()){
         out.push(d.b+' = '+d.e); });
       const neu=out.join('\n');
       const hatEigenes=(D.text||'').trim() && (D.text||'').trim()!==DEMO.trim();
-      D.text = hatEigenes ? (D.text.replace(/\s+$/,'')+'\n'+neu) : neu;
+      textSetzen(hatEigenes ? (D.text.replace(/\s+$/,'')+'\n'+neu) : neu);
       D.open={}; D.group=''; render();
       toast(l.length+' Begriffe aus dem Lehrplan übernommen');
     } });

@@ -5678,6 +5678,22 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   Sortierung **A → Z** oder wie eingegeben, **Abfragen** (die Erklärungen sind verdeckt und werden durch
   Antippen einzeln aufgedeckt – gut zur Wiederholung), **Speichern/Laden** als Textdatei, **Drucken**
   (druckt immer mit allen Erklärungen) sowie A−/A+, 🖼 Tafel und 📋 Kopieren.
+  - **Verweise:** `[[Begriff]]` in einer Erklärung wird zu einem antippbaren Verweis auf den
+    gleichnamigen Eintrag – die Karte wird aufgeklappt, in die Mitte gescrollt und kurz gelb umrandet;
+    ein laufender Suchbegriff oder Abschnitts-Filter wird dafür aufgehoben. `[[Begriff|anderer Text]]`
+    zeigt etwas anderes an als den Namen des Ziels. Einen Eintrag, den es **noch nicht** gibt, zeigt das
+    Glossar grau und gepunktet – so sieht man beim Aufbauen, was noch fehlt. Die Verweise gehen auch in
+    der **geteilten Fassung** (QR-Code), im Bild für die Tafel und im Ausdruck stehen sie als blauer
+    fetter Text ohne Unterstrich.
+  - **Geräteweit oder nur diese Seite** (Knopf 🌐): Normalerweise ist das Glossar das **Regelwerk des
+    Geräts** – dasselbe in jedem Projekt und auf jeder Tafelseite, also auch dann zum Nachschlagen da,
+    wenn man gerade in einer anderen Klasse ist. Mit dem Knopf wird aus einem Glossar eine **Liste nur
+    für diese Tafelseite** (z. B. die Begriffe einer einzelnen Stunde); umgekehrt fragt das Werkzeug beim
+    Zurückschalten, ob die Einträge der Seite ins geräteweite Glossar **übernommen** werden sollen
+    (gleiche Begriffe kommen nur einmal vor) – lehnt man ab, bleiben sie aufgehoben und sind nach dem
+    nächsten Umschalten wieder da. **Bestehende Glossare mit eigenem Inhalt bleiben an ihrer Seite**,
+    es ändert sich also nichts an alten Projekten. Die geteilte Fassung zeigt immer das, was im Link
+    steht, und rührt das Gerät nicht an.
 - **Stromkreis** (Mathe & Physik): Schaltungen zeichnen und simulieren. Über den Umschalter
   **▶ Benutzen / ✎ Bearbeiten** verschwindet beim Arbeiten die **ganze obere Werkzeugleiste**
   (Datei, Bauteile, Radierer, Vorlagen) und es bleibt die untere Zeile mit **Werten, Ladungsfluss,
