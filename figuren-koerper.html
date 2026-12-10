@@ -983,10 +983,42 @@ function makeProj(){
   if(sh.d3){let Rm=0;all.forEach(p=>{Rm=Math.max(Rm,Math.hypot(p[0]-cen[0],p[1]-cen[1],p[2]-cen[2]))});s=0.4*Math.min(W,H)/Rm}
   else{const bw=Math.max(mx[0]-mn[0],1e-6),bh=Math.max(mx[1]-mn[1],1e-6);s=Math.min((W-150)/bw,(H-120)/bh)}
   s*=st.zoom;
-  const P=p=>{const q=rot([p[0]-cen[0],p[1]-cen[1],p[2]-cen[2]]);return[W/2+st.panX+s*q[0],H/2+st.panY-s*q[1],q[2]]};
+  const P=p=>{const q=rot([p[0]-cen[0],p[1]-cen[1],p[2]-cen[2]]);return[W/2+st.panX+s*(q[0]+EYE3D*q[2]),H/2+st.panY-s*q[1],q[2]]};
   return{P,rot,s,cen,sc:P(cen)};
 }
 
+/* ---------- Räumliches Bild für die Rot-Grün-Brille -------------------
+   Übernommen aus raum.html und vektoren.html: dieselbe Szene zweimal, nach
+   der Tiefe seitlich versetzt - das linke Bild cyan, das rechte rot,
+   übereinander multipliziert. Dort wird auf ein Canvas gemalt und jede
+   Farbe beim Setzen umgefärbt; hier entsteht SVG, deshalb färbt je Auge
+   ein Filter um: Der Farbton wird ersetzt, die Helligkeit bleibt
+   (aus = Tinte + (1 - Tinte) * Helligkeit). Dunkle Linien werden also
+   cyan bzw. rot, helle Flächen bleiben hell.
+   Multiplizieren braucht einen hellen Grund - im 3D-Modus wird deshalb
+   immer hell gezeichnet, auch wenn sonst dunkel eingestellt ist.        */
+const ST3D=0.055;                   /* seitlicher Versatz je Tiefe */
+let EYE3D=0, ANA3D=false;
+function anaTinte(id,t){
+  const zeile=k=>[0.299,0.587,0.114].map(c=>(c*(1-t[k])).toFixed(4)).join(' ')+' 0 '+t[k];
+  return `<filter id="${id}" color-interpolation-filters="sRGB">`
+    +`<feColorMatrix type="matrix" values="${zeile(0)} ${zeile(1)} ${zeile(2)} 0 0 0 1 0"/></filter>`;
+}
+function anaSvg(bauen){
+  const hellVorher=LIGHT, bilder=[];
+  LIGHT=true;
+  try{ [ST3D,-ST3D].forEach(e=>{ EYE3D=e; bilder.push(bauen()); }); }
+  finally{ EYE3D=0; LIGHT=hellVorher; }
+  return `<defs>${anaTinte('anaL',[0,0.824,0.824])}${anaTinte('anaR',[1,0.165,0.165])}</defs>`
+    +`<g style="isolation:isolate"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`
+    +`<g filter="url(#anaL)" style="mix-blend-mode:multiply">${bilder[0]}</g>`
+    +`<g filter="url(#anaR)" style="mix-blend-mode:multiply">${bilder[1]}</g></g>`;
+}
+function ana3dKnopf(){
+  const b=$('#b3dAna'); if(!b) return;
+  b.classList.toggle('on',ANA3D);
+  b.onclick=()=>{ ANA3D=!ANA3D; b.classList.toggle('on',ANA3D); draw(); };
+}
 /* ---------- SVG-Helfer ---------- */
 const LOOK={lw:1,ff:1,fr:1,fb:1};
 try{Object.assign(LOOK,JSON.parse(localStorage.getItem('fk-look')||'{}'))}catch(e){}
@@ -1023,6 +1055,13 @@ function arcPath(V_,P_,Q_,rw){const u1=nrm3(sub3(P_,V_)),u2=nrm3(sub3(Q_,V_));co
 /* ---------- Zeichnen ---------- */
 function draw(){
   if(G.shape==='rot')return drawRot();
+  const raeumlich=SH().d3&&ANA3D;
+  $('#fig').innerHTML=raeumlich?anaSvg(figurSvg):figurSvg();
+  if(raeumlich)PROJ=makeProj();        /* PROJ ohne Augenversatz hinterlassen */
+  $('#figHint').textContent=raeumlich?'Rot-Grün-Brille aufsetzen (rotes Glas links) \u00b7 Ziehen: drehen \u00b7 zwei Finger: zoomen'
+    :(SH().d3?'Ziehen: drehen \u00b7 Mausrad / zwei Finger: zoomen \u00b7 Shift+Ziehen: verschieben':'Mausrad / zwei Finger: zoomen \u00b7 Ziehen: verschieben');
+}
+function figurSvg(){
   const sh=SH(),st=ST();PROJ=makeProj();const{P,rot,s}=PROJ;const g=GEO,pts=g.pts;
   const pp={};for(const n in pts)pp[n]=P(pts[n]);
   const eff=effLines();const activeT=sh.tris.filter(T=>st.tris.has(T.id));
@@ -1108,9 +1147,8 @@ function draw(){
   const used=usedPts();
   let pl='';used.forEach(n=>{const q=pp[n];if(!q)return;let dx=q[0]-sc[0],dy=q[1]-sc[1];const dl=Math.hypot(dx,dy);if(dl<1){dx=-0.7;dy=0.7}else{dx/=dl;dy/=dl}
     pl+=`<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="2.6" fill="#e7ecf7"/>`+txt(q[0]+dx*15,q[1]+dy*15+5,pName(n),'class="pt"')});
-  $('#fig').innerHTML=scaleSvg(`<style>.edge{stroke:#e7ecf7;stroke-width:2;stroke-linecap:round}.hidden{stroke:#8f9ac0;stroke-width:1.4;stroke-dasharray:6 5}.aux{stroke:#8fb3ff;stroke-width:1.8;stroke-dasharray:1 0}.ghost{stroke:#aab4d6;stroke-width:1.5;stroke-dasharray:7 5;fill:none}
+  return scaleSvg(`<style>.edge{stroke:#e7ecf7;stroke-width:2;stroke-linecap:round}.hidden{stroke:#8f9ac0;stroke-width:1.4;stroke-dasharray:6 5}.aux{stroke:#8fb3ff;stroke-width:1.8;stroke-dasharray:1 0}.ghost{stroke:#aab4d6;stroke-width:1.5;stroke-dasharray:7 5;fill:none}
     .lab{font-size:16px;cursor:pointer}.lg{fill:#ffd166;font-weight:700}.lc{fill:#5ad19b;font-weight:700}.lt{fill:#b98bff;font-weight:700}.lu{fill:#c9d2ee}.lhl{font-size:19px;text-decoration:underline}.pt{font-size:14px;fill:#9aa6c9;font-style:italic}</style>`+o+arcs+pl+labels);
-  $('#figHint').textContent=sh.d3?'Ziehen: drehen · Mausrad / zwei Finger: zoomen · Shift+Ziehen: verschieben':'Mausrad / zwei Finger: zoomen · Ziehen: verschieben';
 }
 function ssSeg(T){return{za1:[T.Z,T.A1],za2:[T.Z,T.A2],zb1:[T.Z,T.B1],zb2:[T.Z,T.B2],a1b1:[T.A1,T.B1],a2b2:[T.A2,T.B2]}}
 function termSvg2(tm){if('c' in tm)return tm.c+'°';const l=lab(tm.v);return tm.f===1?l:l+'/'+Math.round(1/tm.f)}
@@ -1158,8 +1196,9 @@ function onShape(){
   const sh=SH(),st=ST();$('#shTitle').textContent=sh.name;
   $('#nSel').innerHTML=sh.params.n?`n = <select id="nsel">${[3,4,5,6,7,8,9,10,12].map(n=>`<option${n===st.params.n?' selected':''}>${n}</option>`).join('')}</select>`:'';
   if(sh.params.n)$('#nsel').onchange=e=>{st.params.n=+e.target.value;updateAll(true)};
-  $('#viewBtns').innerHTML=sh.d3?`<span class="hint">Ansicht:</span> <button class="btn ghost sm" data-view="-0.6,0.38">Schrägbild</button> <button class="btn ghost sm" data-view="0,0">von vorne</button> <button class="btn ghost sm" data-view="-1.5708,0">von rechts</button> <button class="btn ghost sm" data-view="0,1.5707963">von oben</button>`:'';
+  $('#viewBtns').innerHTML=sh.d3?`<span class="hint">Ansicht:</span> <button class="btn ghost sm" data-view="-0.6,0.38">Schrägbild</button> <button class="btn ghost sm" data-view="0,0">von vorne</button> <button class="btn ghost sm" data-view="-1.5708,0">von rechts</button> <button class="btn ghost sm" data-view="0,1.5707963">von oben</button> <button class="btn ghost sm" id="b3dAna" title="Räumliches Bild für eine Rot-Grün-Brille (rotes Glas links)">Rot-Grün-3D</button>`:'';
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const[y,p]=b.dataset.view.split(',').map(Number);setView(y,p)});
+  ana3dKnopf();
   fig.classList.toggle('rot',sh.d3);
   buildTable();updateAll(true);
 }
@@ -1553,15 +1592,20 @@ function rotAnalyse(){
 let ROTA=null;
 function rotBounds(){let x=1,y0=0,y1=1;ROTA.polys.forEach(p=>{const b=bbox(p);x=Math.max(x,b[2]);y0=Math.min(y0,b[1]);y1=Math.max(y1,b[3])});return{x,y0,y1}}
 function drawRot(){
+  $('#fig').innerHTML=ANA3D?anaSvg(rotSvg):rotSvg();
+  $('#figHint').textContent=ANA3D?'Rot-Grün-Brille aufsetzen (rotes Glas links) \u00b7 Ziehen: drehen \u00b7 zwei Finger: zoomen'
+    :'Ziehen: drehen \u00b7 Mausrad / zwei Finger: zoomen \u00b7 Shift+Ziehen: verschieben';
+}
+function rotSvg(){
   const st=ROTST;if(!ROTA)ROTA=rotAnalyse();const B=rotBounds();
   const cen=[0,(B.y0+B.y1)/2,0];const Rm=Math.hypot(B.x,(B.y1-B.y0)/2)+0.3;const s=0.42*Math.min(W,H)/Rm*st.zoom;
   const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
   const rot=v=>{const x=v[0]*cy+v[2]*sy,z=-v[0]*sy+v[2]*cy;return[x,v[1]*cp-z*sp,v[1]*sp+z*cp]};
-  const P=p=>{const q=rot([p[0]-cen[0],p[1]-cen[1],p[2]-cen[2]]);return[W/2+st.panX+s*q[0],H/2+st.panY-s*q[1],q[2]]};
+  const P=p=>{const q=rot([p[0]-cen[0],p[1]-cen[1],p[2]-cen[2]]);return[W/2+st.panX+s*(q[0]+EYE3D*q[2]),H/2+st.panY-s*q[1],q[2]]};
   const thf=Math.atan2(cy,-sy);// Richtung zum Betrachter
   let start=thf+0.35,phiD=Math.max(1,st.phi);if(st.cut){start=thf+Math.PI/2;phiD=Math.min(180,phiD)}
   const rev=(x,y,th)=>[x*Math.cos(th+start),y,x*Math.sin(th+start)];
-  const phi=phiD*DEG,full=phiD>=359.9,nT=Math.max(2,Math.ceil(64*phi/(2*Math.PI)));
+  const phi=phiD*DEG,full=phiD>=359.9,nT=Math.max(2,Math.ceil((ANA3D?40:64)*phi/(2*Math.PI)));  /* im Rot-Grün-Bild wird alles zweimal gezeichnet: gröbere Streifen, damit das Drehen flüssig bleibt */
   const items=[];const tr=st.transp;
   for(const sf of ROTA.surf){const pr=sf.prof;const m=pr.length-1;
     for(let j=0;j<m;j++){const[x1,y1]=pr[j],[x2,y2]=pr[j+1];let nx=y2-y1,ny=-(x2-x1);const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
@@ -1584,8 +1628,7 @@ function drawRot(){
   items.sort((a,b)=>a.z-b.z);
   const a0=P([0,B.y0-1,0]),a1=P([0,B.y1+1,0]);
   const o=items.map(i=>i.svg).join('')+seg(a0,a1,'stroke="#ffd166" stroke-width="1.6" stroke-dasharray="8 5"')+txt(a1[0]+26,a1[1]+4,'Achse','font-size="13" fill="#ffd166"');
-  $('#fig').innerHTML=scaleSvg(o);
-  $('#figHint').textContent='Ziehen: drehen · Mausrad / zwei Finger: zoomen · Shift+Ziehen: verschieben';
+  return scaleSvg(o);
 }
 /* ---------- Editor (Achsenschnitt) ---------- */
 const EW=520,EH=440;let EDV=null;
@@ -1656,8 +1699,9 @@ function enterRot(on){
   $('#rotEdit').style.display=on?'':'none';$('#rotCtl').style.display=on?'':'none';$('#bVals').style.display=on?'none':'';$('#bKnown').style.display=on?'none':'';$('#rotCalc').style.display=on?'':'none';
   if(!on)return;
   $('#shTitle').textContent='Rotationskörper';$('#nSel').innerHTML='';$('#scaleNote').textContent='Baukasten: Figuren an die Drehachse setzen';
-  $('#viewBtns').innerHTML=`<span class="hint">Ansicht:</span> <button class="btn ghost sm" data-view="-0.6,0.3">Schrägbild</button> <button class="btn ghost sm" data-view="0,0">von vorne</button> <button class="btn ghost sm" data-view="0,1.5707963">von oben</button>`;
+  $('#viewBtns').innerHTML=`<span class="hint">Ansicht:</span> <button class="btn ghost sm" data-view="-0.6,0.3">Schrägbild</button> <button class="btn ghost sm" data-view="0,0">von vorne</button> <button class="btn ghost sm" data-view="0,1.5707963">von oben</button> <button class="btn ghost sm" id="b3dAna" title="Räumliches Bild für eine Rot-Grün-Brille (rotes Glas links)">Rot-Grün-3D</button>`;
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const[y,p]=b.dataset.view.split(',').map(Number);setView(y,p)});
+  ana3dKnopf();
   fig.classList.add('rot');
   $('#rotPre').innerHTML='<option value="">Beispiel laden …</option>'+ROTPRE.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
   rotChanged(true);
@@ -1714,7 +1758,7 @@ function wegBild(){
   function daten(){
     const st=ST()||{};
     return { shape:G.shape, unit:G.unit, dec:DEC, showVals:G.showVals, onlyKnown:G.onlyKnown,
-      hell:LIGHT, look:{...LOOK},
+      hell:LIGHT, raeumlich:ANA3D, look:{...LOOK},
       zustand:{ given:{...(st.given||{})}, targets:[...(st.targets||[])], lines:[...(st.lines||[])],
         tris:[...(st.tris||[])], rects:[...(st.rects||[])], sel:st.sel||null, params:{...(st.params||{})},
         yaw:st.yaw, pitch:st.pitch, zoom:st.zoom, panX:st.panX, panY:st.panY, revealed:st.revealed||0 } };
@@ -1726,7 +1770,9 @@ function wegBild(){
     if(e.source!==window&&(window.parent===window||e.source!==window.parent)) return;
     const d=e.data&&e.data.type==='embed-data'?e.data.data:null; if(!d) return;
     bereit=true;
+    let neu3d=false;
     try{
+      if(d.raeumlich!==undefined&&!!d.raeumlich!==ANA3D){ ANA3D=!!d.raeumlich; neu3d=true; }
       if(d.hell!==undefined&&!!d.hell!==LIGHT){ LIGHT=!!d.hell; applyTheme(false); }
       if(d.look){ Object.assign(LOOK,d.look); applyLook(false); }
       if(d.unit){ G.unit=d.unit; const u=$('#unitSel'); if(u) u.value=d.unit; }
@@ -1744,6 +1790,7 @@ function wegBild(){
         ['yaw','pitch','zoom','panX','panY','revealed'].forEach(k=>{ if(z[k]!==undefined) st[k]=z[k]; });
         buildTable(); updateAll(true);
       }
+      ana3dKnopf(); if(neu3d) draw();
     }catch(err){}
   });
   ['input','change','click','pointerup'].forEach(t=>document.addEventListener(t,()=>window.tafelSync(),true));

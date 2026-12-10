@@ -5968,8 +5968,18 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   **rechtwinklige Stützdreiecke** mit **Satz des Pythagoras** sowie **sin, cos, tan** farbig hervorgehoben.
   Skizze mit Zoom, Linienstärke, Schrift- und Buttongröße einstellbar. **Skizze** und **Rechenweg**
   lassen sich einzeln **als Bild auf die Tafel legen** oder **in die Zwischenablage kopieren**.
-  **Figur, Einheit, eingetragene Größen, gesuchte Werte, Hilfslinien, Stützdreiecke, Blickwinkel und
-  Darstellung werden mit dem Tafel-Projekt gespeichert.**
+  - **Rot-Grün-3D** (nur bei den Körpern, Knopf rechts neben den Ansichten): Der Körper wird
+    **zweimal gezeichnet**, nach der Tiefe seitlich versetzt – das linke Bild cyan, das rechte rot.
+    Mit einer **Rot-Grün-Brille (rotes Glas links)** steht er wirklich im Raum; ohne Brille sieht
+    man die beiden farbigen Umrisse. Dasselbe geht im **Rotationskörper-Baukasten**. Gedacht ist es
+    für den Beamer: Die Klasse sieht am Schrägbild sonst nur Striche, mit Brille sieht sie, was
+    vorne und was hinten liegt. Die Darstellung ist dabei **immer hell**, auch wenn sonst dunkel
+    eingestellt ist – die beiden Bilder werden übereinander multipliziert, und das braucht einen
+    hellen Grund. Drehen, Zoomen, Beschriftungen und das **Bild für die Tafel** gehen wie gewohnt,
+    der Modus reist auch über den **Teilen-Link** mit (die Klasse braucht dann Brillen).
+    Dieselbe Technik steckt im **3D-Koordinatensystem** und bei den **Vektoren**.
+  **Figur, Einheit, eingetragene Größen, gesuchte Werte, Hilfslinien, Stützdreiecke, Blickwinkel,
+  Rot-Grün-3D und Darstellung werden mit dem Tafel-Projekt gespeichert.**
 - **Rechnen mit Vektoren** (Mathe 12, Physik 8–10): eigene Seite `vektoren.html`, Knopf **↗ Vektoren**
   in der Mathe-/Physik-Gruppe. Drei Reiter, oben die gewohnten Knöpfe **? · Teilen (QR) · 🖼 Tafel ·
   📋 Kopieren · A−/A+**. Ins Bild kommt immer nur der offene Reiter ohne Bedienzeilen.
