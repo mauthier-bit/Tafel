@@ -1004,14 +1004,20 @@ function termText(toks,xv,mitP,zus,xvH){
       return i<0?'nicht definiert':termText(stk[i].t,xv,mitP,zus,xvH); }
     return stk.map(p=>{ const b=stueckBedText(p); return termText(p.t,null,mitP)+(b==='sonst'?' sonst':' für '+b); }).join(';  '); }
   let s='';
+  /* Je offener Klammer merken, ob sie zu einem abs( ) gehoert – dann stehen statt der
+     Klammern die Betragsstriche. Eingelesen wird weiterhin abs( ), nur die Anzeige ändert sich. */
+  const betrag=[];
   for(let i=0;i<toks.length;i++){ const t=toks[i];
     if(t.k==='num'){ s+=zahl(t.v); continue; }
+    if(t.k==='('){ betrag.push(false); s+='('; continue; }
+    if(t.k===')'){ s+= betrag.pop()? '|' : ')'; continue; }
     if(t.k==='id'){ if(t.v==='x'&&xv!=null){ const vor=i>0?toks[i-1].k:null, nach=toks[i+1]?toks[i+1].k:null;
         /* zusammengesetztes Argument klammern – ausser es steht schon allein in Klammern wie bei sin(x) */
         const noetig=(xv.charAt(0)==='−'&&vor!=='(')||(zus&&!(vor==='('&&nach===')'));
         const ein=xvH||xv;
         s+= noetig ? '('+ein+')' : ein; }
       else if(mitP&&(t.v==='a'||t.v==='b'||t.v==='c')) s+=klammer(params[t.v]);
+      else if(t.v==='abs'&&toks[i+1]&&toks[i+1].k==='('){ s+='|'; betrag.push(true); i++; }
       else s+=(SYM[t.v]||t.v);
       continue; }
     if(t.k==='*'){ s+='·'; continue; }
@@ -1374,17 +1380,61 @@ function draw(){ if(!W||!H) return;
     ctx.strokeStyle=f.color; ctx.lineWidth=f.width||DEFW;
     const stk=stueckeVon(f.toks);
     if(stk){ if(stueckeMalen(f,stk,xmin,xmax)) anyOk=true; return; }
-    ctx.beginPath(); let prev=null;
+    ctx.beginPath(); let prev=null, prevX=null, luecken=[], geprueft=0;
     for(let px=0;px<=W;px++){ const x=(px-ox)/ux; const y=evalAt(x,f.toks); const py=oy-y*uy;
       if(!isFinite(py)){ prev=null; continue; } anyOk=true;
-      if(prev!==null && Math.abs(py-prev)>H*3){ ctx.moveTo(px,py); } else if(prev===null){ ctx.moveTo(px,py); } else { ctx.lineTo(px,py); } prev=py; }
-    ctx.stroke(); });
+      if(prev===null){ ctx.moveTo(px,py); }
+      else if(Math.abs(py-prev)>H*3){ ctx.moveTo(px,py); }                /* Polstelle */
+      else if(Math.abs(py-prev)>14 && geprueft<12){                        /* Sprung? */
+        geprueft++;
+        const sp=sprungSuchen(xx=>evalAt(xx,f.toks),prevX,x);
+        /* Nur ein echter Sprung zwischen endlichen Werten – an einer Polstelle wachsen sie ins Riesige */
+        if(sp && Math.abs(sp.yl-sp.yr)*uy>10 && Math.abs(sp.yl)<1e6 && Math.abs(sp.yr)<1e6){
+          const yd=evalAt(sp.x,f.toks);                                   /* gehört die Stelle selbst dazu? */
+          luecken.push({x:sp.x, y:sp.yl, zu:isFinite(yd)&&Math.abs(yd-sp.yl)*uy<0.6});
+          luecken.push({x:sp.x, y:sp.yr, zu:isFinite(yd)&&Math.abs(yd-sp.yr)*uy<0.6});
+          ctx.moveTo(px,py); }
+        else ctx.lineTo(px,py); }
+      else { ctx.lineTo(px,py); }
+      prev=py; prevX=x; }
+    ctx.stroke();
+    luecken.forEach(l=>luckeKringel(f,l.x,l.y,l.zu)); });
   punkteZeigen();
   if(nullAn) nullstellenZeigen();
   if(y0An) y0Zeigen();
   achsenPunkte();
   $('err').textContent = (!anyTerm||anyOk)?'':'Term nicht auswertbar';
 }
+/* ---- Sprungstelle zwischen zwei Abtastpunkten einkreisen ----
+   Zwischen zwei Bildspalten kann eine Lücke liegen, an der der Graph springt (|x|/x bei 0).
+   Ohne diese Prüfung zöge der Linienzug einfach durch – es sähe aus wie ein senkrechter Strich.
+   Unterschieden wird am Halbieren: Bei einer steilen, aber durchgehenden Kurve schrumpft der
+   Höhenunterschied mit dem Intervall zusammen, an einem Sprung bleibt er stehen. */
+function sprungSuchen(fn,x1,x2){
+  let a=x1, b=x2, ya=fn(a), yb=fn(b);
+  if(!isFinite(ya)||!isFinite(yb)) return null;
+  for(let k=0;k<60;k++){
+    if(b-a<=Math.abs(a+b)*1e-14+1e-14) break;
+    const m=(a+b)/2, ym=fn(m);
+    if(!isFinite(ym)){                       /* die Lücke liegt genau hier: von beiden Seiten heran */
+      let l=a, r=m; for(let j=0;j<60;j++){ const q=(l+r)/2; if(q<=l||q>=r) break;
+        if(isFinite(fn(q))) l=q; else r=q; }
+      let p=m, t=b; for(let j=0;j<60;j++){ const q=(p+t)/2; if(q<=p||q>=t) break;
+        if(isFinite(fn(q))) t=q; else p=q; }
+      a=l; ya=fn(l); b=t; yb=fn(t); break; }
+    if(Math.abs(ym-ya)>=Math.abs(yb-ym)){ b=m; yb=ym; } else { a=m; ya=ym; }
+  }
+  if(!isFinite(ya)||!isFinite(yb)) return null;
+  return {x:(a+b)/2, yl:ya, yr:yb}; }
+/* Offener Kringel (der Wert gehört nicht dazu) – dieselbe Darstellung wie an den Nahtstellen
+   abschnittsweise definierter Funktionen. */
+function luckeKringel(f,x,y,zu){ const px=view.ox+x*view.ux, py=view.oy-y*view.uy;
+  if(py<-20||py>H+20||px<-20||px>W+20) return;
+  ctx.save(); ctx.beginPath(); ctx.arc(px,py,5.5,0,7);
+  if(zu){ ctx.fillStyle=f.color; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke(); }
+  else { ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=2.6; ctx.strokeStyle=f.color; ctx.stroke(); }
+  ctx.restore(); }
+
 /* ---- abschnittsweise definierte Funktionen zeichnen ----
    Jeder Abschnitt wird nur dort gezeichnet, wo er auch gilt, und genau bis an seine
    Grenze (das Pixelraster trifft die Grenze sonst nur zufällig). */
@@ -1715,12 +1765,28 @@ function trMuster(c2,u,ox,oy,xmin,xmax,ymin,ymax){
   c2.restore(); }
 
 function trKurve(c2,fn,col,w,dash){ c2.save(); c2.strokeStyle=col; c2.lineWidth=w; if(dash) c2.setLineDash(dash);
-  c2.beginPath(); let prev=null;
+  c2.beginPath(); let prev=null, prevX=null, n=0; const kringel=[];
   for(let px=0;px<=trW;px++){ const x=(px-trView.ox)/trView.unit, y=fn(x), py=trView.oy-y*trView.unit;
     if(!isFinite(py)){ prev=null; continue; }
-    if(prev===null||Math.abs(py-prev)>trH*3) c2.moveTo(px,py); else c2.lineTo(px,py);
-    prev=py; }
-  c2.stroke(); c2.restore(); }
+    if(prev===null||Math.abs(py-prev)>trH*3) c2.moveTo(px,py);
+    else if(Math.abs(py-prev)>14&&n<12){ n++;                       /* Sprungstelle nicht verbinden */
+      const sp=sprungSuchen(fn,prevX,x);
+      if(sp&&Math.abs(sp.yl-sp.yr)*trView.unit>10&&Math.abs(sp.yl)<1e6&&Math.abs(sp.yr)<1e6){
+        const yd=fn(sp.x);
+        kringel.push({x:sp.x,y:sp.yl,zu:isFinite(yd)&&Math.abs(yd-sp.yl)*trView.unit<0.6});
+        kringel.push({x:sp.x,y:sp.yr,zu:isFinite(yd)&&Math.abs(yd-sp.yr)*trView.unit<0.6});
+        c2.moveTo(px,py); }
+      else c2.lineTo(px,py); }
+    else c2.lineTo(px,py);
+    prev=py; prevX=x; }
+  c2.stroke();
+  c2.setLineDash([]);                                               /* die Kringel nie gestrichelt */
+  kringel.forEach(o=>{ const px=trView.ox+o.x*trView.unit, py=trView.oy-o.y*trView.unit;
+    if(px<-10||px>trW+10||py<-10||py>trH+10) return;
+    c2.beginPath(); c2.arc(px,py,5.2,0,7);
+    if(o.zu){ c2.fillStyle=col; c2.fill(); c2.lineWidth=2; c2.strokeStyle='#fff'; c2.stroke(); }
+    else { c2.fillStyle='#fff'; c2.fill(); c2.lineWidth=2.4; c2.strokeStyle=col; c2.stroke(); } });
+  c2.restore(); }
 function trDraw(){ if(tab!=='r') return;
   if(!tr.zGraph){ trText(); return; }                 /* Graph ausgeblendet: nur die Spalte neu schreiben */
   if(!trW) return;
@@ -3167,7 +3233,8 @@ function lmAstHtml(nd){ if(!nd) return '';
     case 'num': return zahl(nd.v);
     case 'id': return SYM[nd.n]||nd.n;
     case 'neg': return '−'+ein(nd.a,2);
-    case 'fn': return (nd.n==='sqrt'?'√(':(nd.n+'('))+lmAstHtml(nd.a)+')';
+    case 'fn': return nd.n==='abs' ? '|'+lmAstHtml(nd.a)+'|'
+                                   : (nd.n==='sqrt'?'√(':(nd.n+'('))+lmAstHtml(nd.a)+')';
     case '^': return ein(nd.l,4)+'<sup>'+lmAstHtml(nd.r)+'</sup>';
     case '*': return ein(nd.l,2)+'·'+ein(nd.r,2);
     case '/': return ein(nd.l,2)+'/'+ein(nd.r,3);
@@ -3687,12 +3754,22 @@ function lmBlick(k){ if(!lmW||!k){ return; }
       if(v<ymin+rand||v>ymax-rand) lmView.oy=lmH/2+v*lmView.uy; }
     lmDraw(); return; }
   lmBereich(k.x-7, k.x+7); }
-function lmKurve(c,f,col,w){ c.save(); c.strokeStyle=col; c.lineWidth=w; c.lineJoin='round'; c.beginPath();
-  let prev=null;
+/* kringel: Liste, in die die offenen Enden einer Sprungstelle eingetragen werden (darf fehlen) */
+function lmKurve(c,f,col,w,kringel){ c.save(); c.strokeStyle=col; c.lineWidth=w; c.lineJoin='round'; c.beginPath();
+  let prev=null, prevX=null, n=0;
   for(let px=0;px<=lmW;px++){ const x=(px-lmView.ox)/lmView.ux, y=f(x), py=lmView.oy-y*lmView.uy;
     if(!isFinite(py)){ prev=null; continue; }
-    if(prev===null||Math.abs(py-prev)>lmH*2) c.moveTo(px,py); else c.lineTo(px,py);
-    prev=py; }
+    if(prev===null||Math.abs(py-prev)>lmH*2) c.moveTo(px,py);
+    else if(Math.abs(py-prev)>14&&n<12){ n++;
+      const sp=sprungSuchen(f,prevX,x);
+      if(sp&&Math.abs(sp.yl-sp.yr)*lmView.uy>10&&Math.abs(sp.yl)<1e6&&Math.abs(sp.yr)<1e6){
+        if(kringel){ const yd=f(sp.x);
+          kringel.push({x:sp.x, y:sp.yl, zu:isFinite(yd)&&Math.abs(yd-sp.yl)*lmView.uy<0.6});
+          kringel.push({x:sp.x, y:sp.yr, zu:isFinite(yd)&&Math.abs(yd-sp.yr)*lmView.uy<0.6}); }
+        c.moveTo(px,py); }
+      else c.lineTo(px,py); }
+    else c.lineTo(px,py);
+    prev=py; prevX=x; }
   c.stroke(); c.restore(); }
 function lmPfeil(c,x,y,dx,dy,col){ const l=Math.hypot(dx,dy)||1, ux=dx/l, uy=dy/l;
   c.save(); c.strokeStyle=col; c.fillStyle=col; c.lineWidth=2.4; c.lineCap='round';
@@ -3766,12 +3843,16 @@ function lmDraw(){ if(tab!=='l'||!lmW) return; const e=lmErg;
     c.fillRect(tx-3,ty-2,c.measureText(txt).width+6,Math.max(12,fontSize)+5); c.restore();
     c.fillText(txt, tx, ty);
     c.restore(); }
-  /* Kurve */
-  lmKurve(c,e.f,e.farbe,2.6);
-  /* hebbare Lücken als offener Kreis */
-  e.loecher.forEach(o=>{ const px=X(o.x), py=Y(o.y); if(px<-10||px>lmW+10||py<-10||py>lmH+10) return;
-    c.save(); c.fillStyle='#fff'; c.strokeStyle=e.farbe; c.lineWidth=2.4;
-    c.beginPath(); c.arc(px,py,5.5,0,7); c.fill(); c.stroke(); c.restore(); });
+  /* Kurve – an Sprungstellen getrennt, die offenen Enden kommen gleich darunter dazu */
+  const spr=[];
+  lmKurve(c,e.f,e.farbe,2.6,spr);
+  /* hebbare Lücken und Sprungstellen als Kreis: offen = der Wert gehört nicht dazu */
+  e.loecher.map(o=>({x:o.x,y:o.y,zu:false})).concat(spr).forEach(o=>{
+    const px=X(o.x), py=Y(o.y); if(px<-10||px>lmW+10||py<-10||py>lmH+10) return;
+    c.save(); c.beginPath(); c.arc(px,py,5.5,0,7);
+    if(o.zu){ c.fillStyle=e.farbe; c.fill(); c.lineWidth=2; c.strokeStyle='#fff'; c.stroke(); }
+    else { c.fillStyle='#fff'; c.fill(); c.lineWidth=2.4; c.strokeStyle=e.farbe; c.stroke(); }
+    c.restore(); });
   /* die gewählte Karte hervorheben */
   const k=e.karten[lmSel]; if(!k) return;
   c.save();
@@ -4344,11 +4425,14 @@ function ukKurve(c,f,col,w,a,b,dash){
   if(dash) c.setLineDash(dash);
   const px0=a===undefined?0:Math.max(0,Math.floor(ukView.ox+a*ukView.ux));
   const px1=b===undefined?ukW:Math.min(ukW,Math.ceil(ukView.ox+b*ukView.ux));
-  const pkt=[]; let prev=null;
+  const pkt=[]; let prev=null, prevX=null, spr=0;
   for(let px=px0;px<=px1;px++){ const x=(px-ukView.ox)/ukView.ux, y=f(x), py=ukView.oy-y*ukView.uy;
     if(!isFinite(py)){ pkt.push(null); prev=null; continue; }
-    if(prev!==null&&Math.abs(py-prev)>ukH*2) pkt.push(null);   /* Sprung: nicht verbinden */
-    pkt.push([px,py]); prev=py; }
+    if(prev!==null&&Math.abs(py-prev)>ukH*2) pkt.push(null);   /* Polstelle: nicht verbinden */
+    else if(prev!==null&&Math.abs(py-prev)>14&&spr<12){ spr++;  /* Sprungstelle ebenso wenig */
+      const sp=sprungSuchen(f,prevX,x);
+      if(sp&&Math.abs(sp.yl-sp.yr)*ukView.uy>10&&Math.abs(sp.yl)<1e6&&Math.abs(sp.yr)<1e6) pkt.push(null); }
+    pkt.push([px,py]); prev=py; prevX=x; }
   ukZug(c,pkt); c.restore(); }
 /* die Umkehrfunktion wird nicht gerechnet, sondern gespiegelt: zu jedem x der Punkt (f(x), x) */
 function ukSpiegelKurve(c,f,a,b,col,w){

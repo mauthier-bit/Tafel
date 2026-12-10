@@ -2607,8 +2607,19 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   `ln(bx)` und `a*sqrt(bx)` – also genau die Funktionsklassen, die sich mit den Schiebereglern
   **a, b, c** erkunden lassen. **Deutsche Namen gehen auch:** `wurzel(x)` statt `sqrt(x)` und
   `betrag(x)` statt `abs(x)` – beides versteht der Term-Zerleger in **allen** Reitern (auch
-  Transformationen, lim, f⁻¹ und Modellieren), gerechnet wird jeweils dasselbe; im Rechenweg
-  stehen danach √ bzw. abs( ).
+  Transformationen, lim, f⁻¹ und Modellieren). **Geschrieben wird der Betrag wie im Heft:**
+  aus `abs(x² − 4)` wird **|x² − 4|** – im Rechenweg der Maschine, im großen Term über dem
+  lim-Graphen und in der Termzeile der Transformationen.
+  **Sprungstellen werden nicht überbrückt:** Wo eine Funktion springt (das Standardbeispiel
+  `|x|/x` bei 0), zog der Linienzug früher einen senkrechten Strich durch die Lücke. Jetzt wird
+  die Linie getrennt und an **beiden Enden ein offener Kringel** gesetzt – dieselbe Schreibweise
+  wie an den Nahtstellen abschnittsweise definierter Funktionen (ausgefüllt = der Wert gehört
+  dazu). Unterschieden wird am Halbieren des Intervalls: Bei einer steilen, aber durchgehenden
+  Kurve schrumpft der Höhenunterschied mit, an einem Sprung bleibt er stehen; Polstellen
+  (1/x, tan x) bleiben wie bisher einfach getrennt, ohne Kringel. Das gilt im **Graphen**, im
+  **lim**-Bild und in **Transformationen**; im Reiter **f⁻¹** wird die Linie nur getrennt.
+  Eine **hebbare** Lücke ohne Sprung ((x²−1)/(x−1) bei 1) findet weiterhin nur der Reiter lim –
+  im Graphen liegt dort weiter ein Punkt zu viel auf der Kurve.
   Das Termfeld ist dafür etwas kürzer. **Mit dem Beispiel springen auch a, b und c auf Startwerte**,
   sonst lägen `b*a^x`, `a*sin(bx)+c`, `ln(bx)` und `a*sqrt(bx)` mit b = 0 flach auf der x-Achse oder
   ganz außerhalb und man sähe nichts; die übrigen starten mit den gewohnten 1 / 0 / 0, also als
