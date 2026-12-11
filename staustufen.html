@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>Staudruckmodell</title>
+<title>Staustufenmodell</title>
 <style>
   *{box-sizing:border-box;-webkit-user-select:none;user-select:none;}
   :root{--fs:15px;--fw:400;--fwb:700;--fi:normal;}
@@ -271,7 +271,7 @@
     <select class="btn tafelEdit" id="vorlage" title="Fertige Schaltung einsetzen"></select>
     <span class="seg">
       <button class="btn" id="aPlan" title="nur das Schaltbild zeigen">Schaltbild</button>
-      <button class="btn" id="aMod" title="nur das Staudruckmodell zeigen">Modell</button>
+      <button class="btn" id="aMod" title="nur das Staustufenmodell zeigen">Modell</button>
       <button class="btn" id="aBeide" title="Schaltbild und Modell nebeneinander">beides</button>
     </span>
     <label class="ureg" title="Spannung der Pumpe (Batterie)">U<sub>0</sub>
@@ -300,7 +300,7 @@
       <div class="marke">SCHALTBILD</div>
       <div class="hint tafelEdit" id="planHint">Widerstand antippen zum Ändern</div></div>
     <div class="box" id="modBox"><canvas id="mod"></canvas>
-      <div class="marke">STAUDRUCKMODELL</div>
+      <div class="marke">STAUSTUFENMODELL</div>
       <div class="hint"><span class="tafelEdit">Quader antippen zum Ändern · </span>Ziehen = drehen · zwei Finger = zoomen/verschieben</div></div>
   </div>
 
@@ -324,7 +324,7 @@
 </div>
 
 <div class="panel" id="helpPanel" hidden>
-  <div class="kopf">Das Staudruckmodell<span class="sp"></span><button class="btn" data-zu="helpPanel">&#10005;</button></div>
+  <div class="kopf">Das Staustufenmodell<span class="sp"></span><button class="btn" data-zu="helpPanel">&#10005;</button></div>
   <div class="inhalt" id="helpText"></div>
 </div>
 
@@ -498,10 +498,10 @@ function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
     if(D.werte){ txt(g,vS(e.U),x0+w0/2,y0+h0+fs*0.78,C_U,fs,true);
       txt(g,iS(e.I),x0+w0/2,y0+h0+fs*1.95,C_I,fs*0.90,true); } });
   const fs2=Math.max(10,Math.min(u*0.30,20));
-  if(D.werte) txt(g,'Gesamt:  R = '+rS(GES.R)+'   ·   I = '+iS(GES.I),m.w/2,m.h-fs2*1.9,'#64748b',fs2,true);
+  if(D.werte) txt(g,'Gesamt:  R = '+rS(GES.R)+'   ·   I = '+iS(GES.I),m.w/2,fs2*2.3,'#64748b',fs2,true);
 }
 
-/* ================= Staudruckmodell (3D über demselben Grundriss) ================= */
+/* ================= Staustufenmodell (3D über demselben Grundriss) ================= */
 const CHB=1.15, WAND=0.15, BD=0.55, FALL=0.45, ZSOCKEL=0.35, ZMAX=2.0, HW=2.3, RREF=60;
 const zv=h=>ZSOCKEL+(D.U>0?h/D.U:0)*(ZMAX-ZSOCKEL);
 const spalt=n=>CHB/(1+Math.max(0.5,n.R)/RREF);
@@ -570,19 +570,33 @@ function wasserX(x0,x1,y0,y1,zA,zB){
   flaeche([[x0,y0,zA],[x1,y0,zB],[x1,y1,zB],[x0,y1,zA]],C_WASSER_OBEN,null,0,1); }
 function wasserBox(x0,x1,y0,y1,z){ quader(x0,x1,y0,y1,0,z,C_WASSER,null,0,1);
   flaeche([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],C_WASSER_OBEN,null,0,1); }
-function wandPaar(ax0,ax1,ay0,ay1,bx0,bx1,by0,by1){     /* vordere Wand als Glas, hintere deckend */
-  const ta=tiefe([(ax0+ax1)/2,(ay0+ay1)/2,HW/2]), tb=tiefe([(bx0+bx1)/2,(by0+by1)/2,HW/2]);
-  const A=ta>tb, mal=(x0,x1,y0,y1,glas)=>quader(x0,x1,y0,y1,0,HW,
-    glas?C_GLAS:C_RINNE, glas?'#9fb8cf':'#8aa0b6', 0.8, glas?0.34:1);
-  mal(ax0,ax1,ay0,ay1,A); mal(bx0,bx1,by0,by1,!A); }
-function laufBauen(L){ const e=CHB/2, n=L.st.length;
-  if(L.waag){ const yc=Y3(L.q), y0=yc-CHB/2, y1=yc+CHB/2;
-    quader(L.a-e,L.b+e,y0-WAND,y1+WAND,-0.26,0,'#cfd8e3','#aab8c7',0.8);
-    wandPaar(L.a,L.b,y0-WAND,y0, L.a,L.b,y1,y1+WAND);
+function grundriss3(LF){ const e=CHB/2;                 /* Draufsicht aller Rinnen - daraus wird die Wand */
+  return LF.map(L=>L.waag?{x0:L.a-e,x1:L.b+e,y0:Y3(L.q)-CHB/2,y1:Y3(L.q)+CHB/2}
+                         :{x0:L.q-CHB/2,x1:L.q+CHB/2,y0:Y3(L.b)-e,y1:Y3(L.a)+e}); }
+function wandStuecke(a,b,q0,q1,waag,fuss){              /* Wand laeuft durch, wo keine andere Rinne kreuzt */
+  let teile=[[a,b]];
+  fuss.forEach(f=>{ const fq0=waag?f.y0:f.x0, fq1=waag?f.y1:f.x1;
+    if(fq1<=q0+1e-6||fq0>=q1-1e-6) return;              /* beruehrt diese Wand gar nicht */
+    const s0=waag?f.x0:f.y0, s1=waag?f.x1:f.y1, neu=[];
+    teile.forEach(t=>{ if(s1<=t[0]+1e-6||s0>=t[1]-1e-6){ neu.push(t); return; }
+      if(s0>t[0]+1e-6) neu.push([t[0],Math.min(s0,t[1])]);
+      if(s1<t[1]-1e-6) neu.push([Math.max(s1,t[0]),t[1]]); });
+    teile=neu; });
+  return teile.filter(t=>t[1]-t[0]>0.02); }
+function wandMal(x0,x1,y0,y1,glas){ quader(x0,x1,y0,y1,0,HW,
+  glas?C_GLAS:C_RINNE, glas?'#9fb8cf':'#8aa0b6', 0.8, glas?0.34:1); }
+function laufBauen(L,fuss){ const e=CHB/2, n=L.st.length;
+  if(L.waag){ const yc=Y3(L.q), y0=yc-CHB/2, y1=yc+CHB/2, xa=L.a-e, xb=L.b+e, xm=(xa+xb)/2;
+    quader(xa,xb,y0-WAND,y1+WAND,-0.26,0,'#cfd8e3','#aab8c7',0.8);
+    const vorne=tiefe([xm,y0-WAND/2,HW/2])>tiefe([xm,y1+WAND/2,HW/2]);
+    wandStuecke(xa,xb,y0-WAND,y0,true,fuss).forEach(t=>wandMal(t[0],t[1],y0-WAND,y0,vorne));
+    wandStuecke(xa,xb,y1,y1+WAND,true,fuss).forEach(t=>wandMal(t[0],t[1],y1,y1+WAND,!vorne));
     L.st.forEach((s,i)=>wasserX(s.a-(i?0:e),s.b+(i===n-1?e:0),y0,y0+s.br,zv(s.h0),zv(s.h1))); }
-  else { const xc=L.q, x0=xc-CHB/2, x1=xc+CHB/2, ya=Y3(L.b), yb=Y3(L.a);
-    quader(x0-WAND,x1+WAND,ya-e,yb+e,-0.26,0,'#cfd8e3','#aab8c7',0.8);
-    wandPaar(x0-WAND,x0,ya,yb, x1,x1+WAND,ya,yb);
+  else { const xc=L.q, x0=xc-CHB/2, x1=xc+CHB/2, ya=Y3(L.b)-e, yb=Y3(L.a)+e, ym=(ya+yb)/2;
+    quader(x0-WAND,x1+WAND,ya,yb,-0.26,0,'#cfd8e3','#aab8c7',0.8);
+    const links=tiefe([x0-WAND/2,ym,HW/2])>tiefe([x1+WAND/2,ym,HW/2]);
+    wandStuecke(ya,yb,x0-WAND,x0,false,fuss).forEach(t=>wandMal(x0-WAND,x0,t[0],t[1],links));
+    wandStuecke(ya,yb,x1,x1+WAND,false,fuss).forEach(t=>wandMal(x1,x1+WAND,t[0],t[1],!links));
     L.st.forEach((s,i)=>wasserBox(x0,x1,Y3(s.b)-(i===n-1?e:0),Y3(s.a)+(i?0:e),zv(s.h0))); } }
 function blockBauen(r){ const bl=r.bl, yc=Y3(bl.q), y0=yc-CHB/2+bl.sp, y1=yc+CHB/2, i0=FL.length;
   quader(bl.a,bl.b,y0,y1,0,HW,C_BLOCK,'#8a6a34',1,1);
@@ -597,7 +611,8 @@ function schrittweite(U){ const roh=U/5, p=Math.pow(10,Math.floor(Math.log10(Mat
 function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; BLOCK3=[];
   stelleView();
   const T=grundriss(), G=T.G, st=kanaele(T), xSk=-CHB-1.1;
-  laeufe(st).forEach(laufBauen);
+  const LF=laeufe(st), fuss=grundriss3(LF);
+  LF.forEach(L=>laufBauen(L,fuss));
   T.r.forEach(blockBauen);
   const p=T.pumpe, pyc=Y3(p.y), i0=FL.length;
   quader(p.x0,p.x1,pyc-CHB/2-WAND,pyc+CHB/2+WAND,-0.3,ZMAX+0.35,'#e2e8f0','#94a3b8',1,1);
@@ -806,9 +821,9 @@ $('helpText').innerHTML=
 function bild(){ return TafelShot.rasterize($('wrap'),{exclude:'#bar,#selrow,.hint,.marke',pad:6}); }
 if(window.TafelShot) TafelShot.buttons($('shotBtns'),bild,'btn tafelEdit');
 if(window.TafelTeilen){
-  if(!TafelTeilen.istGeteilt()) TafelTeilen.knopf($('shotBtns'),'staudruck.html',()=>({w:'staudruck',d:D}),{cls:'btn tafelEdit'});
+  if(!TafelTeilen.istGeteilt()) TafelTeilen.knopf($('shotBtns'),'staustufen.html',()=>({w:'staustufen',d:D}),{cls:'btn tafelEdit'});
   else window.addEventListener('load',()=>{
-    TafelTeilen.empfangen().then(p=>{ if(p&&p.w==='staudruck'&&p.d) uebernimm(p.d); })
+    TafelTeilen.empfangen().then(p=>{ if(p&&p.w==='staustufen'&&p.d) uebernimm(p.d); })
       .catch(()=>{}).then(()=>{ TafelTeilen.nurBenutzen(); render(); }); });
 }
 if(window.TafelModus) TafelModus.init({ get:()=>D.edit!==false, set:v=>{ D.edit=v; sync(true); },

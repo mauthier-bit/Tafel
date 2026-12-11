@@ -3346,7 +3346,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
    Figuren & Körper · **Vierecke** · 3D-Koordinatensystem — **3.** GeoGebra-App · CODAP · Diagramm · Zufall ·
    Vierfeldertafel — **4.** Baumdiagramm · Wahrscheinlichkeitsrechner · **Tabellenkalkulation** ·
    Motion-Tracker · **Bewegungsdiagramme** · **Mathe und Physik Geschichte** — **5.** Stromkreis ·
-   **Staudruckmodell** ·
+   **Staustufenmodell** ·
    Optiklabor · Wellenwanne · **Atomphysik** · **Induktion** · **Energieumwandlung** ·
    **Wärme und Teilchen** · **Stoßvorgänge** — **6.** **Video-Physik** · **Audio-Physik** · Messwert-Analyse ·
    **Versuchsprotokoll** · Einheitenumrechner.
@@ -5825,7 +5825,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Öffnen wiederhergestellt („Auf die Tafel“ entfällt, Kopieren bleibt).
   - **🖼 Bild → Tafel** (rechts in der zweiten Zeile, immer sichtbar – auch wenn ein Bauteil ausgewählt ist) legt die Schaltung als Bild neben das Werkzeug; **📋 Kopieren** kopiert sie als
     Bild in die Zwischenablage.
-- **Staudruckmodell** (`staudruck.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
+- **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
   Links das **Schaltbild**, rechts dasselbe als **3D-Modell** – die Rinnen liegen genau über dem Schaltbild,
   der Kreis läuft also wie gezeichnet von Pol zu Pol (kein Rückfluss unter dem Bild).
   Die **Pumpe** ist die Batterie, das **Wasser** die Ladung, jeder **Quader** ein Widerstand: Er nimmt die volle
