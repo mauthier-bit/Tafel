@@ -5838,15 +5838,19 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   in der geteilten Fassung fehlen Lösung und Neu, Prüfen bleibt.
   - **Themenbereiche einzeln:** Die Einheiten sind in **Längen**, **Flächen**, **Volumen**
     (mit den Hohlmaßen ml/l/hl und der Brücke 1 l = 1 dm³) und **Zeit** (s, min, h, d – mit den
-    Faktoren 60, 60 und 24) aufgeteilt. Dazu kommt ab Klasse 6 **Bruch → Dezimalbruch**;
+    Faktoren 60, 60 und 24) aufgeteilt, die Zehnerpotenzen in **10²** (positiver Exponent, ab
+    Klasse 5) und **10⁻²** (negativer Exponent, ab Klasse 6; dort höchstens 10⁻², weil ein
+    Ergebnis nur zwei Nachkommastellen haben darf). Dazu kommt ab Klasse 6 **Bruch → Dezimalbruch**;
     gewählt werden nur Nenner, die 100 teilen, damit die Dezimaldarstellung endet.
   - **Rechenart:** nur Addition und Subtraktion oder nur Multiplikation und Division. Das wirkt auf
     Ganze Zahlen, Brüche und Dezimalbrüche – Umrechnen, Umwandeln und Potenzen kennen keine
     Rechenart und kommen immer vor, solange ihr Bereich angehakt ist. Eine Ausnahme ist das
     Distributivgesetz (a·b + a·c): Es zählt als Multiplikationsaufgabe, obwohl ein Plus darin steht.
-  - Ein Zustand aus einer älteren Fassung (Bereich „Einheiten umrechnen“) behält seine Aufgaben:
-    Sein Haken gilt für alle vier Nachfolger, und **Bruch → Dezimalbruch** bleibt aus – sonst
-    ergäbe dieselbe Rätselnummer auf einmal ein anderes Rätsel.
+  - Ein Zustand aus einer älteren Fassung behält seine Aufgaben, denn gespeichert ist nur die
+    Rätselnummer, nicht das Gitter: Der alte Haken bei „Einheiten umrechnen“ gilt für alle vier
+    Nachfolger, der alte Haken bei „Zehnerpotenzen“ für beide Vorzeichen des Exponenten, und
+    **Bruch → Dezimalbruch** bleibt aus – sonst ergäbe dieselbe Rätselnummer auf einmal ein
+    anderes Rätsel.
 
 - **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
   Die Werte lassen sich mit den Schaltern **R**, **U**, **I** und **P** einzeln ein- und ausblenden. In der zweiten Zeile
