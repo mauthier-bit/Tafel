@@ -6275,6 +6275,13 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     `F: X = … + λ·… + μ·…`, **Normalenform** `G: (X − (1|1|1)) ∘ (0|0|1) = 0` oder durch drei Punkte
     `E: ABC`. Objekte, die auf Punkten aufbauen, ändern sich mit, wenn man den Punkt bearbeitet.
     Die Eingabe wird sofort geprüft (✓ bzw. Fehlermeldung).
+  - **Beispiele** stehen als **Auswahlliste** unter der Eingabe, nach Gruppen geordnet: *Punkte,
+    Geraden, Ebenen, Lotgeraden, Lotebenen*. Ein gewähltes Beispiel landet im Eingabefeld (noch mit ＋ bestätigen), die Liste springt auf „Beispiel …" zurück. Die **Lot-Beispiele passen
+    zueinander**: (2|1|−1) ist Richtungsvektor der Geraden g und zugleich Normalenvektor der Ebene E,
+    man kann also die Lotgerade zu E und die Lotebene zu g nebeneinander zeigen. Dabei sind auch das
+    Lot zur x₁x₂-Ebene, eine Gerade senkrecht zu g, die **Mittelsenkrechte Ebene** zweier Punkte und
+    die Lotebene zu einer Achse. Schaltet man die Achsen auf x y z um, ändern sich Beschriftung
+    **und** eingesetzter Text mit.
   - **Liste:** Farbe antippen = wechseln, ✎ bearbeiten, 👁 ein-/ausblenden, ✕ löschen; Antippen
     hebt das Objekt in der Zeichnung hervor. Unter jeder Ebene steht ihre Koordinatenform.
   - **Darstellung:** Ebenen halbdurchsichtig (am Würfel abgeschnitten oder als **Spurdreieck**),
@@ -6285,9 +6292,19 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Mittelpunkt zweier Punkte; **Punktprobe**, Lotfußpunkt, Spiegelpunkt und **Abstand Punkt–Gerade/Ebene**;
     **Lage zweier Geraden** (identisch, parallel mit Abstand, Schnittpunkt mit Winkel, windschief mit
     Abstand); **Gerade–Ebene** (liegt in, parallel mit Abstand, Schnittpunkt + Schnittwinkel);
-    **Ebene–Ebene** (identisch, parallel mit Abstand, Schnittgerade + Schnittwinkel). Ergebnisse
+    **Ebene–Ebene** (identisch, parallel mit Abstand, Schnittgerade + Schnittwinkel). Ein **Winkel**
+    steht bei jeder Paarung, bei der es einen gibt – auch 0° bei parallelen Objekten und der Winkel
+    der Richtungen bei **windschiefen** Geraden; ein **Abstand** ebenso, inklusive Gemeinlot. Zu
+    Punkt–Gerade gehören jetzt auch **Spiegelpunkt** und ein Knopf für die **Lotgerade**. Ergebnisse
     exakt (Brüche, Wurzeln wie 2√6/3 ≈ 1,633); Schnittpunkte, Lotfußpunkte, Schnittgeraden usw. lassen
     sich mit einem Knopf **einzeichnen**.
+  - **Abstand und Winkel in der Ansicht** (👁-Knopf unter der Rechnung, der Knopf zeigt den aktiven
+    Zustand): Der Abstand wird als **gestrichelte Strecke mit rechtem Winkel** und Beschriftung
+    (z. B. d = √6/3) gezeichnet – bei windschiefen Geraden das **Gemeinlot** mit beiden Lotfüßen –,
+    der Winkel als **Kreisbogen** mit φ, bei 90° als Quadrat. Eine Marke merkt sich nur die beiden
+    Objekte: Ändert man ein Objekt oder dreht die Ansicht, wandert sie mit; wird ein Objekt
+    ausgeblendet, verschwindet sie, wird es gelöscht, verfällt sie. Die Marken werden mit dem
+    Tafel-Projekt gespeichert und reisen über den **Teilen-Link** mit.
 - **Einheitenumrechner** (Mathe & Physik): rechnet gängige physikalische Größen des Schulbetriebs um –
   **Dichte, Stromstärke, Spannung, Widerstand, Länge, Fläche, Volumen, Masse, Geschwindigkeit,
   Beschleunigung, Kraft, Temperatur (°C/K/°F), Impuls, Wärmekapazität, Kapazität, Ladung, Leistung,
