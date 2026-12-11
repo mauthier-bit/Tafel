@@ -5828,13 +5828,25 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
 - **Kreuzzahlrätsel** (`kreuzzahl.html`, Mathe 5–13): ein Kreuzworträtsel, in das nicht Begriffe,
   sondern **Ergebnisse** eingetragen werden – Ziffer für Ziffer, wobei **Komma und Minuszeichen ein
   eigenes Kästchen** bekommen. Wo sich zwei Zahlen kreuzen, muss dasselbe Zeichen stehen; das ist die
-  Probe. Einstellbar sind Jahrgangsstufe, Themenbereiche (je nach Stufe) und Schwierigkeit; die
+  Probe. Einstellbar sind Jahrgangsstufe, Themenbereiche (je nach Stufe), Schwierigkeit und
+  **Rechenart**; die
   Aufgaben kommen aus demselben Generator wie Kopfrechen-Duell und Mattle, gefiltert auf Ergebnisse,
   die sich mit höchstens sechs Zeichen schreiben lassen (ganze Zahlen und endliche Dezimalbrüche mit
   höchstens zwei Nachkommastellen). **Prüfen** färbt richtig und falsch, **Lösung** zeigt alles,
   **Drucken** gibt genau das Blatt aus, das zu sehen ist – mit eingeblendeter Lösung also das
   Lösungsblatt. Das Rätsel entsteht aus einem festen Startwert, der Teilen-Link bleibt deshalb kurz;
   in der geteilten Fassung fehlen Lösung und Neu, Prüfen bleibt.
+  - **Themenbereiche einzeln:** Die Einheiten sind in **Längen**, **Flächen**, **Volumen**
+    (mit den Hohlmaßen ml/l/hl und der Brücke 1 l = 1 dm³) und **Zeit** (s, min, h, d – mit den
+    Faktoren 60, 60 und 24) aufgeteilt. Dazu kommt ab Klasse 6 **Bruch → Dezimalbruch**;
+    gewählt werden nur Nenner, die 100 teilen, damit die Dezimaldarstellung endet.
+  - **Rechenart:** nur Addition und Subtraktion oder nur Multiplikation und Division. Das wirkt auf
+    Ganze Zahlen, Brüche und Dezimalbrüche – Umrechnen, Umwandeln und Potenzen kennen keine
+    Rechenart und kommen immer vor, solange ihr Bereich angehakt ist. Eine Ausnahme ist das
+    Distributivgesetz (a·b + a·c): Es zählt als Multiplikationsaufgabe, obwohl ein Plus darin steht.
+  - Ein Zustand aus einer älteren Fassung (Bereich „Einheiten umrechnen“) behält seine Aufgaben:
+    Sein Haken gilt für alle vier Nachfolger, und **Bruch → Dezimalbruch** bleibt aus – sonst
+    ergäbe dieselbe Rätselnummer auf einmal ein anderes Rätsel.
 
 - **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
   Die Werte lassen sich mit den Schaltern **R**, **U**, **I** und **P** einzeln ein- und ausblenden. In der zweiten Zeile
