@@ -305,6 +305,7 @@
     <button class="btn" id="bReihe" title="dahinter einen Widerstand in Reihe einfügen">+ Reihe</button>
     <button class="btn" id="bPar" title="einen Widerstand parallel dazu einfügen">+ parallel</button>
     <button class="btn rot" id="bWeg" title="diesen Widerstand entfernen">&#10005;</button>
+    <button class="btn" id="bQSeite" style="margin-left:auto;" title="Auf welcher Seite der Rinne stehen die Quader? Außen sieht man den Stau an der Glaswand besser.">Quader rechts</button>
   </div>
 
   <div id="main">
@@ -549,20 +550,93 @@ function stelleView(){ const v=D.view, f=v.az*DEG, e=v.el*DEG;
   Bu=[-Math.sin(e)*Math.cos(f),-Math.sin(e)*Math.sin(f),Math.cos(e)];
   DV=[Math.cos(e)*Math.cos(f),Math.cos(e)*Math.sin(f),Math.sin(e)]; }
 
-/* ---- Flächen ---- */
-let FL=[];
-function punkt(p,r,farbe,t){ FL.push({k:p,r:r,f:farbe,a:1,t:t==null?tiefe(p):t}); }
+/* ---- Flächen und Körper ----
+   Einzelne Flächen nach ihrem Mittelpunkt zu sortieren geht schief: Eine große Wand bekommt
+   dabei leicht einen kleineren Abstand als ein kleiner Quader, der vor ihr steht - der Quader
+   rutscht dann hinter die Wand oder umgekehrt. Das Modell besteht aber ausschließlich aus
+   achsenparallelen Kästen (Wandstücke, Wasserkörper, Quader, Pumpe). Zwei solche Kästen, die
+   sich nicht durchdringen, sind immer entlang mindestens einer Achse getrennt, und entlang
+   dieser Achse sagt die Blickrichtung eindeutig, welcher vorne steht. Aus diesen Paar-Urteilen
+   entsteht eine Reihenfolge (topologische Sortierung), die in jeder Perspektive stimmt.
+   Innerhalb eines Kastens genügt die Mittelpunktstiefe, weil ein Kasten konvex ist. */
+let FL=[], KP=[], KAKT=null;
+function kasten(x0,x1,y0,y1,z0,z1){
+  const k={x0:Math.min(x0,x1),x1:Math.max(x0,x1),y0:Math.min(y0,y1),y1:Math.max(y0,y1),
+           z0:Math.min(z0,z1),z1:Math.max(z0,z1),fl:[]};
+  KP.push(k); return k; }
+function koerper(x0,x1,y0,y1,z0,z1,bau){           /* alles darin gehört zu einem Kasten */
+  const alt=KAKT, k=kasten(x0,x1,y0,y1,z0,z1); KAKT=k;
+  try{ bau(); } finally { KAKT=alt; }
+  return k; }
+function eigenerKasten(pts){ let a=1e9,b=-1e9,c=1e9,d=-1e9,e=1e9,f=-1e9;
+  for(const p of pts){ a=Math.min(a,p[0]); b=Math.max(b,p[0]); c=Math.min(c,p[1]); d=Math.max(d,p[1]);
+    e=Math.min(e,p[2]); f=Math.max(f,p[2]); }
+  return kasten(a,b,c,d,e,f); }
+function punkt(p,r,farbe,k){ const F={k:p,r:r,f:farbe,a:1,t:tiefe(p)};
+  FL.push(F); (k||KAKT||kasten(p[0],p[0],p[1],p[1],p[2],p[2])).fl.push(F); }
 function flaeche(pts,fill,stroke,lw,alpha){ let t=0; for(const p of pts) t+=tiefe(p);
-  FL.push({p:pts,f:fill,s:stroke,w:lw||0,a:alpha==null?1:alpha,t:t/pts.length}); }
+  const F={p:pts,f:fill,s:stroke,w:lw||0,a:alpha==null?1:alpha,t:t/pts.length};
+  FL.push(F); (KAKT||eigenerKasten(pts)).fl.push(F); return F; }
 function quader(x0,x1,y0,y1,z0,z1,fill,stroke,lw,alpha){
+  return koerper(x0,x1,y0,y1,z0,z1,()=>{
   flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],fill,stroke,lw,alpha);
-  flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],fill,stroke,lw,alpha); }
-function malFlaechen(g){ FL.sort((a,b)=>a.t-b.t);
-  FL.forEach(F=>{ g.save(); g.globalAlpha=F.a; g.beginPath();
+  flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],fill,stroke,lw,alpha); }); }
+/* Welcher Kasten steht vorne?  -1 = A hinten, +1 = A vorne, 0 = unentschieden.
+   Entlang einer Achse, die beide Kästen trennt, sagt die Blickrichtung es eindeutig.
+   Trennen mehrere Achsen und widersprechen sie sich, können sich die beiden Kästen auf
+   dem Schirm gar nicht überdecken (sonst gäbe es einen Sehstrahl, der beide trifft, und
+   der kann nicht beiden Achsen zugleich widersprechen) - dann ist die Reihenfolge
+   gleichgültig, und es wird bewusst keine festgelegt. Genau das verhindert Ringschlüsse:
+   mit einer einzelnen "stärksten" Achse hingen vorher 79 von 81 Kästen in einem Ring,
+   und beim Aufbrechen gingen Reihenfolgen verloren, auf die es ankam. */
+function lage(A,B){ let rang=0;
+  const achse=(a0,a1,b0,b1,d)=>{ let s;
+    if(a1<=b0+1e-7) s=-1; else if(b1<=a0+1e-7) s=1; else return 0;
+    if(Math.abs(d)<1e-9) return 0;
+    return (d>0)?s:-s; };
+  const v=[achse(A.x0,A.x1,B.x0,B.x1,DV[0]),
+           achse(A.y0,A.y1,B.y0,B.y1,DV[1]),
+           achse(A.z0,A.z1,B.z0,B.z1,DV[2])];
+  for(const r of v){ if(!r) continue; if(!rang) rang=r; else if(rang!==r) return 0; }
+  return rang; }
+function schirmKasten(k){ let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;
+  for(let a=0;a<2;a++) for(let b=0;b<2;b++) for(let c=0;c<2;c++){
+    const p=[a?k.x1:k.x0, b?k.y1:k.y0, c?k.z1:k.z0], X=dot3(Br,p), Y=dot3(Bu,p);
+    if(X<X0) X0=X; if(X>X1) X1=X; if(Y<Y0) Y0=Y; if(Y>Y1) Y1=Y; }
+  return {X0,X1,Y0,Y1}; }
+function kastenReihe(){ const n=KP.length;
+  const nach=[], grad=new Int32Array(n), drin=new Uint8Array(n), sch=KP.map(schirmKasten);
+  for(let i=0;i<n;i++) nach.push([]);
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    const A=sch[i], B=sch[j];
+    if(A.X1<=B.X0+1e-6||B.X1<=A.X0+1e-6||A.Y1<=B.Y0+1e-6||B.Y1<=A.Y0+1e-6) continue;
+    const r=lage(KP[i],KP[j]);
+    if(r<0){ nach[i].push(j); grad[j]++; } else if(r>0){ nach[j].push(i); grad[i]++; } }
+  const tief=KP.map(k=>tiefe([(k.x0+k.x1)/2,(k.y0+k.y1)/2,(k.z0+k.z1)/2]));
+  const frei=[]; for(let i=0;i<n;i++) if(!grad[i]) frei.push(i);
+  const aus=[];
+  while(aus.length<n){
+    if(!frei.length){                      /* Ringschluss: das hinterste der übrigen freigeben */
+      let b=-1; for(let i=0;i<n;i++) if(!drin[i]&&(b<0||tief[i]<tief[b])) b=i;
+      if(b<0) break; frei.push(b); }
+    let bi=0; for(let q=1;q<frei.length;q++) if(tief[frei[q]]<tief[frei[bi]]) bi=q;
+    const i=frei.splice(bi,1)[0]; if(drin[i]) continue; drin[i]=1; aus.push(KP[i]);
+    nach[i].forEach(j=>{ if(!drin[j] && --grad[j]<=0) frei.push(j); }); }
+  for(let i=0;i<n;i++) if(!drin[i]) aus.push(KP[i]);
+  return aus; }
+function reiheNacharbeiten(reihe){ const n=reihe.length;
+  for(let runde=0;runde<4;runde++){ let getauscht=false;
+    for(let i=0;i+1<n;i++){ const r=lage(reihe[i],reihe[i+1]);
+      if(r>0){ const h=reihe[i]; reihe[i]=reihe[i+1]; reihe[i+1]=h; getauscht=true; } }
+    if(!getauscht) break; }
+  return reihe; }
+function malFlaechen(g){ const reihe=reiheNacharbeiten(kastenReihe()), alle=[];
+  reihe.forEach(k=>{ k.fl.sort((a,b)=>(a.k?1:0)-(b.k?1:0) || a.t-b.t); k.fl.forEach(F=>alle.push(F)); });
+  alle.forEach(F=>{ g.save(); g.globalAlpha=F.a; g.beginPath();
     if(F.k){ const q=P2(F.k); g.arc(q[0],q[1],F.r,0,7); g.fillStyle=F.f; g.fill(); g.restore(); return; }
     F.p.forEach((p,i)=>{ const q=P2(p); if(i) g.lineTo(q[0],q[1]); else g.moveTo(q[0],q[1]); });
     g.closePath();
@@ -573,7 +647,6 @@ function halo(g,s,x,y,farbe,px,fett,al,bl){ schrift(g,px,fett); g.save();
   g.textAlign=al||'center'; g.textBaseline=bl||'middle';
   g.lineWidth=Math.max(2.5,px*0.32); g.strokeStyle='rgba(255,255,255,.92)'; g.lineJoin='round'; g.strokeText(s,x,y);
   g.fillStyle=farbe; g.fillText(s,x,y); g.restore(); }
-function vorn(i0,x,y,z){ const t=tiefe([x,y,z]); for(let i=i0;i<FL.length;i++) FL[i].t=t; }
 
 /* ---- Kanalstücke und Läufe ---- */
 function kanaele(T){ const st=[];
@@ -599,6 +672,7 @@ function laeufe(st){ const grp=new Map(), aus=[];
       else { L={waag:s.waag,q:s.q,a:s.a,b:s.b,st:[s]}; aus.push(L); } }); });
   return aus; }
 function wasserX(x0,x1,y0,y1,zA,zB,o){ o=o||{};
+  return koerper(x0,x1,y0,y1,0,Math.max(zA,zB),()=>{
   if(!o.fernA)
     flaeche([[x0,y0,0],[x1,y0,0],[x1,y0,zB],[x0,y0,zA]],C_WASSER,null,0,1);
   if(!o.fern)                             /* an dieser Seite steht der Quader - dort kein Wasser */
@@ -607,9 +681,11 @@ function wasserX(x0,x1,y0,y1,zA,zB,o){ o=o||{};
     flaeche([[x0,y0,0],[x0,y1,0],[x0,y1,zA],[x0,y0,zA]],C_WASSER,null,0,1);
   if(!o.kB)
     flaeche([[x1,y0,0],[x1,y1,0],[x1,y1,zB],[x1,y0,zB]],C_WASSER,null,0,1);
-  flaeche([[x0,y0,zA],[x1,y0,zB],[x1,y1,zB],[x0,y1,zA]],C_WASSER_OBEN,null,0,1); }
-function wasserBox(x0,x1,y0,y1,z){ quader(x0,x1,y0,y1,0,z,C_WASSER,null,0,1);
-  flaeche([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],C_WASSER_OBEN,null,0,1); }
+  flaeche([[x0,y0,zA],[x1,y0,zB],[x1,y1,zB],[x0,y1,zA]],C_WASSER_OBEN,null,0,1); }); }
+function wasserBox(x0,x1,y0,y1,z){
+  return koerper(x0,x1,y0,y1,0,z,()=>{
+    quader(x0,x1,y0,y1,0,z,C_WASSER,null,0,1);
+    flaeche([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],C_WASSER_OBEN,null,0,1); }); }
 function grundriss3(LF){ const e=CHB/2;                 /* Draufsicht aller Rinnen - daraus wird die Wand */
   return LF.map(L=>L.waag?{x0:L.a-e,x1:L.b+e,y0:Y3(L.q)-CHB/2,y1:Y3(L.q)+CHB/2}
                          :{x0:L.q-CHB/2,x1:L.q+CHB/2,y0:Y3(L.b)-e,y1:Y3(L.a)+e}); }
@@ -640,12 +716,12 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
       wandMal(t[0],t[1],y0-WAND,y0,glasig(mx,y0-WAND/2,mx,yc)); });
     wandStuecke(xa-uA,xb+uB,y1,y1+WAND,true,fuss).forEach(t=>{ const mx=klX((t[0]+t[1])/2);
       wandMal(t[0],t[1],y1,y1+WAND,glasig(mx,y1+WAND/2,mx,yc)); });
+    const eA=anschluss(fuss,idx,xa+e/2,yc)?e:0, eB=anschluss(fuss,idx,xb-e/2,yc)?e:0;
     L.st.forEach((s,i)=>{ const vor=L.st[i-1], nach=L.st[i+1];
       const wA=(s.eng&&!s.bp)?y1-s.br:y0;                /* das Wasser liegt neben dem Quader */
-      wasserX(s.a-(i?0:e),s.b+(i===n-1?e:0),wA,wA+s.br,zv(s.h0),zv(s.h1),
+      s.kw=wasserX(s.a-(i?0:eA),s.b+(i===n-1?eB:0),wA,wA+s.br,zv(s.h0),zv(s.h1),
         {fern:!!(s.eng&&s.bp), fernA:!!(s.eng&&!s.bp),
-         kA:!!(s.eng||(vor&&vor.eng)), kB:!!(s.eng||(nach&&nach.eng))});
-      s.tw=FL[FL.length-1].t; }); }
+         kA:!!(s.eng||(vor&&vor.eng)), kB:!!(s.eng||(nach&&nach.eng))}); }); }
   else { const xc=L.q, x0=xc-CHB/2, x1=xc+CHB/2, ya=Y3(L.b)-e, yb=Y3(L.a)+e, ym=(ya+yb)/2;
     quader(x0-WAND,x1+WAND,ya,yb,-0.26,0,'#cfd8e3','#aab8c7',0.8);
     const klY=v=>Math.min(yb,Math.max(ya,v));
@@ -653,36 +729,32 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
       wandMal(x0-WAND,x0,t[0],t[1],glasig(x0-WAND/2,my,xc,my)); });
     wandStuecke(ya,yb,x1,x1+WAND,false,fuss).forEach(t=>{ const my=klY((t[0]+t[1])/2);
       wandMal(x1,x1+WAND,t[0],t[1],glasig(x1+WAND/2,my,xc,my)); });
-    L.st.forEach((s,i)=>{ wasserBox(x0,x1,Y3(s.b)-(i===n-1?e:0),Y3(s.a)+(i?0:e),zv(s.h0));
-      s.tw=FL[FL.length-1].t; }); } }
-function blockBauen(r){ const bl=r.bl, yc=Y3(bl.q), i0=FL.length,
+    const eA=anschluss(fuss,idx,xc,ya+e/2)?e:0, eB=anschluss(fuss,idx,xc,yb-e/2)?e:0;
+    L.st.forEach((s,i)=>{ s.kw=wasserBox(x0,x1,Y3(s.b)-(i===n-1?eA:0),Y3(s.a)+(i?0:eB),zv(s.h0)); }); } }
+function blockBauen(r){ const bl=r.bl, yc=Y3(bl.q),
   y0=bl.bp?(yc-CHB/2+bl.sp):(yc-CHB/2), y1=bl.bp?(yc+CHB/2):(yc+CHB/2-bl.sp);
-  quader(bl.a,bl.b,y0,y1,0,HW,C_BLOCK,'#8a6a34',1,1);
-  flaeche([[bl.a,y0,HW],[bl.b,y0,HW],[bl.b,y1,HW],[bl.a,y1,HW]],C_BLOCK_OBEN,'#8a6a34',1,1);
-  const xm=(bl.a+bl.b)/2, yN=yc-CHB/2-WAND-0.05, yF=yc+CHB/2+WAND+0.05;
-  /* Beim Drehen wechselt die Betrachterseite: immer die naehere Wand nehmen,
-     sonst verschwindet der Quader hinter dem Wasser seiner eigenen Rinne. */
-  vorn(i0,xm,tiefe([xm,yN,HW+0.05])>tiefe([xm,yF,HW+0.05])?yN:yF,HW+0.05);
+  koerper(bl.a,bl.b,y0,y1,0,HW,()=>{
+    quader(bl.a,bl.b,y0,y1,0,HW,C_BLOCK,'#8a6a34',1,1);
+    flaeche([[bl.a,y0,HW],[bl.b,y0,HW],[bl.b,y1,HW],[bl.a,y1,HW]],C_BLOCK_OBEN,'#8a6a34',1,1); });
   BLOCK3.push({id:r.n.id,p:[(bl.a+bl.b)/2,yc,HW+0.12]}); }
 
 /* ---- Modell zeichnen ---- */
 let BLOCK3=[], TZEIT=0;
 function schrittweite(U){ const roh=U/5, p=Math.pow(10,Math.floor(Math.log10(Math.max(1e-6,roh))));
   const k=[1,2,2.5,5,10].find(q=>roh<=q*p); return (k||10)*p; }
-function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; BLOCK3=[];
+function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=null; BLOCK3=[];
   stelleView();
   const T=grundriss(), G=T.G, st=kanaele(T), xSk=-CHB-1.1;
   const LF=laeufe(st), fuss=grundriss3(LF);
   LF.forEach((L,i)=>laufBauen(L,fuss,i));
   T.r.forEach(blockBauen);
-  const p=T.pumpe, pyc=Y3(p.y), i0=FL.length;
-  quader(p.x0,p.x1,pyc-CHB/2-WAND,pyc+CHB/2+WAND,-0.3,ZMAX+0.35,'#e2e8f0','#94a3b8',1,1);
-  vorn(i0,(p.x0+p.x1)/2,pyc-CHB/2-WAND-0.05,HW+0.05);
+  const p=T.pumpe, pyc=Y3(p.y);
+  quader(p.x0,p.x1,pyc-CHB/2,pyc+CHB/2,0,ZMAX+0.35,'#e2e8f0','#94a3b8',1,1);
   /* Der Ausschnitt kommt aus den wirklich gezeichneten Flaechen - sonst bleibt viel Rand leer */
   let mnX=1e9,mxX=-1e9,mnY=1e9,mxY=-1e9;
   const merk=p2=>{ const X=dot3(Br,p2), Y=dot3(Bu,p2);
     mnX=Math.min(mnX,X); mxX=Math.max(mxX,X); mnY=Math.min(mnY,Y); mxY=Math.max(mxY,Y); };
-  FL.forEach(F=>F.p.forEach(merk));
+  FL.forEach(F=>{ if(F.p) F.p.forEach(merk); });
   merk([xSk-0.9,Y3(T.yB)-CHB/2,zv(D.U)]); merk([xSk-0.9,Y3(T.yB)-CHB/2,zv(0)]);
   T.r.forEach(r=>merk([(r.bl.a+r.bl.b)/2,Y3(r.bl.q),HW+1.05]));
   const v=D.view;
@@ -693,15 +765,30 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; BLOCK3=[];
   let vmax=1e-6;
   st.forEach(s=>{ const zm=Math.max(.05,(zv(s.h0)+zv(s.h1))/2);
     s.A=Math.max(.05,s.br)*zm; s.v=Math.abs(s.I)/s.A; s.L=Math.max(.05,s.b-s.a); vmax=Math.max(vmax,s.v); });
-  const vs=2.2/vmax, rad=Math.max(1.3,SK*0.030);
-  st.forEach(s=>{ const anz=Math.max(1,Math.min(22,Math.round(2.4*s.A*s.L))), ph=(s.vor*s.v*vs*TZEIT)/s.L;
+  const vs=2.2/vmax, rad=Math.max(1.6,SK*0.034);
+  /* Die Teilchen schwimmen auf dem Wasser. Ihre Anzahl hing früher am Volumen des Stücks -
+     kurze Stücke (der Spalt neben einem Quader, die Ecken) bekamen dadurch ein einziges
+     Teilchen, das meist gerade außerhalb lag: Diese Flächen blieben leer. Jetzt entscheidet
+     die Länge, und jedes Stück bekommt mindestens drei. Gezeichnet werden sie nach dem
+     Wasser ihres eigenen Kanals, sonst verdeckt dessen vordere Fläche die hinteren. */
+  st.forEach(s=>{ const anz=Math.max(4,Math.min(30,Math.round(5*s.L+3))), ph=(s.vor*s.v*vs*TZEIT)/s.L;
     /* Neben dem Quader liegt das Wasser nur im Spalt - die Teilchen gehoeren dorthin, nicht in den Quader. */
     const wa=(s.eng&&!s.bp)?(CHB/2-s.br):(-CHB/2);
+    /* Welche der beiden Seitenwände des Wassers schaut uns an? Von außen sieht man vor allem
+       diese große Fläche; Teilchen in der Mitte der Rinne landen nie darauf. Die Hälfte der
+       Teilchen wird deshalb direkt an diese Wand gelegt, die andere Hälfte auf den Spiegel -
+       so zeigt jede sichtbare Wasserfläche die Strömung, aus welcher Richtung man auch schaut. */
+    const wm=s.a+s.L/2;
+    const pA=s.waag?[wm,Y3(s.q)+wa,1]:[s.q+wa,Y3(wm),1];
+    const pB=s.waag?[wm,Y3(s.q)+wa+s.br,1]:[s.q+wa+s.br,Y3(wm),1];
+    const fnah=(tiefe(pA)>tiefe(pB))?0.03:0.97;
     for(let i=0;i<anz;i++){ let t=((i+0.5)/anz+ph)%1; if(t<0) t+=1;
-      const fq=0.18+0.64*((i*0.6180339887)%1), z=zv(s.h0)+(zv(s.h1)-zv(s.h0))*t+0.02;
+      const spiegel=zv(s.h0)+(zv(s.h1)-zv(s.h0))*t;
+      const anWand=(i%2)===1;
+      const fq=anWand?fnah:(0.22+0.56*((i*0.6180339887)%1));
+      const z=anWand?spiegel*(0.18+0.60*((i*0.3819660113)%1)):spiegel+0.03;
       const w=s.a+t*s.L;
-      punkt(s.waag?[w,Y3(s.q)+wa+fq*s.br,z]:[s.q+wa+fq*s.br,Y3(w),z],rad,'rgba(255,255,255,.85)',
-            s.tw==null?null:s.tw+0.004); } });
+      punkt(s.waag?[w,Y3(s.q)+wa+fq*s.br,z]:[s.q+wa+fq*s.br,Y3(w),z],rad,'rgba(255,255,255,.92)',s.kw); } });
   malFlaechen(g);
   /* ---- Beschriftung ---- */
   const fs=Math.max(9,Math.min(SK*0.34,20));
@@ -765,6 +852,7 @@ function knoepfe(){ const a=ansicht();
   $('segWerte').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!D['z'+b.dataset.w]));
   $('bFluss').classList.toggle('on',!!D.fliessen);
   $('qSeite').value=D.qRechts?'r':'l';
+  $('bQSeite').textContent='Quader '+(D.qRechts?'rechts':'links');
   $('uTxt').textContent=vS(D.U); if(document.activeElement!==$('uRange')) $('uRange').value=D.U;
   $('cNiv').checked=!!D.niveau; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
   $('vorlage').value=''; }
@@ -818,6 +906,7 @@ $('blende').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true;
 for(const [id,d] of [['bFm',-1],['bFp',1]]) $(id).onclick=()=>{ D.fontSize=Math.max(10,Math.min(30,(D.fontSize||15)+d)); render(); sync(true); };
 $('bBlick').onclick=()=>{ D.view=blickVorgabe(); render(); sync(true); };
 $('qSeite').onchange=()=>{ D.qRechts=$('qSeite').value==='r'; render(); sync(true); };
+$('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
   D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.skala=s.skala;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.view=s.view; D.fontSize=s.fontSize;
