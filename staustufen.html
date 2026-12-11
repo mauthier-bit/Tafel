@@ -577,14 +577,21 @@ function punkt(p,r,farbe,k){ const F={k:p,r:r,f:farbe,a:1,t:tiefe(p)};
 function flaeche(pts,fill,stroke,lw,alpha){ let t=0; for(const p of pts) t+=tiefe(p);
   const F={p:pts,f:fill,s:stroke,w:lw||0,a:alpha==null?1:alpha,t:t/pts.length};
   FL.push(F); (KAKT||eigenerKasten(pts)).fl.push(F); return F; }
+/* Ein Quader gehoert in den Kasten, in dem er gezeichnet wird - er macht keinen eigenen auf.
+   Sonst entstehen zwei deckungsgleiche Kaesten (aussen die Wasseroberflaeche und die Teilchen,
+   innen die Seitenflaechen). Deckungsgleiche Kaesten trennt keine Achse, ihre Reihenfolge ist
+   also beliebig - und stand der innere vorn, verdeckten die dunklen Seitenflaechen des Wassers
+   genau die Teilchen, die darauf schwimmen sollten. Das war in jeder Blickrichtung gleich. */
 function quader(x0,x1,y0,y1,z0,z1,fill,stroke,lw,alpha){
-  return koerper(x0,x1,y0,y1,z0,z1,()=>{
+  const mal=()=>{
   flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],fill,stroke,lw,alpha);
-  flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],fill,stroke,lw,alpha); }); }
+  flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],fill,stroke,lw,alpha); };
+  if(KAKT){ mal(); return KAKT; }
+  return koerper(x0,x1,y0,y1,z0,z1,mal); }
 /* Welcher Kasten steht vorne?  -1 = A hinten, +1 = A vorne, 0 = unentschieden.
    Entlang einer Achse, die beide Kästen trennt, sagt die Blickrichtung es eindeutig.
    Trennen mehrere Achsen und widersprechen sie sich, können sich die beiden Kästen auf
@@ -766,27 +773,23 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
   st.forEach(s=>{ const zm=Math.max(.05,(zv(s.h0)+zv(s.h1))/2);
     s.A=Math.max(.05,s.br)*zm; s.v=Math.abs(s.I)/s.A; s.L=Math.max(.05,s.b-s.a); vmax=Math.max(vmax,s.v); });
   const vs=2.2/vmax, rad=Math.max(1.6,SK*0.034);
-  /* Die Teilchen schwimmen auf dem Wasser. Ihre Anzahl hing früher am Volumen des Stücks -
-     kurze Stücke (der Spalt neben einem Quader, die Ecken) bekamen dadurch ein einziges
-     Teilchen, das meist gerade außerhalb lag: Diese Flächen blieben leer. Jetzt entscheidet
-     die Länge, und jedes Stück bekommt mindestens drei. Gezeichnet werden sie nach dem
-     Wasser ihres eigenen Kanals, sonst verdeckt dessen vordere Fläche die hinteren. */
-  st.forEach(s=>{ const anz=Math.max(4,Math.min(30,Math.round(5*s.L+3))), ph=(s.vor*s.v*vs*TZEIT)/s.L;
+  /* Die Teilchen sitzen im Wasser: die eine Hälfte schwimmt oben auf, die andere steht quer
+     und in der Höhe verteilt im Wasserkörper. Weil sie nach den Flächen ihres eigenen
+     Wasserkörpers gezeichnet werden, sind sie auf jeder sichtbaren Wasserfläche zu sehen -
+     auf dem Spiegel von oben und auf der großen Seitenfläche von der Seite.
+     Die Anzahl richtet sich nach der Fläche, die das Stück höchstens zeigen kann
+     (Länge mal der größeren von Breite und Wassertiefe), damit überall gleich viel los ist:
+     Früher hing sie allein an der Länge und war bei 30 gedeckelt - eine lange, tiefe Rinne
+     blieb dadurch fast leer. */
+  st.forEach(s=>{ const zm=Math.max(.05,(zv(s.h0)+zv(s.h1))/2);
+    const anz=Math.max(5,Math.min(70,Math.round(2.6*s.L*Math.max(s.br,zm)))), ph=(s.vor*s.v*vs*TZEIT)/s.L;
     /* Neben dem Quader liegt das Wasser nur im Spalt - die Teilchen gehoeren dorthin, nicht in den Quader. */
     const wa=(s.eng&&!s.bp)?(CHB/2-s.br):(-CHB/2);
-    /* Welche der beiden Seitenwände des Wassers schaut uns an? Von außen sieht man vor allem
-       diese große Fläche; Teilchen in der Mitte der Rinne landen nie darauf. Die Hälfte der
-       Teilchen wird deshalb direkt an diese Wand gelegt, die andere Hälfte auf den Spiegel -
-       so zeigt jede sichtbare Wasserfläche die Strömung, aus welcher Richtung man auch schaut. */
-    const wm=s.a+s.L/2;
-    const pA=s.waag?[wm,Y3(s.q)+wa,1]:[s.q+wa,Y3(wm),1];
-    const pB=s.waag?[wm,Y3(s.q)+wa+s.br,1]:[s.q+wa+s.br,Y3(wm),1];
-    const fnah=(tiefe(pA)>tiefe(pB))?0.03:0.97;
     for(let i=0;i<anz;i++){ let t=((i+0.5)/anz+ph)%1; if(t<0) t+=1;
       const spiegel=zv(s.h0)+(zv(s.h1)-zv(s.h0))*t;
-      const anWand=(i%2)===1;
-      const fq=anWand?fnah:(0.22+0.56*((i*0.6180339887)%1));
-      const z=anWand?spiegel*(0.18+0.60*((i*0.3819660113)%1)):spiegel+0.03;
+      const oben=(i%2)===0;
+      const fq=0.1+0.8*((i*0.6180339887)%1);                  /* quer durch die Rinne */
+      const z=oben?spiegel+0.03:spiegel*(0.12+0.76*((i*0.3819660113)%1));
       const w=s.a+t*s.L;
       punkt(s.waag?[w,Y3(s.q)+wa+fq*s.br,z]:[s.q+wa+fq*s.br,Y3(w),z],rad,'rgba(255,255,255,.92)',s.kw); } });
   malFlaechen(g);
