@@ -455,6 +455,18 @@ function groesse(n){ if(n.t==='w') return {w:EW,h:EH};
   const gs=n.k.map(groesse);
   if(n.t==='reihe') return {w:gs.reduce((s,q)=>s+q.w,0),h:Math.max.apply(null,gs.map(q=>q.h))};
   return {w:Math.max.apply(null,gs.map(q=>q.w))+2*ZW,h:gs.reduce((s,q)=>s+q.h,0)}; }
+/* Eine Sammelschiene fuehrt nicht ueberall denselben Strom: Das Wasser tritt in der Mitte ein
+   (bzw. tritt dort aus) und teilt sich. Jedes Stueck zwischen zwei Abzweigen fuehrt deshalb nur
+   den Strom der dahinter liegenden Zweige - und laeuft in die passende Richtung. */
+function schiene(T,xb,zw,ym,h,ein){
+  const pkt=zw.map(z=>z.y).concat([ym]).sort((p,q)=>p-q);
+  for(let k=0;k+1<pkt.length;k++){ const yA=pkt[k], yB=pkt[k+1]; if(yB-yA<1e-6) continue;
+    const mitte=(yA+yB)/2, oben=mitte<ym;
+    let I=0; zw.forEach(z=>{ if(oben?(z.y<mitte):(z.y>mitte)) I+=z.I; });
+    if(I<1e-9) continue;
+    const hin=oben?ein:!ein;                       /* hin = von yB nach yA, also nach oben */
+    T.d.push(hin?{x0:xb,y0:yB,x1:xb,y1:yA,h:h,I:I,bus:true}
+                :{x0:xb,y0:yA,x1:xb,y1:yB,h:h,I:I,bus:true}); } }
 function netzBau(n,x,y,w,h,T,hIn){ const ym=y+h/2, e=erg(n);
   if(n.t==='w'){ const bx=x+(w-BW)/2, hOut=hIn-e.U;
     T.r.push({n:n,x:bx,y:ym,hIn:hIn,hOut:hOut,I:e.I});
@@ -467,9 +479,9 @@ function netzBau(n,x,y,w,h,T,hIn){ const ym=y+h/2, e=erg(n);
     return ym; }
   const tot=gs.reduce((s,q)=>s+q.h,0)||1, f=h/tot, hOut=hIn-e.U; let cy=y; const ys=[];
   n.k.forEach((c,i)=>{ const ch=gs[i].h*f; ys.push(netzBau(c,x+ZW,cy,w-2*ZW,ch,T,hIn)); cy+=ch; });
-  const y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys);
-  T.d.push({x0:x+ZW,y0:y0,x1:x+ZW,y1:y1,h:hIn,I:e.I,bus:true});
-  T.d.push({x0:x+w-ZW,y0:y0,x1:x+w-ZW,y1:y1,h:hOut,I:e.I,bus:true});
+  const zw=n.k.map((c,i)=>({y:ys[i],I:Math.abs(erg(c).I)}));
+  schiene(T,x+ZW,zw,ym,hIn,true);                  /* Zuleitung: aus der Mitte zu den Zweigen */
+  schiene(T,x+w-ZW,zw,ym,hOut,false);              /* Ableitung: von den Zweigen in die Mitte */
   T.d.push({x0:x,y0:ym,x1:x+ZW,y1:ym,h:hIn,I:e.I});
   T.d.push({x0:x+w-ZW,y0:ym,x1:x+w,y1:ym,h:hOut,I:e.I});
   return ym; }
@@ -539,6 +551,7 @@ function stelleView(){ const v=D.view, f=v.az*DEG, e=v.el*DEG;
 
 /* ---- Flächen ---- */
 let FL=[];
+function punkt(p,r,farbe,t){ FL.push({k:p,r:r,f:farbe,a:1,t:t==null?tiefe(p):t}); }
 function flaeche(pts,fill,stroke,lw,alpha){ let t=0; for(const p of pts) t+=tiefe(p);
   FL.push({p:pts,f:fill,s:stroke,w:lw||0,a:alpha==null?1:alpha,t:t/pts.length}); }
 function quader(x0,x1,y0,y1,z0,z1,fill,stroke,lw,alpha){
@@ -550,6 +563,7 @@ function quader(x0,x1,y0,y1,z0,z1,fill,stroke,lw,alpha){
   flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],fill,stroke,lw,alpha); }
 function malFlaechen(g){ FL.sort((a,b)=>a.t-b.t);
   FL.forEach(F=>{ g.save(); g.globalAlpha=F.a; g.beginPath();
+    if(F.k){ const q=P2(F.k); g.arc(q[0],q[1],F.r,0,7); g.fillStyle=F.f; g.fill(); g.restore(); return; }
     F.p.forEach((p,i)=>{ const q=P2(p); if(i) g.lineTo(q[0],q[1]); else g.moveTo(q[0],q[1]); });
     g.closePath();
     if(F.f){ g.fillStyle=F.f; g.fill(); }
@@ -630,7 +644,8 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
       const wA=(s.eng&&!s.bp)?y1-s.br:y0;                /* das Wasser liegt neben dem Quader */
       wasserX(s.a-(i?0:e),s.b+(i===n-1?e:0),wA,wA+s.br,zv(s.h0),zv(s.h1),
         {fern:!!(s.eng&&s.bp), fernA:!!(s.eng&&!s.bp),
-         kA:!!(s.eng||(vor&&vor.eng)), kB:!!(s.eng||(nach&&nach.eng))}); }); }
+         kA:!!(s.eng||(vor&&vor.eng)), kB:!!(s.eng||(nach&&nach.eng))});
+      s.tw=FL[FL.length-1].t; }); }
   else { const xc=L.q, x0=xc-CHB/2, x1=xc+CHB/2, ya=Y3(L.b)-e, yb=Y3(L.a)+e, ym=(ya+yb)/2;
     quader(x0-WAND,x1+WAND,ya,yb,-0.26,0,'#cfd8e3','#aab8c7',0.8);
     const klY=v=>Math.min(yb,Math.max(ya,v));
@@ -638,7 +653,8 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
       wandMal(x0-WAND,x0,t[0],t[1],glasig(x0-WAND/2,my,xc,my)); });
     wandStuecke(ya,yb,x1,x1+WAND,false,fuss).forEach(t=>{ const my=klY((t[0]+t[1])/2);
       wandMal(x1,x1+WAND,t[0],t[1],glasig(x1+WAND/2,my,xc,my)); });
-    L.st.forEach((s,i)=>wasserBox(x0,x1,Y3(s.b)-(i===n-1?e:0),Y3(s.a)+(i?0:e),zv(s.h0))); } }
+    L.st.forEach((s,i)=>{ wasserBox(x0,x1,Y3(s.b)-(i===n-1?e:0),Y3(s.a)+(i?0:e),zv(s.h0));
+      s.tw=FL[FL.length-1].t; }); } }
 function blockBauen(r){ const bl=r.bl, yc=Y3(bl.q), i0=FL.length,
   y0=bl.bp?(yc-CHB/2+bl.sp):(yc-CHB/2), y1=bl.bp?(yc+CHB/2):(yc+CHB/2-bl.sp);
   quader(bl.a,bl.b,y0,y1,0,HW,C_BLOCK,'#8a6a34',1,1);
@@ -673,19 +689,20 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; BLOCK3=[];
   SK=Math.max(4,v.zoom*Math.min(m.w*0.95/Math.max(0.1,mxX-mnX),m.h*0.88/Math.max(0.1,mxY-mnY)));
   CX=m.w/2-(mnX+mxX)/2*SK+v.px; CY=m.h/2+(mnY+mxY)/2*SK+v.py;
   BLOCK3=BLOCK3.map(b=>{ const q=P2(b.p); return {id:b.id,x:q[0],y:q[1]}; });
-  malFlaechen(g);
-  /* ---- Wasserteilchen ---- */
+  /* ---- Wasserteilchen: in die Flaechenliste, damit sie hinter Waenden verschwinden ---- */
   let vmax=1e-6;
   st.forEach(s=>{ const zm=Math.max(.05,(zv(s.h0)+zv(s.h1))/2);
     s.A=Math.max(.05,s.br)*zm; s.v=Math.abs(s.I)/s.A; s.L=Math.max(.05,s.b-s.a); vmax=Math.max(vmax,s.v); });
-  const vs=2.2/vmax;
-  g.save(); g.fillStyle='rgba(255,255,255,.85)';
+  const vs=2.2/vmax, rad=Math.max(1.3,SK*0.030);
   st.forEach(s=>{ const anz=Math.max(1,Math.min(22,Math.round(2.4*s.A*s.L))), ph=(s.vor*s.v*vs*TZEIT)/s.L;
+    /* Neben dem Quader liegt das Wasser nur im Spalt - die Teilchen gehoeren dorthin, nicht in den Quader. */
+    const wa=(s.eng&&!s.bp)?(CHB/2-s.br):(-CHB/2);
     for(let i=0;i<anz;i++){ let t=((i+0.5)/anz+ph)%1; if(t<0) t+=1;
       const fq=0.18+0.64*((i*0.6180339887)%1), z=zv(s.h0)+(zv(s.h1)-zv(s.h0))*t+0.02;
-      const w=s.a+t*s.L, pkt=s.waag?[w,Y3(s.q)-CHB/2+fq*s.br,z]:[s.q-CHB/2+fq*CHB,Y3(w),z];
-      const o=P2(pkt); g.beginPath(); g.arc(o[0],o[1],Math.max(1.3,SK*0.030),0,7); g.fill(); } });
-  g.restore();
+      const w=s.a+t*s.L;
+      punkt(s.waag?[w,Y3(s.q)+wa+fq*s.br,z]:[s.q+wa+fq*s.br,Y3(w),z],rad,'rgba(255,255,255,.85)',
+            s.tw==null?null:s.tw+0.004); } });
+  malFlaechen(g);
   /* ---- Beschriftung ---- */
   const fs=Math.max(9,Math.min(SK*0.34,20));
   const pfeilSenk=(x,y,za,zb,farbe,beschr)=>{ const a=P2([x,y,za]), b2=P2([x,y,zb]);
