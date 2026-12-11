@@ -379,7 +379,8 @@
       <select id="ballQ" class="btn" style="flex:0 0 auto;">
         <option value="0.5">0,5 C</option><option value="1">1 C</option><option value="2">2 C</option>
       </select></div>
-    <label class="hak zeile"><input type="checkbox" id="cNiv"><span>Niveaulinien und Höhenpfeile zeigen</span></label>
+    <label class="hak zeile"><input type="checkbox" id="cNiv"><span>Niveaulinien zeigen (gestrichelt)</span></label>
+    <label class="hak zeile"><input type="checkbox" id="cHPf"><span>Höhenpfeile zeigen (die Spannung)</span></label>
     <label class="hak zeile"><input type="checkbox" id="cSkala"><span>Spannungsskala am linken Rand</span></label>
     <label class="hak zeile"><input type="checkbox" id="cPfeil"><span>Strompfeile in der Rinne</span></label>
     <label class="hak zeile"><input type="checkbox" id="cTab"><span>Wertetabelle unter der Zeichnung</span></label>
@@ -452,7 +453,7 @@ const artVon=n=>(n&&ARTEN[n.art])?n.art:'q';
 function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
-  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, skala:true, pfeile:true, tabelle:true,
+  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:true, pfeile:true, tabelle:true,
   ana:false, ballQ:1, vm:[], groessen:'el',
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
@@ -760,6 +761,11 @@ function eigenerKasten(pts){ let a=1e9,b=-1e9,c=1e9,d=-1e9,e=1e9,f=-1e9;
   return kasten(a,b,c,d,e,f); }
 function punkt(p,r,farbe,k){ const F={k:p,r:r,f:farbe,a:1,t:tiefe(p)};
   FL.push(F); (k||KAKT||kasten(p[0],p[0],p[1],p[1],p[2],p[2])).fl.push(F); }
+/* Eine Marke malt sich selbst (Pfeil, Beschriftung) und wird dabei wie eine Flaeche
+   nach Tiefe einsortiert - so verschwindet sie hinter einer Wand, vor der sie liegt.
+   Der Punkt p bestimmt nur die Tiefe; gemalt wird, was die Funktion malt. */
+function marke(p,mal){ const F={m:mal,a:1,t:tiefe(p)};
+  FL.push(F); (KAKT||kasten(p[0],p[0],p[1],p[1],p[2],p[2])).fl.push(F); return F; }
 function flaeche(pts,fill,stroke,lw,alpha){ let t=0; for(const p of pts) t+=tiefe(p);
   const F={p:pts,f:fill,s:stroke,w:lw||0,a:alpha==null?1:alpha,t:t/pts.length};
   FL.push(F); (KAKT||eigenerKasten(pts)).fl.push(F); return F; }
@@ -828,8 +834,9 @@ function reiheNacharbeiten(reihe){ const n=reihe.length;
     if(!getauscht) break; }
   return reihe; }
 function malFlaechen(g){ const reihe=reiheNacharbeiten(kastenReihe()), alle=[];
-  reihe.forEach(k=>{ k.fl.sort((a,b)=>(a.k?1:0)-(b.k?1:0) || a.t-b.t); k.fl.forEach(F=>alle.push(F)); });
+  reihe.forEach(k=>{ k.fl.sort((a,b)=>((a.k||a.m)?1:0)-((b.k||b.m)?1:0) || a.t-b.t); k.fl.forEach(F=>alle.push(F)); });
   alle.forEach(F=>{ g.save(); g.globalAlpha=F.a; g.beginPath();
+    if(F.m){ F.m(g); g.restore(); return; }
     if(F.k){ const q=P2(F.k); g.arc(q[0],q[1],F.r,0,7); g.fillStyle=tF(F.f); g.fill(); g.restore(); return; }
     F.p.forEach((p,i)=>{ const q=P2(p); if(i) g.lineTo(q[0],q[1]); else g.moveTo(q[0],q[1]); });
     g.closePath();
@@ -1107,6 +1114,35 @@ function modellMalen(g,m){
      Die Beschriftung kommt danach nur einmal und ohne Versatz: sie liegt damit in der
      Bildebene, bleibt scharf lesbar und behaelt ihren weissen Rand (der im Rot-Gruen-Bild
      verschwinden wuerde, weil Weiss beim Uebereinanderlegen nichts aendert). */
+  const fs=Math.max(9,Math.min(SK*0.34,20));
+  const pfeilSenk=(g,x,y,za,zb,farbe,beschr)=>{ const a=P2([x,y,za]), b2=P2([x,y,zb]);
+    linie(g,a[0],a[1],b2[0],b2[1],farbe,2);
+    pfeilKopf(g,a[0],a[1],a[0]-b2[0],a[1]-b2[1],fs*0.55,farbe);
+    pfeilKopf(g,b2[0],b2[1],b2[0]-a[0],b2[1]-a[1],fs*0.55,farbe);
+    if(beschr) halo(g,beschr,(a[0]+b2[0])/2-fs*0.45,(a[1]+b2[1])/2,farbe,fs,true,'right'); };
+  /* Pumpenschild, Höhenpfeile und Niveaulinien liegen im Modell und gehören deshalb in die
+     Tiefensortierung: Steht die Pumpe hinten, muss ihr Schild hinter der vorderen Rinne
+     verschwinden. Jede dieser Marken bekommt den Ort, an dem sie wirklich liegt.
+     Im Rot-Grün-Bild bleiben sie oben drauf - dort würde ihr weißer Rand sonst verschwinden,
+     und lesbar sein geht vor räumlich richtig. */
+  const marken=[];
+  const pmP=[(p.x0+p.x1)/2,pyc,ZMAX*0.5];
+  marken.push([pmP,g2=>{ const pm=P2([(p.x0+p.x1)/2,pyc-CHB/2-WAND,-0.45]);
+    halo(g2,mech()?'Pumpe':'Pumpe (Batterie)',pm[0],pm[1]+fs*1.0,'#334155',fs,true); }]);
+  if(D.hpfeile) marken.push([[p.x0-0.30,pyc-CHB/2-WAND,zv(D.U)/2],g2=>{
+    pfeilSenk(g2,p.x0-0.30,pyc-CHB/2-WAND,zv(0),zv(D.U),C_U,
+      D.zU?((mech()?'Förderhöhe = ':'U₀ = ')+vS(D.U)):(mech()?'Förderhöhe':'U₀')); }]);
+  T.r.forEach(r=>{ const bl=r.bl, e=erg(r.n), yf=Y3(bl.q)+(bl.bp?-CHB/2:CHB/2);
+    if(D.niveau) marken.push([[(bl.a+bl.b)/2,yf,zv(r.hIn)],g2=>{
+      /* Der Hoehenunterschied faellt im Spalt ab - die Hilfslinien liegen davor und dahinter. */
+      const a1=P2([bl.a-1.0,yf,zv(r.hIn)]), b1=P2([bl.b+0.75,yf,zv(r.hIn)]);
+      linie(g2,a1[0],a1[1],b1[0],b1[1],'#64748b',1.5,[5,4]);
+      const a2=P2([bl.b-0.05,yf,zv(r.hOut)]), b2=P2([bl.b+1.10,yf,zv(r.hOut)]);
+      linie(g2,a2[0],a2[1],b2[0],b2[1],'#64748b',1.5,[5,4]); }]);
+    if(D.hpfeile) marken.push([[bl.b+0.45,yf,(zv(r.hIn)+zv(r.hOut))/2],g2=>{
+      pfeilSenk(g2,bl.b+0.45,yf,zv(r.hOut),zv(r.hIn),C_U,
+        D.zU?(name(r.n)+': '+vS(e.U)):name(r.n)); }]); });
+  if(!D.ana) marken.forEach(([q,mal])=>marke(q,mal));
   if(D.ana){
     [[ASTEREO,'#00d2d2'],[-ASTEREO,'#ff2a2a']].forEach(([versatz,farbe],nr)=>{
       const o=anaHilfe(nr,m.w,m.h);
@@ -1115,12 +1151,7 @@ function modellMalen(g,m){
       g.save(); g.globalCompositeOperation='multiply'; g.drawImage(o.cv,0,0,m.w,m.h); g.restore(); });
   } else malFlaechen(g);
   /* ---- Beschriftung ---- */
-  const fs=Math.max(9,Math.min(SK*0.34,20));
-  const pfeilSenk=(x,y,za,zb,farbe,beschr)=>{ const a=P2([x,y,za]), b2=P2([x,y,zb]);
-    linie(g,a[0],a[1],b2[0],b2[1],farbe,2);
-    pfeilKopf(g,a[0],a[1],a[0]-b2[0],a[1]-b2[1],fs*0.55,farbe);
-    pfeilKopf(g,b2[0],b2[1],b2[0]-a[0],b2[1]-a[1],fs*0.55,farbe);
-    if(beschr) halo(g,beschr,(a[0]+b2[0])/2-fs*0.45,(a[1]+b2[1])/2,farbe,fs,true,'right'); };
+  if(D.ana) marken.forEach(([q,mal])=>mal(g));
   if(D.skala){ const yf=Y3(T.yB)-CHB/2, a=P2([xSk,yf,zv(0)]), b2=P2([xSk,yf,zv(D.U)]);
     linie(g,a[0],a[1],b2[0],b2[1],'#64748b',1.6);
     const sw=schrittweite(D.U);
@@ -1128,18 +1159,7 @@ function modellMalen(g,m){
       linie(g,q[0],q[1],r[0],r[1],'#64748b',1.4);
       halo(g,zahl(mech()?w*10:w,mech()?0:1),q[0]-fs*0.35,q[1],'#64748b',fs*0.85,false,'right'); }
     halo(g,mech()?'Höhe in cm':'Spannung in V',b2[0],b2[1]-fs*1.1,'#64748b',fs*0.9,true); }
-  const pm=P2([(p.x0+p.x1)/2,pyc-CHB/2-WAND,-0.45]);
-  halo(g,mech()?'Pumpe':'Pumpe (Batterie)',pm[0],pm[1]+fs*1.0,'#334155',fs,true);
-  if(D.niveau) pfeilSenk(p.x0-0.30,pyc-CHB/2-WAND,zv(0),zv(D.U),C_U,
-    D.zU?((mech()?'Förderhöhe = ':'U₀ = ')+vS(D.U)):(mech()?'Förderhöhe':'U₀'));
-  T.r.forEach(r=>{ const bl=r.bl, e=erg(r.n), xm=(bl.a+bl.b)/2, yf=Y3(bl.q)+(bl.bp?-CHB/2:CHB/2);
-    if(D.niveau){
-      /* Der Hoehenunterschied faellt im Spalt ab - die Hilfslinien liegen davor und dahinter. */
-      const a1=P2([bl.a-1.0,yf,zv(r.hIn)]), b1=P2([bl.b+0.75,yf,zv(r.hIn)]);
-      linie(g,a1[0],a1[1],b1[0],b1[1],'#64748b',1.5,[5,4]);
-      const a2=P2([bl.b-0.05,yf,zv(r.hOut)]), b2=P2([bl.b+1.10,yf,zv(r.hOut)]);
-      linie(g,a2[0],a2[1],b2[0],b2[1],'#64748b',1.5,[5,4]);
-      pfeilSenk(bl.b+0.45,yf,zv(r.hOut),zv(r.hIn),C_U,D.zU?(name(r.n)+': '+vS(e.U)):name(r.n)); }
+  T.r.forEach(r=>{ const bl=r.bl, e=erg(r.n), xm=(bl.a+bl.b)/2;
     const art=bl.art||'q', nq=P2([xm,Y3(bl.q),(bl.zt||HW+1.05)]);
     let bes=D.zR?(name(r.n)+' = '+rTxt(r.n)):name(r.n);
     if(art==='zae') bes=D.zI?(name(r.n)+' = '+iS(e.I)):name(r.n);
@@ -1236,7 +1256,7 @@ function knoepfe(){ const a=ansicht();
   $('massstab').hidden=(D.groessen!=='mech');
   $('bQSeite').textContent='Quader '+(D.qRechts?'rechts':'links');
   $('uTxt').textContent=vS(D.U); if(document.activeElement!==$('uRange')) $('uRange').value=D.U;
-  $('cNiv').checked=!!D.niveau; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
+  $('cNiv').checked=!!D.niveau; $('cHPf').checked=!!D.hpfeile; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
   $('modHint').innerHTML=D.ana
     ? 'Rot-Grün-Brille aufsetzen (rotes Glas links) · Ziehen = drehen · zwei Finger = zoomen/verschieben'
     : '<span class="tafelEdit">Quader antippen zum Ändern · </span>Ziehen = drehen · zwei Finger = zoomen/verschieben';
@@ -1341,7 +1361,7 @@ $('vmAdd').onclick=()=>{ const a=$('vmA').value, b=$('vmB').value;
   D.vm.push({a:a,b:b}); vmFuellen(); render(); sync(true); };
 document.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>panel(b.dataset.zu,false));
 $('blende').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true; $('blende').hidden=true; };
-[['cNiv','niveau'],['cSkala','skala'],['cPfeil','pfeile'],['cTab','tabelle']].forEach(([id,k])=>{
+[['cNiv','niveau'],['cHPf','hpfeile'],['cSkala','skala'],['cPfeil','pfeile'],['cTab','tabelle']].forEach(([id,k])=>{
   $(id).onchange=()=>{ D[k]=$(id).checked; render(); sync(true); }; });
 for(const [id,d] of [['bFm',-1],['bFp',1]]) $(id).onclick=()=>{ D.fontSize=Math.max(10,Math.min(30,(D.fontSize||15)+d)); render(); sync(true); };
 $('bBlick').onclick=()=>{ D.view=blickVorgabe(); render(); sync(true); };
@@ -1349,7 +1369,7 @@ $('groessen').onchange=()=>{ D.groessen=$('groessen').value==='mech'?'mech':'el'
 $('qSeite').onchange=()=>{ D.qRechts=$('qSeite').value==='r'; render(); sync(true); };
 $('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
-  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.skala=s.skala;
+  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
   D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen;
   if(!$('vmPanel').hidden) vmFuellen();
@@ -1483,6 +1503,9 @@ function uebernimm(d){ const s=standard();
   /* Fruehere Fassung hatte einen gemeinsamen Schalter fuer alle Werte */
   if(d&&typeof d.werte==='boolean'&&typeof d.zR!=='boolean') D.zR=D.zU=D.zI=d.werte;
   delete D.werte;
+  /* Bis v977 schalteten die Niveaulinien auch die Hoehenpfeile. Waren sie aus, bleiben
+     beide aus - sonst erschienen die Pfeile nach dem Laden ungefragt wieder. */
+  if(d&&typeof d.hpfeile!=='boolean') D.hpfeile=(d.niveau!==false);
   D.U=Math.max(0.5,Math.min(60,+D.U||12));
   ALT_HM=[];
   D.netz=heile(D.netz)||standard().netz;

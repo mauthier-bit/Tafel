@@ -5881,7 +5881,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     verschieben. **Werte** verdeckt alle gerechneten Spannungen und Stromstärken (auch in der Tabelle darunter),
     damit die Klasse erst selbst rechnet. Steht die Ansicht auf **Schaltbild** und die Tafel auf **Benutzen**,
     wechselt das Werkzeug von selbst zum **Modell**.
-    Im ⚙ lassen sich Niveaulinien, Skala, Strompfeile und Tabelle einzeln abschalten.
+    Im ⚙ lassen sich **Niveaulinien** (gestrichelt), **Höhenpfeile** (die Spannung), Skala, Strompfeile
+    und Tabelle einzeln abschalten. Pumpenschild, Höhenpfeile und Niveaulinien liegen **im** Modell und
+    werden deshalb nach Tiefe einsortiert: Dreht man die Ansicht so, dass die Pumpe hinten steht,
+    verschwindet ihr Schild hinter der vorderen Rinne, und die Pfeile scheinen nur noch blass durchs Glas.
+    (Gemessen am Pfeilblau: von vorn 272 Bildpunkte, von hinten 0.) Nur im **Rot-Grün**-Bild bleiben sie
+    oben drauf – dort ginge ihr weißer Rand verloren, und lesbar sein geht vor räumlich richtig.
   - **Fünf Bauteile:** **Widerstand** (Quader mit Spalt), **Wasserrad** als Verbraucher (sitzt an der Stufe,
     dreht sich mit dem Strom und zeigt seine **Leistung**), **Leitung** (lang und weit, kleiner Abfall über
     die ganze Strecke), **Wasserzähler** als Amperemeter (**in** der Rinne, eigene Namen A₁, A₂ …) und
