@@ -5903,7 +5903,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Ball** (Knopf **+ Ball**): jeder Druck schickt eine neue abgezählte Portion Wasser los – also eine
     **Ladung Q** –, die einmal im Kreis schwimmt und dann am Minuspol verschwindet. Mehrere zugleich
     zeigen den Strom als Folge von Ladungen; beschriftet wird nur der vorderste, sonst lägen die Zahlen
-    übereinander. Der Schalter **E** in der Werteleiste blendet die Energie **E = Q · φ** ein und aus. An jeder Stufe verliert sie genau den dort umgesetzten Anteil,
+    übereinander. Der Schalter **E** in der Werteleiste blendet die Energie **E = Q · φ** ein und aus.
+    **An einer Verzweigung nimmt jeder Ball einen anderen Zweig**, reihum: Das Werkzeug zählt alle Wege vom
+    Plus- zum Minuspol auf (Reihenschaltung 1, Parallelschaltung mit zwei Zweigen 2, mit drei Zweigen 3,
+    gemischt 2), und der n-te Ball nimmt den n-ten Weg. An jeder Gabelung einzeln reihum zu entscheiden
+    wäre falsch – bei einer Kette aus zwei Zweier-Gabelungen bekäme der letzte Zweig dann nie einen Ball.
+    Ehrlich dazu: Die Bälle zeigen, **dass** sich die Ladungen aufteilen, nicht in welchem Verhältnis –
+    das steht an den Stromstärken (600 mA zu 200 mA heißt dreimal so viele Ladungen, die Bälle wechseln
+    sich trotzdem gleichmäßig ab). An jeder Stufe verliert sie genau den dort umgesetzten Anteil,
     die Pumpe hebt sie wieder hinauf; damit wird die Spannung als **Energie je Ladung** sichtbar.
     Die Ladung ist unter ⚙ wählbar (0,5 C / 1 C / 2 C) – verdoppelt man sie, verdoppeln sich alle
     Energieangaben, die Höhen bleiben gleich. Eine Runde dauert immer etwa 16 Sekunden: Die Strömung wird

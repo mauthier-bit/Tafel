@@ -998,22 +998,30 @@ function bauteilBauen(r){ const bl=r.bl, yc=Y3(bl.q), art=bl.art||'q';
 let BAELLE=[], BALLRUNDE=0, STROMAUS=false;
 const PUMPZEIT=1.1, RUNDE_SOLL=16;
 const querMitte=s=>((s.eng&&!s.bp)?(CHB/2-s.br):(-CHB/2))+s.br/2;
-function ballWeg(st,T,runde){
+/* Alle Wege vom Pluspol zum Minuspol, aufgezaehlt statt an jeder Gabelung neu gewuerfelt.
+   Nur so bekommt bei drei Zweigen auch der dritte Baelle: Entscheidet man an jeder Gabelung
+   einzeln reihum, landet bei einer Kette aus zwei Zweier-Gabelungen nie ein Ball im letzten
+   Zweig. Die Liste ist in sich gleich geordnet, der n-te Ball nimmt also den n-ten Weg. */
+const WEGE_MAX=24;
+function alleWege(st,T){
   const K=(x,y)=>x.toFixed(2)+'|'+y.toFixed(2);
   const anfP=s=>{ const w=(s.vor>0)?s.a:s.b; return s.waag?[w,s.q]:[s.q,w]; };
   const endP=s=>{ const w=(s.vor>0)?s.b:s.a; return s.waag?[w,s.q]:[s.q,w]; };
   const von=new Map();
   st.forEach(s=>{ const k=K.apply(null,anfP(s)); if(!von.has(k)) von.set(k,[]); von.get(k).push(s); });
-  let p=[T.pumpe.x0,T.pumpe.y];                 /* am Pluspol geht es los */
-  const weg=[]; let wahl=0;
-  for(let i=0;i<300;i++){
-    const liste=von.get(K(p[0],p[1])); if(!liste||!liste.length) break;
-    /* Teilt sich die Rinne, nimmt der Ball in jeder Runde einen anderen Zweig -
-       so wie sich die Ladungen auf die Zweige verteilen. */
-    const s=(liste.length>1)?liste[(runde+wahl++)%liste.length]:liste[0];
-    weg.push(s); p=endP(s);
-    if(Math.abs(p[0]-T.pumpe.x1)<0.02&&Math.abs(p[1]-T.pumpe.y)<0.02) break; }
-  return weg; }
+  const ziel=K(T.pumpe.x1,T.pumpe.y), aus=[];
+  (function such(p,weg,tiefe){
+    if(aus.length>=WEGE_MAX||tiefe>300) return;
+    if(weg.length&&K(p[0],p[1])===ziel){ aus.push(weg.slice()); return; }
+    const liste=von.get(K(p[0],p[1])); if(!liste) return;
+    for(const s of liste){
+      if(weg.indexOf(s)>=0) continue;           /* kein Stueck zweimal - keine Schleife */
+      weg.push(s); such(endP(s),weg,tiefe+1); weg.pop();
+      if(aus.length>=WEGE_MAX) return; }
+  })([T.pumpe.x0,T.pumpe.y],[],0);
+  return aus.length?aus:[[]]; }
+/* Der n-te Ball nimmt den n-ten Weg: bei einer Verzweigung also jeder einen anderen Zweig. */
+function ballWeg(st,T,runde){ const w=alleWege(st,T); return w[((runde%w.length)+w.length)%w.length]; }
 function ballOrt(weg,dau,t,T){
   let i=0; while(i<dau.length&&t>=dau[i]){ t-=dau[i]; i++; }
   if(i<weg.length){ const s=weg[i], u=Math.max(0,Math.min(1,t/dau[i]));
@@ -1069,7 +1077,7 @@ function modellMalen(g,m){
      bleiben dabei erhalten: im engen Spalt fliesst es schnell, im tiefen Wasser langsam.
      Damit das Bild nicht hektisch wird, darf das Tempo hoechstens das Dreifache des frueheren
      betragen und nicht unter vier Fuenftel fallen. */
-  const BWEG=ballWeg(st,T,BALLRUNDE);
+  const WEGE=alleWege(st,T), BWEG=WEGE[0];
   let troh=0; BWEG.forEach(q=>{ troh+=q.L/Math.max(1e-4,q.v); });
   /* Obergrenze: Das schnellste Wasser legt hoechstens 14 Einheiten je Sekunde zurueck -
      sonst flimmert es bei einem sehr engen Spalt. */
@@ -1176,7 +1184,7 @@ function modellMalen(g,m){
   if(BAELLE.length){
     const rr=Math.max(5,SK*0.115), Q=D.ballQ||1;
     BAELLE.forEach((ba,bi)=>{
-      const weg=ba.weg&&ba.weg.length?ba.weg:BWEG;
+      const weg=WEGE[((ba.runde%WEGE.length)+WEGE.length)%WEGE.length];
       const dau=weg.map(w=>Math.max(0.06,w.L/Math.max(0.02,w.v*vs)));
       ba.ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT;
       const o=ballOrt(weg,dau,Math.min(ba.t,ba.ges),T), q=P2(o.p);
@@ -1281,7 +1289,7 @@ $('segWerte').onclick=e=>{ const b=e.target.closest('button[data-w]'); if(!b) re
   const k='z'+b.dataset.w; D[k]=!D[k]; render(); sync(true); };
 $('bFluss').onclick=()=>{ D.fliessen=!D.fliessen; render(); sync(true); };
 $('bAna').onclick=()=>{ D.ana=!D.ana; render(); sync(true); };
-$('bBall').onclick=()=>{ BAELLE.push({t:0,ges:1e9,weg:null,runde:BALLRUNDE++});
+$('bBall').onclick=()=>{ BAELLE.push({t:0,ges:1e9,runde:BALLRUNDE++});
   if(BAELLE.length>12) BAELLE.shift();     /* mehr als ein Dutzend wird unuebersichtlich */
   render(); };
 $('ballQ').onchange=()=>{ D.ballQ=parseFloat($('ballQ').value)||1; render(); sync(true); };
@@ -1403,7 +1411,12 @@ $('helpText').innerHTML=
 +'<p>• Teilt sich die Rinne (Parallelschaltung), liegt an allen Zweigen <b>derselbe</b> Höhenunterschied; die Wassermengen addieren sich.</p>'
 +'<p>• Die Pumpe hebt das Wasser um U₀. Alle Höhenunterschiede zusammen ergeben wieder U₀.</p>'
 +'<h4>Der Ball: Energie und Spannung</h4>'
-+'<p>Der Knopf <b>Ball</b> schickt eine abgezählte Portion Wasser – also eine <b>Ladung Q</b> – einmal im Kreis. '
++'<p>Jeder Druck auf <b>+ Ball</b> schickt eine abgezählte Portion Wasser – also eine <b>Ladung Q</b> – '
++'einmal im Kreis; am Minuspol verschwindet sie. Mehrere zugleich zeigen den Strom als Folge von Ladungen. '
++'<b>An einer Verzweigung nimmt jeder Ball einen anderen Zweig</b>, reihum – so wird sichtbar, dass sich die '
++'Ladungen auf die Zweige verteilen. In welchem <i>Verhältnis</i> sie das tun, steht an den Stromstärken: '
++'Bei 600 mA und 200 mA fließen durch den einen Zweig dreimal so viele Ladungen wie durch den anderen, '
++'die Bälle wechseln sich aber gleichmäßig ab. '
 +'Am Ball steht, wie viel Energie sie gerade mit sich führt: <b>E = Q · φ</b>, wobei φ die Höhe in Volt ist. '
 +'An jedem Widerstand fällt der Ball eine Stufe hinunter und verliert genau den Teil seiner Energie, der dort '
 +'in Wärme (oder am Wasserrad in Bewegung) umgesetzt wird; die Pumpe hebt ihn wieder ganz hinauf. '
