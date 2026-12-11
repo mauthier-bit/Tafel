@@ -5825,6 +5825,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Öffnen wiederhergestellt („Auf die Tafel“ entfällt, Kopieren bleibt).
   - **🖼 Bild → Tafel** (rechts in der zweiten Zeile, immer sichtbar – auch wenn ein Bauteil ausgewählt ist) legt die Schaltung als Bild neben das Werkzeug; **📋 Kopieren** kopiert sie als
     Bild in die Zwischenablage.
+- **Kreuzzahlrätsel** (`kreuzzahl.html`, Mathe 5–13): ein Kreuzworträtsel, in das nicht Begriffe,
+  sondern **Ergebnisse** eingetragen werden – Ziffer für Ziffer, wobei **Komma und Minuszeichen ein
+  eigenes Kästchen** bekommen. Wo sich zwei Zahlen kreuzen, muss dasselbe Zeichen stehen; das ist die
+  Probe. Einstellbar sind Jahrgangsstufe, Themenbereiche (je nach Stufe) und Schwierigkeit; die
+  Aufgaben kommen aus demselben Generator wie Kopfrechen-Duell und Mattle, gefiltert auf Ergebnisse,
+  die sich mit höchstens sechs Zeichen schreiben lassen (ganze Zahlen und endliche Dezimalbrüche mit
+  höchstens zwei Nachkommastellen). **Prüfen** färbt richtig und falsch, **Lösung** zeigt alles,
+  **Drucken** gibt genau das Blatt aus, das zu sehen ist – mit eingeblendeter Lösung also das
+  Lösungsblatt. Das Rätsel entsteht aus einem festen Startwert, der Teilen-Link bleibt deshalb kurz;
+  in der geteilten Fassung fehlen Lösung und Neu, Prüfen bleibt.
+
 - **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
   Die Werte lassen sich mit den Schaltern **R**, **U** und **I** einzeln ein- und ausblenden; unter ⚙ steht, auf
   welcher Seite der Rinne die Quader stehen (in Fließrichtung rechts oder links). Der Regler in der zweiten Zeile

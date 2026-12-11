@@ -1,5 +1,5 @@
 /* Service Worker – macht die Tafel offline-fähig (App-Shell + Bibliotheken cachen). */
-const CACHE = 'tafel-v967';
+const CACHE = 'tafel-v968';
 const H5P_CACHE = 'tafel-h5p';   // entpackte .h5p-Inhalte (bleiben über App-Updates hinweg erhalten)
 /* Die Spiele-Suite ist gross (rund 4 MB) und aendert sich selten: sie bekommt einen eigenen
    Vorrat, der ein Tafel-Update ueberlebt. Erst wenn SPIELE_V hochgezaehlt wird (also wenn neue
@@ -83,6 +83,7 @@ const ASSETS = [
   'mindmap.html','begriffsnetz.html','galgen.html','lehrerplan.html','links.html','lehrplan-glossar.js','lehrplan-texte.js','funktionen-bibliothek.js','zuordnen-bibliothek.js','diagramme-bibliothek.js','brueche-bibliothek.js','memory-bibliothek.js','reihenfolge.html','reihenfolge-bibliothek.js','lehrplan.js','teilen.js',
   'pinnwand.html',
   'kreuzwort.html',
+  'kreuzzahl.html',
   'wortgitter.html',
   'wortwolke.html',
   'zeitleiste.html',

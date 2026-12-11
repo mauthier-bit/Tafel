@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Kreuzzahlrätsel</title>
+<script>
+/* Scharfe Kante unter der iPadOS-Statusleiste (iPadOS 26/27).
+   WebKit legt in Web-Apps vom Homebildschirm am oberen Rand sonst einen
+   weichen Verlauf ueber den Inhalt. Er entfaellt, wenn dort eine deckende
+   Leiste liegt - ein bildschirmfuellender Kasten genuegt nicht (am
+   13.10.2026 auf iPadOS 27 geprueft). Das Skript legt deshalb einen 16 px
+   hohen, deckenden Streifen an den oberen Rand und rueckt alles, was in
+   diese 16 px hineinragt, um 16 px nach unten. Laeuft nur in der App vom
+   Homebildschirm, nicht in Safari und nicht in einem Rahmen; mit #kante in
+   der Adresse laesst es sich zum Pruefen erzwingen. */
+(function(){
+  if(window.top!==window) return;
+  var pruef=/kante/i.test(location.hash||'');
+  var alsApp=(navigator.standalone===true) ||
+             (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if(!alsApp && !pruef) return;
+
+  var HOCH=16;
+  function leer(f){ return !f || f==='transparent' || f.replace(/\s/g,'')==='rgba(0,0,0,0)'; }
+  function seite(){
+    var s=getComputedStyle(document.body), f=s.backgroundColor, b=s.backgroundImage;
+    if(leer(f) && (!b || b==='none')){
+      s=getComputedStyle(document.documentElement); f=s.backgroundColor; b=s.backgroundImage;
+    }
+    return { farbe: leer(f) ? '#ffffff' : f, bild: (b && b!=='none') ? b : '' };
+  }
+  /* Faerbt dieses Element am oberen Rand etwas sichtbar ein? */
+  function tinte(n){
+    var r=n.getBoundingClientRect();
+    if(r.top>=HOCH || r.bottom<=0 || r.width<=0) return false;
+    var s=getComputedStyle(n);
+    if(s.display==='none' || s.visibility==='hidden' || s.opacity==='0') return false;
+    if(n.id==='randKante') return false;
+    var t=n.tagName.toLowerCase();
+    if(t==='img'||t==='svg'||t==='canvas'||t==='video') return true;
+    if(!leer(s.backgroundColor) || s.backgroundImage!=='none') return true;
+    if(parseFloat(s.borderTopWidth)>0) return true;
+    var kn=n.childNodes;
+    for(var j=0;j<kn.length;j++)
+      if(kn[j].nodeType===3 && kn[j].nodeValue.replace(/\s/g,'')) return true;
+    for(var i=0;i<n.children.length;i++) if(tinte(n.children[i])) return true;
+    return false;
+  }
+  function ragtRein(z){
+    for(var i=0;i<z.children.length;i++) if(tinte(z.children[i])) return true;
+    return false;
+  }
+  function luft(z){
+    if(z.dataset.kanteLuft) return;
+    if(!ragtRein(z) && !tinte(z)) return;    /* noch nichts oben - spaeter nochmal */
+    z.dataset.kanteLuft='1';
+    var p=parseFloat(getComputedStyle(z).paddingTop)||0;
+    if(p>=HOCH) return;
+    z.style.paddingTop=(p+HOCH)+'px';
+  }
+  function sichtbar(n,s){
+    return s.display!=='none' && s.visibility!=='hidden' && n.id!=='randKante';
+  }
+  /* bildschirmfuellende fixierte Kaesten */
+  function kaesten(){
+    var alle=document.querySelectorAll('body > *, body > * > *'), raus=[];
+    for(var i=0;i<alle.length;i++){
+      var n=alle[i], s=getComputedStyle(n);
+      if(s.position!=='fixed' || !sichtbar(n,s)) continue;
+      var r=n.getBoundingClientRect();
+      if(r.top<=4 && r.width>=innerWidth*0.9 && r.height>=innerHeight*0.9) raus.push(n);
+    }
+    return raus;
+  }
+  /* Leisten am oberen Rand (fixiert oder klebend, aber kein Vollbildkasten) */
+  function leisten(){
+    var alle=document.querySelectorAll('body > *, body > * > *'), raus=[];
+    for(var i=0;i<alle.length;i++){
+      var n=alle[i], s=getComputedStyle(n);
+      if((s.position!=='fixed' && s.position!=='sticky') || !sichtbar(n,s)) continue;
+      var r=n.getBoundingClientRect();
+      if(r.top<=4 && r.width>=innerWidth*0.8 && r.height>=6 && r.height<=innerHeight*0.6) raus.push(n);
+    }
+    return raus;
+  }
+  /* Liegt oben schon eine deckende Leiste, ist nichts zu tun. */
+  function schonGut(){
+    var st=document.elementsFromPoint ? document.elementsFromPoint(Math.round(innerWidth/2),2) : [];
+    for(var i=0;i<st.length;i++){
+      var n=st[i];
+      if(n.id==='randKante') continue;
+      if(n===document.body || n===document.documentElement) return false;
+      var s=getComputedStyle(n), r=n.getBoundingClientRect();
+      return (s.position==='fixed'||s.position==='sticky') && r.top<=4 &&
+             r.width>=innerWidth*0.8 && r.height>=6 && r.height<=innerHeight*0.6 &&
+             !leer(s.backgroundColor);
+    }
+    return false;
+  }
+  var band=null;
+  function streifen(farbe){
+    if(!band){
+      band=document.createElement('div');
+      band.id='randKante'; band.setAttribute('aria-hidden','true');
+      band.style.cssText='position:fixed;left:0;top:0;width:100%;height:'+HOCH+'px;'+
+        'z-index:2147483646;pointer-events:none';
+      document.body.appendChild(band);
+    }
+    band.style.display='block';
+    if(farbe){
+      band.style.backgroundColor=farbe;
+      band.style.backgroundImage='none';
+      return;
+    }
+    var s=getComputedStyle(document.body), h=seite();
+    band.style.backgroundColor=h.farbe;
+    band.style.backgroundImage=h.bild||'none';
+    band.style.backgroundAttachment='fixed';
+    if(h.bild && s.backgroundAttachment!=='fixed')
+      band.style.backgroundSize='100% '+Math.max(innerHeight,document.body.scrollHeight)+'px';
+  }
+  var schild=null;
+  function zeigen(txt){
+    if(!pruef) return;
+    if(!schild){
+      schild=document.createElement('div');
+      schild.style.cssText='position:fixed;left:6px;bottom:52px;z-index:2147483647;max-width:92%;'+
+        'padding:6px 9px;border-radius:8px;background:#ffe600;color:#000;'+
+        'font:600 12px/1.35 -apple-system,sans-serif;white-space:pre-wrap;pointer-events:none';
+      document.body.appendChild(schild);
+    }
+    schild.textContent='Kante K6 · '+innerWidth+'x'+innerHeight+'\n'+txt;
+  }
+  function name(n){
+    if(n.id) return '#'+n.id;
+    var c=(typeof n.className==='string'&&n.className.trim())?'.'+n.className.trim().split(/\s+/)[0]:'';
+    return n.tagName.toLowerCase()+c;
+  }
+  function malen(){
+    var b=document.body; if(!b) return;
+    if(schonGut()){
+      if(band) band.style.display='none';
+      zeigen('oben liegt schon eine deckende Leiste');
+      return;
+    }
+    var k=kaesten(), l=leisten(), h=null, farbe=null, text=[];
+    for(var i=0;i<k.length;i++){
+      var z=k[i], s=getComputedStyle(z);
+      if(!z.dataset.kante){
+        if(leer(s.backgroundColor)){
+          if(!h) h=seite();
+          z.style.backgroundColor=h.farbe;
+          if(s.backgroundImage==='none' && h.bild) z.style.backgroundImage=h.bild;
+        }
+        z.dataset.kante='1';
+        s=getComputedStyle(z);
+      }
+      luft(z);
+      text.push(name(z)+' bg='+s.backgroundColor+(s.backgroundImage!=='none'?'+Verlauf':''));
+    }
+    for(var j=0;j<l.length;j++){
+      var le=l[j], sl=getComputedStyle(le);
+      if(!tinte(le) && !ragtRein(le)) continue;
+      if(!farbe && !leer(sl.backgroundColor)) farbe=sl.backgroundColor;
+      luft(le);
+      text.push('Leiste '+name(le)+' bg='+sl.backgroundColor);
+    }
+    if(!k.length && !l.length){ luft(b); text.push('kein Kasten, nur Streifen'); }
+    streifen(farbe);
+    zeigen(text.join('\n'));
+  }
+  var warte=null;
+  function spaeter(){
+    if(warte) return;
+    warte=setTimeout(function(){ warte=null; malen(); },200);
+  }
+  try{
+    new MutationObserver(spaeter).observe(document.documentElement,
+      {childList:true, subtree:true, attributes:true, attributeFilter:['class','style','hidden']});
+  }catch(e){}
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',malen);
+  else malen();
+  addEventListener('load',spaeter);
+  addEventListener('resize',spaeter);
+  addEventListener('orientationchange',spaeter);
+})();
+</script>
+<style>
+  *{box-sizing:border-box;-webkit-user-select:none;user-select:none;}
+  :root{--fs:15px;}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#1f2430;
+    overflow:hidden;font-size:var(--fs);}
+  [hidden]{display:none!important;}
+  #wrap{position:absolute;inset:0;display:flex;flex-direction:column;}
+
+  /* ---------- Leiste ---------- */
+  #bar{display:flex;align-items:center;gap:5px;padding:6px 8px;border-bottom:1px solid #e2e7ef;flex:none;
+    flex-wrap:nowrap;background:#fff;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;padding-right:132px;}
+  #bar>*{flex:0 0 auto;}
+  .btn{font:inherit;font-size:.92em;padding:5px 10px;border:1px solid #cfd8e3;border-radius:9px;background:#fff;
+    color:#1f2430;cursor:pointer;white-space:nowrap;}
+  .btn:active{background:#eef2f7;}
+  .btn.pri{background:#2563eb;border-color:#2563eb;color:#fff;}
+  .btn.on{background:#e8f0fe;border-color:#2563eb;color:#1d4ed8;}
+  .btn.ic{padding:5px 8px;}
+  select.btn{padding-right:4px;}
+  .sp{flex:1 1 auto;}
+  .seg{display:flex;border:1px solid #cfd8e3;border-radius:9px;overflow:hidden;}
+  .seg button{font:inherit;font-size:.92em;padding:5px 9px;border:0;border-left:1px solid #e2e7ef;background:#fff;
+    color:#475569;cursor:pointer;white-space:nowrap;}
+  .seg button:first-child{border-left:0;}
+  .seg button.on{background:#2563eb;color:#fff;}
+
+  /* ---------- Blatt ---------- */
+  #blatt{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:10px 12px 16px;background:#fff;}
+  #blattIn{min-height:100%;}
+  #kopf{font-weight:700;font-size:1.05em;margin:0 0 8px;}
+  #kopf small{font-weight:400;color:#64748b;font-size:.82em;}
+  #gitterBox{display:flex;justify-content:center;margin:0 0 14px;}
+  #gitter{position:relative;}
+  .zelle{position:absolute;border:1px solid #1f2430;background:#fff;}
+  .zelle input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;text-align:center;
+    font:inherit;font-weight:700;color:#1d4ed8;padding:0;-webkit-user-select:text;user-select:text;outline:none;}
+  .zelle input:focus{background:#e8f0fe;}
+  .zelle.falsch{background:#fee2e2;}
+  .zelle.richtig{background:#dcfce7;}
+  .zelle .nr{position:absolute;left:2px;top:0;font-size:9px;font-weight:600;color:#1f2430;pointer-events:none;line-height:1.1;}
+  .zelle.loesung input{color:#15803d;}
+  #hinweise{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;}
+  .spalte{flex:1 1 260px;min-width:220px;}
+  .spalte h3{margin:0 0 5px;font-size:.95em;}
+  .spalte ol{list-style:none;margin:0;padding:0;}
+  .spalte li{margin:0 0 3px;line-height:1.45;display:flex;gap:6px;}
+  .spalte li b{flex:none;min-width:1.5em;font-weight:700;}
+  .term{white-space:nowrap;}
+  .term sup{font-size:.52em;vertical-align:.78em;font-weight:700;margin-left:.04em;line-height:0;}
+  .term sub{font-size:.5em;vertical-align:-.62em;font-weight:700;line-height:0;}
+  .term .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1;}
+  .term .frac .fr-n{padding:0 .25em;}
+  .term .frac .fr-d{padding:.06em .25em 0;border-top:.08em solid currentColor;}
+  .term .root{display:inline-flex;align-items:flex-start;white-space:nowrap;}
+  .term .root .rsign{font-size:1.05em;margin-right:-.04em;transform:translateY(-.02em);}
+  .term .root .radicand{border-top:.08em solid currentColor;padding:.06em .12em 0;}
+  .term .num{padding:0 .04em;}
+  #msg{padding:0 12px 8px;color:#475569;font-size:.9em;min-height:1.2em;}
+  #msg.gut{color:#15803d;font-weight:700;}
+  #msg.schlecht{color:#b91c1c;font-weight:700;}
+
+  /* ---------- Panels ---------- */
+  .panel{position:fixed;z-index:40;background:#fff;border:1px solid #cfd8e3;border-radius:12px;
+    box-shadow:0 10px 30px rgba(15,23,42,.18);max-width:min(92vw,420px);max-height:82vh;display:flex;flex-direction:column;}
+  .panel .kopf{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #eef2f7;flex:none;}
+  .panel .kopf b{flex:1 1 auto;font-size:.98em;}
+  .panel .koerper{padding:10px;overflow:auto;-webkit-overflow-scrolling:touch;}
+  .panel .koerper p{margin:0 0 7px;line-height:1.5;}
+  .zeile{display:flex;align-items:center;gap:8px;margin:0 0 7px;}
+  .zeile label{flex:1 1 auto;}
+  .chk{display:flex;align-items:center;gap:7px;margin:0 0 5px;cursor:pointer;}
+  .chk input{width:17px;height:17px;flex:none;}
+  .chk.aus{opacity:.38;}
+  .chk small{color:#64748b;}
+  #pad{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:0 0 14px;}
+  #pad button{font:inherit;font-weight:700;min-width:2.1em;padding:7px 9px;border:1px solid #cfd8e3;border-radius:8px;
+    background:#f8fafc;color:#1f2430;cursor:pointer;}
+  #pad button:active{background:#e2e8f0;}
+  #pad button.fn{color:#475569;font-weight:400;}
+  body.nurBenutzen .tafelEdit{display:none!important;}
+  body.tafelGeteilt .nurLehrer{display:none!important;}
+  @media print{ #bar,#msg{display:none;} #blatt{overflow:visible;} }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar">
+    <select id="jg" class="btn tafelEdit" title="Jahrgangsstufe"></select>
+    <button id="bBer" class="btn tafelEdit" title="Welche Themenbereiche vorkommen">Themen</button>
+    <div class="seg tafelEdit" id="segS" title="Schwierigkeit">
+      <button data-s="easy">leicht</button><button data-s="mixed">gemischt</button><button data-s="hard">schwer</button>
+    </div>
+    <select id="anz" class="btn tafelEdit" title="Wie viele Aufgaben das Rätsel hat"></select>
+    <button id="bNeu" class="btn pri tafelEdit" title="Neues Rätsel mit denselben Einstellungen">↻ Neu</button>
+    <span class="sp"></span>
+    <button id="bPruef" class="btn" title="Eingetragene Zahlen prüfen">Prüfen</button>
+    <button id="bLoes" class="btn nurLehrer" title="Lösung einblenden">Lösung</button>
+    <button id="bLeer" class="btn ic tafelEdit" title="Alle Eingaben löschen">⌫</button>
+    <span id="shotBtns" style="display:flex;gap:5px;"></span>
+    <button id="bDruck" class="btn ic tafelEdit" title="Rätsel drucken">🖨</button>
+    <button id="fsM" class="btn ic tafelEdit" title="Schrift kleiner">A−</button>
+    <button id="fsP" class="btn ic tafelEdit" title="Schrift größer">A+</button>
+    <button id="bSet" class="btn ic tafelEdit" title="Einstellungen">⚙</button>
+    <button id="bHilf" class="btn ic" title="Hilfe">?</button>
+  </div>
+  <div id="blatt"><div id="blattIn">
+    <div id="kopf"></div>
+    <div id="gitterBox"><div id="gitter"></div></div>
+    <div id="pad"></div>
+    <div id="hinweise"></div>
+  </div></div>
+  <div id="msg"></div>
+</div>
+
+<div class="panel" id="pBer" hidden style="left:10px;top:48px;">
+  <div class="kopf"><b>Themenbereiche</b><button class="btn ic" data-zu="pBer">✕</button></div>
+  <div class="koerper"><div id="berListe"></div>
+    <p style="color:#64748b;font-size:.88em;margin-top:8px;">Graue Bereiche kommen in dieser Jahrgangsstufe
+      noch nicht vor. Es werden nur Aufgaben genommen, deren Ergebnis sich mit Ziffern schreiben lässt.</p></div>
+</div>
+
+<div class="panel" id="pSet" hidden style="right:10px;top:48px;">
+  <div class="kopf"><b>Einstellungen</b><button class="btn ic" data-zu="pSet">✕</button></div>
+  <div class="koerper">
+    <label class="chk"><input type="checkbox" id="cNum" checked><span>Nummern im Gitter</span></label>
+    <label class="chk"><input type="checkbox" id="cWeg"><span>Rechenweg bei der Lösung zeigen</span></label>
+    <label class="chk"><input type="checkbox" id="cBer"><span>Bereich hinter jeder Aufgabe nennen</span></label>
+    <div class="zeile"><label for="zg">Kästchengröße</label>
+      <button class="btn ic" id="zgM">−</button><span id="zgW" style="min-width:3.2em;text-align:center;"></span>
+      <button class="btn ic" id="zgP">+</button></div>
+    <p style="color:#64748b;font-size:.88em;">Beim Drucken wird genau das Blatt ausgegeben, das hier zu sehen
+      ist – mit eingeblendeter Lösung also das Lösungsblatt.</p>
+    <button class="btn" id="bStd" style="margin-top:4px;">Standard wiederherstellen</button>
+  </div>
+</div>
+
+<div class="panel" id="pHilf" hidden style="right:10px;top:48px;">
+  <div class="kopf"><b>Kreuzzahlrätsel</b><button class="btn ic" data-zu="pHilf">✕</button></div>
+  <div class="koerper">
+    <p>Jede Aufgabe gehört zu einer Nummer im Gitter. Das <b>Ergebnis</b> wird Ziffer für Ziffer
+      eingetragen – waagerecht oder senkrecht, je nach Liste.</p>
+    <p><b>Komma und Minuszeichen bekommen ein eigenes Kästchen.</b> Aus −12,5 werden also fünf Kästchen:
+      −, 1, 2, Komma, 5.</p>
+    <p>Wo sich zwei Zahlen kreuzen, muss dasselbe Zeichen stehen – das ist die Probe: Wer richtig
+      gerechnet hat, dessen Ziffern passen zusammen.</p>
+    <p><b>Prüfen</b> färbt richtige Kästchen grün und falsche rot. <b>Lösung</b> zeigt alle Ergebnisse;
+      in der geteilten Fassung für die Klasse fehlt dieser Knopf.</p>
+    <p>Es kommen nur Aufgaben vor, deren Ergebnis eine ganze Zahl oder ein endlicher Dezimalbruch ist.
+      Bei Brüchen ist das Ergebnis deshalb als Dezimalzahl einzutragen.</p>
+    <p style="color:#64748b;font-size:.9em;">Die Aufgaben stammen aus demselben Generator wie das
+      Kopfrechen-Duell und Mattle.</p>
+  </div>
+</div>
+
+<script src="shot.js"></script>
+<script src="druck.js"></script>
+<script src="vendor/qrcode.min.js"></script>
+<script src="teilen.js"></script>
+<script src="modus.js"></script>
+<script>
+/* gen */
+/* ============================================================
+   Kopfrechen-Duell — Aufgabengenerator
+   Jeder Generator liefert: { html, answer, hint, area, difficulty }
+   - html:   angezeigte Aufgabe (HTML)
+   - answer: exakter Zahlenwert der Lösung
+   - hint:   kurzer Rechenweg (Text) für die Spielleitung
+   ============================================================ */
+
+// ---------- Zufalls-Helfer ----------
+function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+function choice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ---------- Zahl-Formatierung (deutsches Dezimalkomma) ----------
+function fmt(n) {
+  if (!isFinite(n)) return String(n);
+  // auf 10 Nachkommastellen runden, Komma-Notation, Nullen entfernen
+  let s = (Math.round(n * 1e10) / 1e10).toString();
+  return s.replace('.', ',');
+}
+
+// ---------- Brüche ----------
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+function frac(n, d) {
+  if (d < 0) { n = -n; d = -d; }
+  const g = gcd(n, d);
+  return { n: n / g, d: d / g };
+}
+function fracAdd(a, b) { return frac(a.n * b.d + b.n * a.d, a.d * b.d); }
+function fracSub(a, b) { return frac(a.n * b.d - b.n * a.d, a.d * b.d); }
+function fracMul(a, b) { return frac(a.n * b.n, a.d * b.d); }
+function fracDiv(a, b) { return frac(a.n * b.d, a.d * b.n); }
+function fracVal(a) { return a.n / a.d; }
+// teilerfremder Zähler in [1, d-1] → Bruch ist bereits gekürzt
+function coNum(d) {
+  const cands = [];
+  for (let k = 1; k < d; k++) if (gcd(k, d) === 1) cands.push(k);
+  return choice(cands);
+}
+// Bruch als HTML (gestapelt). Ganze Zahlen ohne Bruchstrich.
+function fracHTML(n, d) {
+  if (d === 1) return `<span class="num">${n}</span>`;
+  const sign = n < 0 ? '<span class="num">−</span>' : '';
+  return `${sign}<span class="frac"><span class="fr-n">${Math.abs(n)}</span><span class="fr-d">${d}</span></span>`;
+}
+
+// ---------- Wurzel & Log als HTML ----------
+function rootHTML(inner) { return `<span class="root"><span class="rsign">√</span><span class="radicand">${inner}</span></span>`; }
+function powHTML(base, exp) { return `${base}<sup>${exp}</sup>`; }
+function logHTML(base, arg) { return `log<sub>${base}</sub>(${arg})`; }
+
+// ============================================================
+//  BEREICH-GENERATOREN
+//  Jeder Bereich hat easy() und hard().
+// ============================================================
+const GEN = {
+
+  // ---------------- Ganze Zahlen ----------------
+  ganze: {
+    name: 'Ganze Zahlen',
+    easy(grade) {
+      const big = grade >= 7;
+      const type = choice(['add', 'sub', 'mulkl', 'mulmittel']);
+      if (type === 'add') {
+        const a = randInt(big ? 23 : 11, big ? 89 : 49);
+        const b = randInt(big ? 23 : 11, big ? 89 : 49);
+        return { html: `${a} + ${b}`, answer: a + b, hint: `${a}+${b} = ${a + b}` };
+      }
+      if (type === 'sub') {
+        const a = randInt(big ? 45 : 25, 99);
+        const b = randInt(11, a - 1);
+        return { html: `${a} − ${b}`, answer: a - b, hint: `${a}−${b} = ${a - b}` };
+      }
+      if (type === 'mulkl') {
+        const a = randInt(3, 9), b = randInt(3, 9);
+        return { html: `${a} · ${b}`, answer: a * b, hint: `kleines Einmaleins: ${a * b}` };
+      }
+      // einstellig · zweistellig
+      const a = randInt(3, 8), b = randInt(11, 19);
+      return { html: `${a} · ${b}`, answer: a * b, hint: `${a}·${b} = ${a * b}` };
+    },
+    hard(grade) {
+      const type = choice(['distrib', 'distrib', 'fastrund', 'diffquad', 'schoen']);
+      if (type === 'distrib') {
+        // a·b + a·c  mit b+c = runde Zahl  → a·(b+c)
+        const a = randInt(3, 24);
+        const sum = choice([10, 100, 100, 1000]);
+        const b = randInt(1, sum - 1);
+        const c = sum - b;
+        return {
+          html: `${a} · ${b} + ${a} · ${c}`,
+          answer: a * sum,
+          hint: `Distributivgesetz: ${a}·(${b}+${c}) = ${a}·${sum} = ${a * sum}`
+        };
+      }
+      if (type === 'fastrund') {
+        // a · 99 / 101 / 98 / 102 (zweistellig) bzw. · 999 / 1001 (kleiner)
+        const f = choice([99, 101, 98, 102, 999, 1001]);
+        const round = f >= 998 ? 1000 : 100;
+        const a = f >= 998 ? randInt(11, 29) : randInt(12, 89);
+        const diff = f - round;
+        return {
+          html: `${a} · ${f}`,
+          answer: a * f,
+          hint: `${a}·${f} = ${a}·${round} ${diff < 0 ? '−' : '+'} ${a}·${Math.abs(diff)} = ${a * f}`
+        };
+      }
+      if (type === 'diffquad') {
+        // (n−k)(n+k) = n²−k²
+        const n = choice([20, 30, 40, 50, 60, 70, 80, 90, 100, 25, 15]);
+        const k = randInt(1, Math.min(9, n - 2));
+        return {
+          html: `${n - k} · ${n + k}`,
+          answer: (n - k) * (n + k),
+          hint: `3. binom. Formel: ${n}²−${k}² = ${n * n}−${k * k} = ${(n - k) * (n + k)}`
+        };
+      }
+      if (type === 'schoen') {
+        // geschickt zerlegen: 25·…, 8·125, 4·25, 5·…
+        const opts = [
+          { a: 25, b: choice([4, 8, 12, 16, 24, 28, 36, 44]) },
+          { a: 4, b: 25 },
+          { a: 8, b: 125 },
+          { a: 5, b: choice([14, 16, 18, 22, 24, 26]) },
+          { a: 50, b: choice([6, 8, 12, 14, 18]) },
+          { a: 125, b: choice([8, 16, 24]) },
+        ];
+        const o = choice(opts);
+        return { html: `${o.a} · ${o.b}`, answer: o.a * o.b, hint: `geschickt zerlegen: ${o.a}·${o.b} = ${o.a * o.b}` };
+      }
+    }
+  },
+
+  // ---------------- Einheiten umrechnen ----------------
+  // Leitern von der kleinsten zur groessten Einheit, Wert = wie viele der
+  // kleinsten Einheit. Benachbarte Einheiten liegen genau einen Schritt
+  // auseinander. Laengen und Flaechen ab Jgst. 5, Volumen und Hohlmasse ab 6.
+  einheiten: {
+    name: 'Einheiten umrechnen',
+    // Leitern als Eigenschaft, damit beide Schwierigkeiten sie nutzen
+    leitern: {
+      laenge:  [['mm', 1], ['cm', 10], ['dm', 100], ['m', 1000], ['km', 1000000]],
+      flaeche: [['mm²', 1], ['cm²', 100], ['dm²', 10000], ['m²', 1000000], ['a', 100000000], ['ha', 10000000000], ['km²', 1000000000000]],
+      volumen: [['mm³', 1], ['cm³', 1000], ['dm³', 1000000], ['m³', 1000000000]],
+      hohl:    [['ml', 1], ['l', 1000], ['hl', 100000]]
+    },
+    // gemischte Schreibweise: [grosse Einheit, kleine Einheit, Faktor, ab Jgst.]
+    gemischt: [
+      ['m', 'cm', 100, 5], ['km', 'm', 1000, 5], ['m', 'dm', 10, 5], ['cm', 'mm', 10, 5],
+      ['m²', 'dm²', 100, 5], ['dm²', 'cm²', 100, 5],
+      ['m³', 'dm³', 1000, 6], ['l', 'ml', 1000, 6]
+    ],
+    // 1 l = 1 dm³ und Verwandte: [von, nach, Faktor]
+    bruecken: [['l', 'dm³', 1], ['ml', 'cm³', 1], ['dm³', 'l', 1], ['cm³', 'ml', 1]],
+    brueckenGross: [['m³', 'l', 1000], ['l', 'cm³', 1000], ['hl', 'l', 100], ['l', 'ml', 1000]],
+
+    arten(grade) {
+      return grade >= 6 ? ['laenge', 'laenge', 'flaeche', 'volumen', 'hohl'] : ['laenge', 'laenge', 'flaeche'];
+    },
+    // benachbartes Paar aus einer Leiter, Abstand d
+    paar(art, d) {
+      const L = this.leitern[art];
+      const i = randInt(0, L.length - 1 - d);
+      const f = L[i + d][1] / L[i][1];
+      return { klein: L[i][0], gross: L[i + d][0], f };
+    },
+
+    easy(grade) {
+      // ab Jgst. 6 hin und wieder die Brücke 1 l = 1 dm³
+      if (grade >= 6 && Math.random() < 0.18) {
+        const [von, nach] = choice(this.bruecken);
+        const v = choice([2, 3, 5, 8, 12, 20, 250, 500]);
+        return {
+          html: `${v} ${von} in ${nach}`, answer: v,
+          hint: `1 ${von} = 1 ${nach}, also ${v} ${von} = ${v} ${nach}`
+        };
+      }
+      const p = this.paar(choice(this.arten(grade)), 1);
+      const v = choice([2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 20, 25]);
+      if (choice([true, false])) {
+        return {
+          html: `${v} ${p.gross} in ${p.klein}`, answer: v * p.f,
+          hint: `1 ${p.gross} = ${fmt(p.f)} ${p.klein}, also ${v} · ${fmt(p.f)} = ${fmt(v * p.f)}`
+        };
+      }
+      return {
+        html: `${fmt(v * p.f)} ${p.klein} in ${p.gross}`, answer: v,
+        hint: `${fmt(p.f)} ${p.klein} = 1 ${p.gross}, also ${fmt(v * p.f)} : ${fmt(p.f)} = ${v}`
+      };
+    },
+
+    hard(grade) {
+      const typen = ['gemischt', 'gemischt', 'zwei'];
+      if (grade >= 6) typen.push('komma', 'komma', 'bruecke');
+      const typ = choice(typen);
+
+      if (typ === 'gemischt') {
+        const [gross, klein, f] = choice(this.gemischt.filter(g => grade >= g[3]));
+        const a = randInt(2, 9);
+        const b = f === 10 ? randInt(1, 9) : f === 100 ? randInt(1, 19) * 5 : randInt(1, 19) * 50;
+        return {
+          html: `${a} ${gross} ${b} ${klein} in ${klein}`, answer: a * f + b,
+          hint: `${a} ${gross} = ${fmt(a * f)} ${klein}, dazu ${b} ${klein} = ${fmt(a * f + b)}`
+        };
+      }
+
+      if (typ === 'zwei') {
+        // zwei Stufen auf einmal, aber nur bis zum Faktor 10 000
+        const moegl = this.arten(grade)
+          .filter(art => this.leitern[art].length >= 3)
+          .map(art => this.paar(art, 2))
+          .filter(p => p.f <= 10000);
+        if (!moegl.length) return this.easy(grade);
+        const p = choice(moegl);
+        const v = choice([2, 3, 4, 5, 6, 8, 12, 25]);
+        if (choice([true, false])) {
+          return {
+            html: `${v} ${p.gross} in ${p.klein}`, answer: v * p.f,
+            hint: `1 ${p.gross} = ${fmt(p.f)} ${p.klein}, also ${v} · ${fmt(p.f)} = ${fmt(v * p.f)}`
+          };
+        }
+        return {
+          html: `${fmt(v * p.f)} ${p.klein} in ${p.gross}`, answer: v,
+          hint: `${fmt(p.f)} ${p.klein} = 1 ${p.gross}, also ${fmt(v * p.f)} : ${fmt(p.f)} = ${v}`
+        };
+      }
+
+      if (typ === 'bruecke') {
+        const [von, nach, f] = choice(this.brueckenGross);
+        const z = choice([15, 25, 35, 45, 75, 20, 50]);   // Zehntel
+        const gr = z * (f / 10);
+        if (choice([true, false])) {
+          return {
+            html: `${fmt(z / 10)} ${von} in ${nach}`, answer: gr,
+            hint: `1 ${von} = ${fmt(f)} ${nach}, also ${fmt(z / 10)} · ${fmt(f)} = ${fmt(gr)}`
+          };
+        }
+        return {
+          html: `${fmt(gr)} ${nach} in ${von}`, answer: z / 10,
+          hint: `${fmt(f)} ${nach} = 1 ${von}, also ${fmt(gr)} : ${fmt(f)} = ${fmt(z / 10)}`
+        };
+      }
+
+      // Kommazahlen (ab Jgst. 6): in Zehnteln gerechnet, damit nichts rundet
+      const p = this.paar(choice(this.arten(grade)), 1);
+      const z = randInt(11, 95);
+      const gr = z * (p.f / 10);
+      if (choice([true, false])) {
+        return {
+          html: `${fmt(z / 10)} ${p.gross} in ${p.klein}`, answer: gr,
+          hint: `1 ${p.gross} = ${fmt(p.f)} ${p.klein}, also ${fmt(z / 10)} · ${fmt(p.f)} = ${fmt(gr)}`
+        };
+      }
+      return {
+        html: `${fmt(gr)} ${p.klein} in ${p.gross}`, answer: z / 10,
+        hint: `${fmt(p.f)} ${p.klein} = 1 ${p.gross}, also ${fmt(gr)} : ${fmt(p.f)} = ${fmt(z / 10)}`
+      };
+    }
+  },
+
+  // ---------------- Zehnerpotenzen ----------------
+  // Jgst. 5 nur positive Exponenten, ab Jgst. 6 auch negative.
+  zehnerpotenzen: {
+    name: 'Zehnerpotenzen',
+    easy(grade) {
+      const typen = ['rein', 'rein', 'vielfaches', 'vielfaches'];
+      if (grade >= 6) typen.push('negativ', 'negativ');
+      const typ = choice(typen);
+      if (typ === 'rein') {
+        const e = randInt(2, 6);
+        const w = Math.pow(10, e);
+        return {
+          html: powHTML(10, e), answer: w,
+          hint: `10 hoch ${e} = eine 1 mit ${e} Nullen = ${fmt(w)}`
+        };
+      }
+      if (typ === 'vielfaches') {
+        const a = randInt(2, 9), e = randInt(2, 4);
+        const w = a * Math.pow(10, e);
+        return {
+          html: `${a} · ${powHTML(10, e)}`, answer: w,
+          hint: `${a} · ${fmt(Math.pow(10, e))} = ${fmt(w)}`
+        };
+      }
+      // negative Exponenten ab Jgst. 6
+      const e = randInt(1, 3);
+      const w = Math.pow(10, -e);
+      return {
+        html: powHTML(10, '−' + e), answer: w,
+        hint: `10 hoch −${e} = 1 : ${fmt(Math.pow(10, e))} = ${fmt(w)}`
+      };
+    },
+    hard(grade) {
+      const typen = ['produkt', 'stellenwert', 'stellenwert'];
+      if (grade >= 6) typen.push('komma', 'komma', 'geteilt');
+      const typ = choice(typen);
+
+      if (typ === 'produkt') {
+        const a = randInt(1, 3), b = randInt(1, 3);
+        const w = Math.pow(10, a + b);
+        return {
+          html: `${powHTML(10, a)} · ${powHTML(10, b)}`, answer: w,
+          hint: `${fmt(Math.pow(10, a))} · ${fmt(Math.pow(10, b))} = ${fmt(w)}`
+        };
+      }
+
+      if (typ === 'stellenwert') {
+        // Exponent 0 bleibt draussen - die Potenz 10^0 kommt erst spaeter vor
+        const e1 = randInt(2, 4), e2 = randInt(1, e1 - 1);
+        const a = randInt(2, 9), b = randInt(1, 9);
+        const w = a * Math.pow(10, e1) + b * Math.pow(10, e2);
+        return {
+          html: `${a} · ${powHTML(10, e1)} + ${b} · ${powHTML(10, e2)}`, answer: w,
+          hint: `${fmt(a * Math.pow(10, e1))} + ${fmt(b * Math.pow(10, e2))} = ${fmt(w)}`
+        };
+      }
+
+      if (typ === 'geteilt') {
+        // durch eine Stufenzahl teilen - klassisch zu den Dezimalbrüchen
+        const a = randInt(2, 9), e = randInt(1, 3);
+        const w = a / Math.pow(10, e);
+        return {
+          html: `${a} : ${powHTML(10, e)}`, answer: w,
+          hint: `${a} : ${fmt(Math.pow(10, e))} = ${fmt(w)}`
+        };
+      }
+
+      // Kommazahl mal Zehnerpotenz, ab Jgst. 6 auch mit negativem Exponenten
+      const z = choice([15, 25, 35, 45, 55, 65, 75, 85, 95]);   // Zehntel
+      const e = choice([2, 3, 4, -2, -3]);
+      const w = e > 0 ? z * Math.pow(10, e - 1) : z / Math.pow(10, 1 - e);
+      return {
+        html: `${fmt(z / 10)} · ${powHTML(10, e < 0 ? '−' + (-e) : e)}`, answer: w,
+        hint: `${fmt(z / 10)} · ${fmt(Math.pow(10, e))} = ${fmt(w)}`
+      };
+    }
+  },
+
+  // ---------------- Brüche ----------------
+  brueche: {
+    name: 'Brüche',
+    easy(grade) {
+      const type = choice(['addgleich', 'addgleich', 'subgleich', 'mul', 'mulganz']);
+      const dens = [2, 3, 4, 5, 6, 8];
+      if (type === 'addgleich') {
+        const d = choice(dens);
+        let a = randInt(1, d - 1), b = randInt(1, d - 1);
+        const r = fracAdd({ n: a, d }, { n: b, d });
+        return { html: `${fracHTML(a, d)} + ${fracHTML(b, d)}`, answer: fracVal(r), hint: `${a}/${d} + ${b}/${d} = ${r.n}/${r.d}` };
+      }
+      if (type === 'subgleich') {
+        const d = choice([3, 4, 5, 6, 8]);
+        let a = randInt(2, d - 1), b = randInt(1, a - 1);
+        const r = fracSub({ n: a, d }, { n: b, d });
+        return { html: `${fracHTML(a, d)} − ${fracHTML(b, d)}`, answer: fracVal(r), hint: `${a}/${d} − ${b}/${d} = ${r.n}/${r.d}` };
+      }
+      if (type === 'mul') {
+        const d1 = choice([2, 3, 4, 5]), d2 = choice([2, 3, 4, 5]);
+        const n1 = coNum(d1), n2 = coNum(d2);
+        const r = fracMul({ n: n1, d: d1 }, { n: n2, d: d2 });
+        return { html: `${fracHTML(n1, d1)} · ${fracHTML(n2, d2)}`, answer: fracVal(r), hint: `Zähler·Zähler, Nenner·Nenner = ${r.n}/${r.d}` };
+      }
+      // Bruch · ganze Zahl
+      const d = choice([2, 3, 4, 5, 6]);
+      const n = coNum(d);
+      const k = randInt(2, 6);
+      const r = fracMul({ n, d }, { n: k, d: 1 });
+      return { html: `${fracHTML(n, d)} · ${k}`, answer: fracVal(r), hint: `${n}/${d}·${k} = ${r.n}/${r.d}` };
+    },
+    hard(grade) {
+      const type = choice(['addungleich', 'addungleich', 'div', 'mulkuerz', 'subungleich']);
+      if (type === 'addungleich' || type === 'subungleich') {
+        const pairs = [[2, 3], [2, 5], [3, 4], [3, 5], [4, 6], [3, 6], [5, 6], [2, 6], [4, 5], [3, 8], [4, 8], [2, 8]];
+        const [d1, d2] = choice(pairs);
+        const n1 = coNum(d1), n2 = coNum(d2);
+        if (type === 'addungleich') {
+          const r = fracAdd({ n: n1, d: d1 }, { n: n2, d: d2 });
+          return { html: `${fracHTML(n1, d1)} + ${fracHTML(n2, d2)}`, answer: fracVal(r), hint: `gleichnamig machen = ${r.n}/${r.d}` };
+        } else {
+          let A = { n: n1, d: d1 }, B = { n: n2, d: d2 };
+          if (fracVal(A) < fracVal(B)) [A, B] = [B, A];
+          const r = fracSub(A, B);
+          return { html: `${fracHTML(A.n, A.d)} − ${fracHTML(B.n, B.d)}`, answer: fracVal(r), hint: `gleichnamig machen = ${r.n}/${r.d}` };
+        }
+      }
+      if (type === 'div') {
+        const d1 = choice([2, 3, 4, 5, 6]), d2 = choice([2, 3, 4, 5]);
+        const n1 = coNum(d1), n2 = coNum(d2);
+        const A = { n: n1, d: d1 }, B = { n: n2, d: d2 };
+        const r = fracDiv(A, B);
+        return { html: `${fracHTML(n1, d1)} : ${fracHTML(n2, d2)}`, answer: fracVal(r), hint: `mit Kehrbruch malnehmen = ${r.n}/${r.d}` };
+      }
+      // Bruch · ganze Zahl (Vielfaches des Nenners) → ganze Zahl
+      const d = choice([3, 4, 6, 8, 5, 7]);
+      const n = coNum(d);
+      const k = d * randInt(2, 4);
+      const r = fracMul({ n, d }, { n: k, d: 1 });
+      return { html: `${fracHTML(n, d)} · ${k}`, answer: fracVal(r), hint: `${k} ist Vielfaches von ${d}, kürzen = ${r.n / r.d}` };
+    }
+  },
+
+  // ---------------- Dezimalbrüche ----------------
+  dezimal: {
+    name: 'Dezimalbrüche',
+    easy(grade) {
+      const type = choice(['add', 'sub', 'mulganz', 'add']);
+      const r10 = () => randInt(1, 9) / 10;
+      if (type === 'add') {
+        const a = randInt(1, 19) / 10, b = randInt(1, 19) / 10;
+        return { html: `${fmt(a)} + ${fmt(b)}`, answer: a + b, hint: `${fmt(a)}+${fmt(b)} = ${fmt(a + b)}` };
+      }
+      if (type === 'sub') {
+        let a = randInt(5, 25) / 10, b = randInt(1, Math.round(a * 10) - 1) / 10;
+        return { html: `${fmt(a)} − ${fmt(b)}`, answer: a - b, hint: `${fmt(a)}−${fmt(b)} = ${fmt(a - b)}` };
+      }
+      // Dezimalzahl · ganze Zahl
+      const a = randInt(1, 9) / 10, k = randInt(2, 9);
+      return { html: `${fmt(a)} · ${k}`, answer: a * k, hint: `${fmt(a)}·${k} = ${fmt(a * k)}` };
+    },
+    hard(grade) {
+      const opts = [
+        { a: 0.25, b: choice([4, 8, 12, 16, 20, 24, 40, 48]) },
+        { a: 0.5, b: choice([6, 8, 12, 14, 18, 24]) },
+        { a: 0.125, b: choice([8, 16, 24, 32]) },
+        { a: 2.5, b: choice([4, 8, 12, 6, 20]) },
+        { a: 0.2, b: choice([15, 25, 35, 45, 30]) },
+        { a: 1.5, b: choice([6, 8, 12, 14]) },
+        { a: 0.75, b: choice([4, 8, 12, 40, 20]) },
+        { a: 12.5, b: choice([4, 8, 16]) },
+        { a: 0.1, b: choice([0.1, 0.5, 0.3, 0.7]) },
+        { a: 0.4, b: choice([15, 25, 35]) },
+      ];
+      const o = choice(opts);
+      return { html: `${fmt(o.a)} · ${fmt(o.b)}`, answer: o.a * o.b, hint: `geschickt: ${fmt(o.a)}·${fmt(o.b)} = ${fmt(o.a * o.b)}` };
+    }
+  },
+
+  // ---------------- Potenzen ----------------
+  potenzen: {
+    name: 'Potenzen',
+    easy(grade) {
+      const opts = [
+        [2, 2], [2, 3], [2, 4], [2, 5], [2, 6], [3, 2], [3, 3], [3, 4],
+        [4, 2], [4, 3], [5, 2], [5, 3], [6, 2], [7, 2], [8, 2], [9, 2],
+        [10, 2], [10, 3], [10, 4], [11, 2], [12, 2], [1, 5], [13, 2]
+      ];
+      const [b, e] = choice(opts);
+      return { html: powHTML(b, e), answer: Math.pow(b, e), hint: `${b}^${e} = ${Math.pow(b, e)}` };
+    },
+    hard(grade) {
+      const types = ['mul', 'div', 'powpow', 'neg'];
+      if (grade >= 10) types.push('rational', 'rational');
+      const type = choice(types);
+      if (type === 'mul') {
+        // Basis gleich, Exponenten addieren — Ergebnis ≤ 1024
+        const o = choice([
+          { b: 2, e1: 2, e2: 3 }, { b: 2, e1: 3, e2: 4 }, { b: 2, e1: 2, e2: 5 }, { b: 2, e1: 4, e2: 4 },
+          { b: 3, e1: 2, e2: 2 }, { b: 3, e1: 2, e2: 3 }, { b: 5, e1: 1, e2: 2 }, { b: 5, e1: 2, e2: 1 },
+          { b: 10, e1: 2, e2: 1 }, { b: 10, e1: 2, e2: 2 },
+        ]);
+        return { html: `${powHTML(o.b, o.e1)} · ${powHTML(o.b, o.e2)}`, answer: Math.pow(o.b, o.e1 + o.e2), hint: `Exponenten addieren: ${o.b}^${o.e1 + o.e2} = ${Math.pow(o.b, o.e1 + o.e2)}` };
+      }
+      if (type === 'div') {
+        const o = choice([
+          { b: 2, e1: 5, e2: 2 }, { b: 2, e1: 6, e2: 3 }, { b: 2, e1: 7, e2: 4 }, { b: 2, e1: 8, e2: 6 },
+          { b: 3, e1: 4, e2: 2 }, { b: 3, e1: 5, e2: 3 }, { b: 5, e1: 3, e2: 1 }, { b: 10, e1: 4, e2: 2 },
+          { b: 10, e1: 5, e2: 2 }, { b: 10, e1: 3, e2: 1 },
+        ]);
+        return { html: `${powHTML(o.b, o.e1)} : ${powHTML(o.b, o.e2)}`, answer: Math.pow(o.b, o.e1 - o.e2), hint: `Exponenten subtrahieren: ${o.b}^${o.e1 - o.e2} = ${Math.pow(o.b, o.e1 - o.e2)}` };
+      }
+      if (type === 'powpow') {
+        // Potenz einer Potenz — Ergebnis ≤ 1000
+        const o = choice([
+          { b: 2, e1: 2, e2: 3 }, { b: 2, e1: 3, e2: 2 }, { b: 2, e1: 2, e2: 2 }, { b: 2, e1: 2, e2: 4 },
+          { b: 3, e1: 2, e2: 2 }, { b: 3, e1: 1, e2: 4 }, { b: 5, e1: 1, e2: 3 }, { b: 10, e1: 1, e2: 3 },
+          { b: 2, e1: 5, e2: 2 },
+        ]);
+        return { html: `(${powHTML(o.b, o.e1)})<sup>${o.e2}</sup>`, answer: Math.pow(o.b, o.e1 * o.e2), hint: `Exponenten multiplizieren: ${o.b}^${o.e1 * o.e2} = ${Math.pow(o.b, o.e1 * o.e2)}` };
+      }
+      if (type === 'neg') {
+        const b = choice([2, 3, 4, 5, 10]);
+        const e = choice([1, 2, 2, 3]);
+        const val = Math.pow(b, -e);
+        return { html: powHTML(b, '−' + e), answer: val, hint: `${b}^(−${e}) = 1/${Math.pow(b, e)} = ${fmt(val)}` };
+      }
+      // rationale Exponenten (ab Jgst 10)
+      const r = choice([
+        { base: 16, exp: '1/2', val: 4 }, { base: 25, exp: '1/2', val: 5 },
+        { base: 27, exp: '1/3', val: 3 }, { base: 8, exp: '1/3', val: 2 },
+        { base: 8, exp: '2/3', val: 4 }, { base: 16, exp: '3/4', val: 8 },
+        { base: 64, exp: '1/3', val: 4 }, { base: 32, exp: '1/5', val: 2 },
+        { base: 81, exp: '1/4', val: 3 }, { base: 100, exp: '1/2', val: 10 },
+        { base: 9, exp: '3/2', val: 27 }, { base: 4, exp: '5/2', val: 32 },
+      ]);
+      return { html: powHTML(r.base, r.exp), answer: r.val, hint: `${r.base}^(${r.exp}) = ${r.val}` };
+    }
+  },
+
+  // ---------------- Wurzeln ----------------
+  wurzeln: {
+    name: 'Wurzeln',
+    easy(grade) {
+      const sq = choice([4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 400, 900, 256, 324]);
+      return { html: rootHTML(sq), answer: Math.sqrt(sq), hint: `√${sq} = ${Math.sqrt(sq)}` };
+    },
+    hard(grade) {
+      const type = choice(['prod', 'prod', 'quot', 'square']);
+      if (type === 'prod') {
+        // √a · √b mit a·b = Quadratzahl
+        const pairs = [[2, 18], [2, 8], [2, 32], [2, 50], [3, 12], [3, 27], [3, 48], [5, 20], [5, 45], [6, 24], [6, 54], [7, 28], [2, 72], [8, 2], [12, 3], [10, 40], [5, 80], [3, 75]];
+        const [a, b] = choice(pairs);
+        const v = Math.sqrt(a * b);
+        return { html: `${rootHTML(a)} · ${rootHTML(b)}`, answer: v, hint: `√(${a}·${b}) = √${a * b} = ${v}` };
+      }
+      if (type === 'quot') {
+        // √a : √b mit a/b = Quadratzahl
+        const pairs = [[50, 2], [72, 2], [48, 3], [98, 2], [45, 5], [27, 3], [80, 5], [200, 2], [108, 3], [128, 2], [180, 5]];
+        const [a, b] = choice(pairs);
+        const v = Math.sqrt(a / b);
+        return { html: `${rootHTML(a)} : ${rootHTML(b)}`, answer: v, hint: `√(${a}:${b}) = √${a / b} = ${v}` };
+      }
+      // (√a)² = a
+      const a = choice([2, 3, 5, 6, 7, 10, 11, 13]);
+      return { html: `(${rootHTML(a)})<sup>2</sup>`, answer: a, hint: `(√${a})² = ${a}` };
+    }
+  },
+
+  // ---------------- Logarithmen ----------------
+  logarithmen: {
+    name: 'Logarithmen',
+    easy(grade) {
+      const opts = [
+        [2, 8, 3], [2, 16, 4], [2, 32, 5], [2, 4, 2], [2, 2, 1], [2, 64, 6],
+        [3, 9, 2], [3, 27, 3], [3, 81, 4], [3, 3, 1],
+        [5, 25, 2], [5, 125, 3], [10, 100, 2], [10, 1000, 3], [10, 10, 1],
+        [4, 16, 2], [4, 64, 3], [7, 49, 2], [6, 36, 2], [2, 128, 7]
+      ];
+      const [b, arg, val] = choice(opts);
+      return { html: logHTML(b, arg), answer: val, hint: `log_${b}(${arg}) = ${val}, da ${b}^${val} = ${arg}` };
+    },
+    hard(grade) {
+      const type = choice(['sum', 'diff', 'recip', 'recip', 'pow']);
+      if (type === 'sum') {
+        // log_b(x) + log_b(y) = log_b(xy)
+        const opts = [
+          { b: 2, x: 8, y: 4, v: 5 }, { b: 2, x: 16, y: 2, v: 5 }, { b: 2, x: 4, y: 8, v: 5 },
+          { b: 3, x: 9, y: 3, v: 3 }, { b: 3, x: 27, y: 3, v: 4 }, { b: 5, x: 5, y: 25, v: 3 },
+          { b: 10, x: 2, y: 5, v: 1 }, { b: 10, x: 4, y: 25, v: 2 }, { b: 10, x: 20, y: 5, v: 2 },
+          { b: 2, x: 16, y: 4, v: 6 },
+        ];
+        const o = choice(opts);
+        return { html: `${logHTML(o.b, o.x)} + ${logHTML(o.b, o.y)}`, answer: o.v, hint: `= log_${o.b}(${o.x}·${o.y}) = log_${o.b}(${o.x * o.y}) = ${o.v}` };
+      }
+      if (type === 'diff') {
+        const opts = [
+          { b: 2, x: 32, y: 2, v: 4 }, { b: 2, x: 64, y: 4, v: 4 }, { b: 2, x: 16, y: 2, v: 3 },
+          { b: 3, x: 81, y: 9, v: 2 }, { b: 3, x: 27, y: 3, v: 2 }, { b: 10, x: 1000, y: 10, v: 2 },
+          { b: 5, x: 125, y: 5, v: 2 },
+        ];
+        const o = choice(opts);
+        return { html: `${logHTML(o.b, o.x)} − ${logHTML(o.b, o.y)}`, answer: o.v, hint: `= log_${o.b}(${o.x}:${o.y}) = log_${o.b}(${o.x / o.y}) = ${o.v}` };
+      }
+      if (type === 'recip') {
+        // log_b(1/x) = negativ
+        const opts = [
+          { b: 2, x: 8, v: -3 }, { b: 2, x: 4, v: -2 }, { b: 2, x: 16, v: -4 },
+          { b: 3, x: 9, v: -2 }, { b: 3, x: 27, v: -3 }, { b: 10, x: 100, v: -2 },
+          { b: 5, x: 25, v: -2 }, { b: 2, x: 32, v: -5 },
+        ];
+        const o = choice(opts);
+        return { html: logHTML(o.b, fracHTML(1, o.x)), answer: o.v, hint: `log_${o.b}(1/${o.x}) = −log_${o.b}(${o.x}) = ${o.v}` };
+      }
+      // log_b(b^k) mit größerem k, oder log_b(arg^p)
+      const opts = [
+        { b: 2, arg: '8<sup>2</sup>', v: 6, note: '8²=64, log₂64=6' },
+        { b: 3, arg: '9<sup>2</sup>', v: 4, note: '9²=81, log₃81=4' },
+        { b: 2, arg: '4<sup>3</sup>', v: 6, note: '4³=64, log₂64=6' },
+        { b: 10, arg: '10<sup>5</sup>', v: 5, note: 'log₁₀10⁵=5' },
+        { b: 2, arg: '2<sup>9</sup>', v: 9, note: 'log₂2⁹=9' },
+      ];
+      const o = choice(opts);
+      return { html: logHTML(o.b, o.arg), answer: o.v, hint: o.note };
+    }
+  }
+};
+
+// ============================================================
+//  Öffentliche API: erzeugt eine Aufgabe
+// ============================================================
+function makeProblem(areas, difficulties, grade) {
+  const area = choice(areas);
+  const difficulty = choice(difficulties);
+  const g = GEN[area][difficulty](grade);
+  return { ...g, area, areaName: GEN[area].name, difficulty };
+}
+
+/* ============================================================
+   Kreuzzahlrätsel – Anwendung
+   Erwartet aus dem Aufgabengenerator: GEN, makeProblem, fmt
+   ============================================================ */
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- Bereiche (gleiche Einteilung wie Kopfrechen-Duell, Mattle und Adventskalender) ---------- */
+const AREA_FROM  = { ganze:5, einheiten:5, zehnerpotenzen:5, brueche:6, dezimal:6, potenzen:8, wurzeln:9, logarithmen:10 };
+const AREA_LABEL = { ganze:'Ganze Zahlen', einheiten:'Einheiten umrechnen', zehnerpotenzen:'Zehnerpotenzen',
+  brueche:'Brüche', dezimal:'Dezimalbrüche', potenzen:'Potenzen', wurzeln:'Wurzeln', logarithmen:'Logarithmen' };
+const AREA_ORDER = ['ganze','einheiten','zehnerpotenzen','brueche','dezimal','potenzen','wurzeln','logarithmen'];
+function bereicheOrdnen(areas, jg){
+  const a = {};
+  AREA_ORDER.forEach(k => { a[k] = AREA_FROM[k] <= jg; });
+  if(areas && typeof areas === 'object')
+    AREA_ORDER.forEach(k => { if(typeof areas[k] === 'boolean') a[k] = areas[k] && AREA_FROM[k] <= jg; });
+  if(!AREA_ORDER.some(k => a[k])) a.ganze = true;
+  return a;
+}
+
+/* ---------- Zustand ---------- */
+const STD = () => ({ v:1, jg:7, ber:null, schwer:'mixed', anz:10, seed:4711,
+  ein:{}, loes:false, nums:true, weg:false, zeigeBer:false, zell:34, pad:true, fontSize:15, edit:true });
+let D = STD();
+let lay = null;                 // {cells:Map, entries:[…], w, h}
+let zellen = new Map();         // Schlüssel → Kästchen
+let felder = new Map();         // Schlüssel → Eingabefeld
+let dazu   = new Map();         // Schlüssel → {h:Eintrag, v:Eintrag}
+let richtung = 'h', letzte = null;
+let ready = false, syncT = null;
+
+/* ---------- Welche Ergebnisse taugen fürs Gitter? ----------
+   Nur ganze Zahlen und endliche Dezimalbrüche, höchstens zwei Nachkommastellen
+   und höchstens sechs Kästchen – Komma und Minuszeichen zählen mit. */
+function passt(x){
+  if(typeof x !== 'number' || !isFinite(x)) return false;
+  const s = fmt(x);
+  if(!/^-?\d+(,\d+)?$/.test(s)) return false;
+  if((s.split(',')[1] || '').length > 2) return false;
+  return s.length >= 2 && s.length <= 6;
+}
+const wortVon = x => fmt(x).replace('-', '−');
+
+/* ---------- Zufall mit festem Startwert ----------
+   Der Generator würfelt mit Math.random. Damit dasselbe Rätsel immer wieder
+   gleich herauskommt (Projekt neu laden, Teilen-Link), wird Math.random für
+   die Dauer der Erzeugung durch eine Folge mit festem Startwert ersetzt. */
+function mitZufall(seed, fn){
+  const alt = Math.random;
+  let t = (seed | 0) % 2147483647; if(t <= 0) t += 2147483646;
+  Math.random = () => ((t = t * 16807 % 2147483647) / 2147483647);
+  try { return fn(); } finally { Math.random = alt; }
+}
+const rnd = seed => { let t = (seed|0) || 1; return () => ((t = t*16807 % 2147483647) / 2147483647); };
+
+/* ---------- Aufgaben sammeln ---------- */
+function sammeln(n, jg, bereiche, stufen){
+  const out = [], gesehen = new Set();
+  let versuch = 0;
+  while(out.length < n && versuch < n * 400){
+    versuch++;
+    let p = null;
+    try { p = makeProblem(bereiche, stufen, jg); } catch(e){ continue; }
+    if(!p || !passt(p.answer)) continue;
+    if(gesehen.has(p.html)) continue;
+    gesehen.add(p.html);
+    out.push({ wort: wortVon(p.answer), frage: p.html, weg: p.hint, bereich: p.areaName });
+  }
+  return out;
+}
+
+/* ---------- Rätsel legen (Verfahren aus kreuzwort.html) ---------- */
+function legen(liste, seed, ziel){
+  const r = rnd(seed), cells = new Map(), entries = [];
+  const key = (x,y) => x + ',' + y, at = (x,y) => cells.get(key(x,y));
+  function geht(w, x, y, dir){
+    const dx = dir === 'h' ? 1 : 0, dy = dir === 'h' ? 0 : 1;
+    if(at(x-dx, y-dy) || at(x+dx*w.length, y+dy*w.length)) return false;   // davor und dahinter frei
+    let kreuz = 0;
+    for(let i = 0; i < w.length; i++){
+      const cx = x+dx*i, cy = y+dy*i, c = at(cx, cy);
+      if(c){ if(c !== w[i]) return false; kreuz++; }
+      else { const sx = dir === 'h' ? 0 : 1, sy = dir === 'h' ? 1 : 0;      // seitlich muss frei sein
+        if(at(cx+sx, cy+sy) || at(cx-sx, cy-sy)) return false; }
+    }
+    return kreuz > 0;
+  }
+  function setzen(it, x, y, dir){
+    const w = it.wort, dx = dir === 'h' ? 1 : 0, dy = dir === 'h' ? 0 : 1;
+    for(let i = 0; i < w.length; i++) cells.set(key(x+dx*i, y+dy*i), w[i]);
+    entries.push({ wort:w, frage:it.frage, weg:it.weg, bereich:it.bereich, x, y, dir });
+  }
+  const erste = liste[0]; if(!erste) return null;
+  for(let i = 0; i < erste.wort.length; i++) cells.set(key(i, 0), erste.wort[i]);
+  entries.push({ wort:erste.wort, frage:erste.frage, weg:erste.weg, bereich:erste.bereich, x:0, y:0, dir:'h' });
+
+  for(let n = 1; n < liste.length && entries.length < ziel; n++){
+    const it = liste[n], w = it.wort; let best = null;
+    for(let i = 0; i < w.length; i++) for(const [k, ch] of cells){
+      if(ch !== w[i]) continue;
+      const [cx, cy] = k.split(',').map(Number);
+      for(const dir of ['h','v']){
+        const x = dir === 'h' ? cx-i : cx, y = dir === 'h' ? cy : cy-i;
+        if(!geht(w, x, y, dir)) continue;
+        let minX=1e9, minY=1e9, maxX=-1e9, maxY=-1e9;
+        for(const kk of cells.keys()){ const [ax, ay] = kk.split(',').map(Number);
+          minX=Math.min(minX,ax); maxX=Math.max(maxX,ax); minY=Math.min(minY,ay); maxY=Math.max(maxY,ay); }
+        const ex = dir === 'h' ? x+w.length-1 : x, ey = dir === 'h' ? y : y+w.length-1;
+        const W = Math.max(maxX,ex)-Math.min(minX,x)+1, H = Math.max(maxY,ey)-Math.min(minY,y)+1;
+        const wert = Math.max(W,H)*2 + Math.abs(W-H) + r()*1.5;             // kompakt und möglichst quadratisch
+        if(!best || wert < best.wert) best = { x, y, dir, wert };
+      }
+    }
+    if(best) setzen(it, best.x, best.y, best.dir);
+  }
+  let minX=1e9, minY=1e9, maxX=-1e9, maxY=-1e9;
+  for(const k of cells.keys()){ const [x,y] = k.split(',').map(Number);
+    minX=Math.min(minX,x); maxX=Math.max(maxX,x); minY=Math.min(minY,y); maxY=Math.max(maxY,y); }
+  const norm = new Map();
+  for(const [k,v] of cells){ const [x,y] = k.split(',').map(Number); norm.set((x-minX)+','+(y-minY), v); }
+  entries.forEach(e => { e.x -= minX; e.y -= minY; });
+  entries.sort((a,b) => a.y-b.y || a.x-b.x || (a.dir === 'h' ? -1 : 1));
+  let nr = 0; const nrAn = new Map();
+  entries.forEach(e => { const k = e.x+','+e.y; if(!nrAn.has(k)) nrAn.set(k, ++nr); e.nr = nrAn.get(k); });
+  return { cells:norm, entries, w:maxX-minX+1, h:maxY-minY+1 };
+}
+
+/* ---------- Rätsel bauen ---------- */
+function bauen(){
+  const bereiche = AREA_ORDER.filter(k => bereicheOrdnen(D.ber, D.jg)[k]);
+  const stufen = D.schwer === 'mixed' ? ['easy','hard'] : [D.schwer];
+  const ziel = Math.max(4, Math.min(20, D.anz | 0));
+  lay = mitZufall(D.seed, () => {
+    const kand = sammeln(ziel + 10, D.jg, bereiche, stufen);
+    if(kand.length < 2) return null;
+    const liste = kand.slice().sort((a,b) => b.wort.length - a.wort.length);
+    let best = null;
+    for(let t = 0; t < 25; t++){
+      const L = legen(liste, (D.seed|0) + t*7919 + 1, ziel);
+      if(!L) continue;
+      const s = L.entries.length*100 - Math.max(L.w, L.h) - Math.abs(L.w - L.h);
+      if(!best || s > best.s) best = { L, s };
+    }
+    return best ? best.L : null;
+  });
+}
+
+/* ---------- Gitter und Hinweise zeichnen ---------- */
+const SPALTE = { h:'Waagerecht', v:'Senkrecht' };
+function zeichnen(){
+  const G = $('gitter'); G.innerHTML = '';
+  zellen = new Map(); felder = new Map(); dazu = new Map();
+  if(!lay){ G.style.width = G.style.height = '0px';
+    $('hinweise').innerHTML = '<p style="color:#64748b;">Kein Rätsel – bitte andere Bereiche oder eine andere Jahrgangsstufe wählen.</p>';
+    return; }
+  const z = D.zell;
+  G.style.width = (lay.w*z)+'px'; G.style.height = (lay.h*z)+'px';
+
+  /* Welche Einträge laufen durch welches Kästchen? */
+  const nrAn = new Map();
+  lay.entries.forEach(e => {
+    const dx = e.dir === 'h' ? 1 : 0, dy = e.dir === 'h' ? 0 : 1;
+    nrAn.set(e.x+','+e.y, e.nr);
+    for(let i = 0; i < e.wort.length; i++){
+      const k = (e.x+dx*i)+','+(e.y+dy*i);
+      const d = dazu.get(k) || {}; d[e.dir] = e; dazu.set(k, d);
+    }
+  });
+
+  lay.cells.forEach((zeichen, k) => {
+    const p = k.split(','), x = +p[0], y = +p[1];
+    const c = document.createElement('div');
+    c.className = 'zelle'; c.dataset.k = k;
+    c.style.left = (x*z)+'px'; c.style.top = (y*z)+'px';
+    c.style.width = c.style.height = z+'px';
+    if(D.nums && nrAn.has(k)){
+      const n = document.createElement('span'); n.className = 'nr'; n.textContent = nrAn.get(k); c.appendChild(n);
+    }
+    const inp = document.createElement('input');
+    inp.maxLength = 1; inp.inputMode = 'none'; inp.autocapitalize = 'off'; inp.spellcheck = false;
+    inp.dataset.k = k;
+    inp.style.fontSize = Math.round(z*0.56)+'px';
+    inp.style.paddingTop = (D.nums && nrAn.has(k)) ? Math.round(z*0.10)+'px' : '0';
+    if(D.loes){ inp.value = zeichen; inp.readOnly = true; c.classList.add('loesung'); }
+    else inp.value = D.ein[k] || '';
+    c.appendChild(inp); G.appendChild(c);
+    zellen.set(k, c); felder.set(k, inp);
+  });
+  hinweiseZeichnen();
+  padZeichnen();
+}
+
+function hinweiseZeichnen(){
+  const H = $('hinweise'); H.innerHTML = '';
+  ['h','v'].forEach(dir => {
+    const liste = lay.entries.filter(e => e.dir === dir);
+    if(!liste.length) return;
+    const sp = document.createElement('div'); sp.className = 'spalte';
+    let h = '<h3>'+SPALTE[dir]+'</h3><ol>';
+    liste.forEach(e => {
+      h += '<li value="'+e.nr+'"><b>'+e.nr+'</b> <span class="term">'+e.frage+'</span>';
+      if(D.zeigeBer) h += ' <small style="color:#64748b;">('+e.bereich+')</small>';
+      if(D.loes){
+        h += ' <b style="color:#15803d;">= '+e.wort+'</b>';
+        if(D.weg && e.weg) h += '<br><small style="color:#64748b;">'+e.weg+'</small>';
+      }
+      h += '</li>';
+    });
+    sp.innerHTML = h+'</ol>'; H.appendChild(sp);
+  });
+}
+
+/* ---------- Tastenfeld ---------- */
+function padZeichnen(){
+  const P = $('pad');
+  P.hidden = !D.pad || D.loes;
+  if(P.hidden){ P.innerHTML = ''; return; }
+  const tasten = ['1','2','3','4','5','6','7','8','9','0',',','−'];
+  let h = '';
+  tasten.forEach(t => h += '<button data-t="'+t+'">'+t+'</button>');
+  h += '<button class="fn" data-t="back" title="löschen">⌫</button>'
+     + '<button class="fn" data-t="dreh" title="waagerecht oder senkrecht weiterrücken">'
+     + (richtung === 'h' ? '→ waagerecht' : '↓ senkrecht')+'</button>';
+  P.innerHTML = h;
+}
+
+/* ---------- Eingabe ---------- */
+function nachbar(k, dir, schritt){
+  const p = k.split(','), x = +p[0], y = +p[1];
+  const nx = x + (dir === 'h' ? schritt : 0), ny = y + (dir === 'h' ? 0 : schritt);
+  return lay && lay.cells.has(nx+','+ny) ? nx+','+ny : null;
+}
+function richtungFuer(k){
+  const d = dazu.get(k) || {};
+  if(d[richtung]) return richtung;
+  return d.h ? 'h' : 'v';
+}
+function fokus(k){
+  const f = felder.get(k); if(!f) return;
+  letzte = k; f.focus(); try { f.setSelectionRange(0, 1); } catch(e){}
+  markiere();
+}
+function markiere(){
+  zellen.forEach(c => c.style.background = '');          /* Klassen falsch/richtig faerben ueber CSS */
+  if(!letzte) return;
+  const e = (dazu.get(letzte) || {})[richtungFuer(letzte)];
+  if(!e) return;
+  const dx = e.dir === 'h' ? 1 : 0, dy = e.dir === 'h' ? 0 : 1;
+  for(let i = 0; i < e.wort.length; i++){
+    const c = zellen.get((e.x+dx*i)+','+(e.y+dy*i));
+    if(c && !c.classList.contains('falsch') && !c.classList.contains('richtig')) c.style.background = '#eef4ff';
+  }
+}
+function setzeZeichen(k, ch){
+  if(D.loes || !lay || !lay.cells.has(k)) return;
+  const f = felder.get(k); if(!f) return;
+  if(ch === ''){ delete D.ein[k]; f.value = ''; }
+  else { D.ein[k] = ch; f.value = ch; }
+  const c = zellen.get(k); if(c) c.classList.remove('falsch','richtig');
+  meldung('');
+  sync();
+}
+function tippe(ch){
+  if(!letzte) return;
+  const dir = richtungFuer(letzte);
+  setzeZeichen(letzte, ch);
+  const n = nachbar(letzte, dir, 1);
+  if(n) fokus(n); else markiere();
+}
+function rueckwaerts(){
+  if(!letzte) return;
+  const dir = richtungFuer(letzte);
+  if(felder.get(letzte) && felder.get(letzte).value) { setzeZeichen(letzte, ''); return; }
+  const n = nachbar(letzte, dir, -1);
+  if(n){ fokus(n); setzeZeichen(n, ''); }
+}
+
+/* ---------- Prüfen, Lösung, Leeren ---------- */
+function meldung(t, gut){
+  const m = $('msg'); m.textContent = t || '';
+  m.className = t ? (gut ? 'gut' : 'schlecht') : '';
+  m.hidden = !t;
+}
+function pruefen(){
+  if(!lay) return;
+  let richtig = 0, falsch = 0, leer = 0;
+  zellen.forEach(z => z.style.background = '');
+  lay.cells.forEach((soll, k) => {
+    const c = zellen.get(k); if(!c) return;
+    c.classList.remove('falsch','richtig'); c.style.background = '';
+    const ist = (D.ein[k] || '').trim();
+    if(!ist){ leer++; return; }
+    if(ist === soll){ c.classList.add('richtig'); richtig++; }
+    else { c.classList.add('falsch'); falsch++; }
+  });
+  if(falsch === 0 && leer === 0) meldung('Alles richtig – '+richtig+' Kästchen.', true);
+  else if(falsch === 0) meldung(richtig+' richtig, noch '+leer+' Kästchen frei.', true);
+  else meldung(richtig+' richtig, '+falsch+' falsch'+(leer ? ', '+leer+' frei' : '')+'.', false);
+}
+function loesungUm(an){
+  D.loes = !!an; letzte = null;
+  meldung(''); zeichnen(); knoepfe(); sync(true);
+}
+function leeren(){
+  D.ein = {}; meldung(''); zeichnen(); knoepfe(); sync(true);
+}
+
+/* ---------- Drucken ---------- */
+function druckHtml(){
+  const z = D.zell;
+  let g = '<div class="gitter" style="position:relative;width:'+(lay.w*z)+'px;height:'+(lay.h*z)+'px;">';
+  const nrAn = new Map();
+  lay.entries.forEach(e => nrAn.set(e.x+','+e.y, e.nr));
+  lay.cells.forEach((zeichen, k) => {
+    const p = k.split(','), x = +p[0], y = +p[1];
+    g += '<div class="z" style="left:'+(x*z)+'px;top:'+(y*z)+'px;width:'+z+'px;height:'+z+'px;">'
+       + (D.nums && nrAn.has(k) ? '<span class="nr">'+nrAn.get(k)+'</span>' : '')
+       + (D.loes ? '<span class="w" style="font-size:'+Math.round(z*0.56)+'px;">'+zeichen+'</span>' : '')
+       + '</div>';
+  });
+  g += '</div>';
+  let hw = '<div class="hw">';
+  ['h','v'].forEach(dir => {
+    const liste = lay.entries.filter(e => e.dir === dir);
+    if(!liste.length) return;
+    hw += '<div class="sp"><h3>'+SPALTE[dir]+'</h3><ol>';
+    liste.forEach(e => {
+      hw += '<li value="'+e.nr+'"><b>'+e.nr+'</b> <span class="term">'+e.frage+'</span>';
+      if(D.loes) hw += ' <b>= '+e.wort+'</b>';
+      hw += '</li>';
+    });
+    hw += '</ol></div>';
+  });
+  hw += '</div>';
+  return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Kreuzzahlrätsel</title><style>'
+    + '@page{size:A4 portrait;margin:14mm;} body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1f2430;margin:0;}'
+    + 'h2{margin:0 0 4px;font-size:18px;} .kopfz{color:#64748b;font-size:12px;margin:0 0 12px;}'
+    + '.gitter{margin:0 auto 16px;} .z{position:absolute;border:1px solid #1f2430;box-sizing:border-box;}'
+    + '.nr{position:absolute;left:2px;top:0;font-size:9px;font-weight:600;line-height:1.1;}'
+    + '.w{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;}'
+    + '.hw{display:flex;gap:20px;align-items:flex-start;} .sp{flex:1 1 0;} .sp h3{font-size:14px;margin:0 0 4px;}'
+    + '.sp ol{margin:0;padding-left:1.6em;} .sp li{margin:0 0 3px;font-size:13px;}'
+    + '.term sup{font-size:.52em;vertical-align:.78em;font-weight:700;margin-left:.04em;line-height:0;}'
+    + '.term sub{font-size:.5em;vertical-align:-.62em;font-weight:700;line-height:0;}'
+    + '.term .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1;}'
+    + '.term .frac .fr-n{padding:0 .25em;} .term .frac .fr-d{padding:.06em .25em 0;border-top:.08em solid currentColor;}'
+    + '.term .root{display:inline-flex;align-items:flex-start;} .term .root .rsign{font-size:1.05em;}'
+    + '.term .root .radicand{border-top:.08em solid currentColor;padding:.06em .12em 0;}'
+    + '</style></head><body><h2>Kreuzzahlrätsel'+(D.loes ? ' – Lösung' : '')+'</h2>'
+    + '<p class="kopfz">Name: ________________________   Klasse: ______   Datum: __________</p>'
+    + g + hw + '</body></html>';
+}
+function drucken(){
+  if(!lay) return;
+  const html = druckHtml();
+  if(window.TafelDruck && TafelDruck.homeApp()) return TafelDruck.dokument(html, 'kreuzzahlraetsel.pdf');
+  const win = (window.TafelDruck ? TafelDruck.oeffnen : window.open.bind(window))('', '_blank', '', { datei:'kreuzzahlraetsel.pdf' });
+  if(!win){ meldung('Bitte Pop-ups erlauben.', false); return; }
+  win.document.write(html); win.document.close();
+  setTimeout(() => { try { win.focus(); win.print(); } catch(e){} }, 350);
+}
+
+/* ---------- Leiste und Panels ---------- */
+function knoepfe(){
+  $('jg').value = String(D.jg);
+  $('anz').value = String(D.anz);
+  [...$('segS').children].forEach(b => b.classList.toggle('on', b.dataset.s === D.schwer));
+  $('bLoes').classList.toggle('on', !!D.loes);
+  $('bLoes').textContent = D.loes ? 'Lösung aus' : 'Lösung';
+  $('cNum').checked = !!D.nums; $('cWeg').checked = !!D.weg; $('cBer').checked = !!D.zeigeBer;
+  $('zgW').textContent = D.zell+' px';
+  document.documentElement.style.setProperty('--fs', (D.fontSize||15)+'px');
+}
+function berListe(){
+  const an = bereicheOrdnen(D.ber, D.jg), L = $('berListe');
+  L.innerHTML = AREA_ORDER.map(k => {
+    const moeglich = AREA_FROM[k] <= D.jg;
+    return '<label class="chk'+(moeglich ? '' : ' aus')+'"><input type="checkbox" data-b="'+k+'"'
+      + (an[k] ? ' checked' : '')+(moeglich ? '' : ' disabled')+'><span>'+AREA_LABEL[k]
+      + (moeglich ? '' : ' <small>(ab Klasse '+AREA_FROM[k]+')</small>')+'</span></label>';
+  }).join('');
+}
+function panel(id){
+  ['pBer','pSet','pHilf'].forEach(p => { if(p !== id) $(p).hidden = true; });
+  const e = $(id); e.hidden = !e.hidden;
+  if(id === 'pBer' && !e.hidden) berListe();
+}
+
+/* ---------- Neu bauen und zeichnen ---------- */
+function neu(frischerZufall){
+  if(frischerZufall) D.seed = (Date.now() % 2000000) + 1;
+  D.ein = {}; D.loes = false; letzte = null;
+  bauen(); meldung(''); zeichnen(); knoepfe(); sync(true);
+  if(lay && lay.entries.length < Math.min(4, D.anz))
+    meldung('Nur '+lay.entries.length+' Aufgaben passten ins Gitter – mit mehr Bereichen wird es voller.', false);
+}
+function kopfZeichnen(){
+  $('kopf').innerHTML = '<b>Kreuzzahlrätsel</b> <small>Kästchen antippen und das Ergebnis eintragen · '
+    + 'Komma und Minuszeichen bekommen ein eigenes Kästchen</small>';
+}
+function render(){ zeichnen(); knoepfe(); kopfZeichnen(); }
+
+/* ---------- Tafel, Teilen, Modus ---------- */
+function post(){
+  syncT = null;
+  if(window.parent === window || !ready) return;
+  try { parent.postMessage({ type:'embed-data', data:D }, '*'); } catch(e){}
+}
+function sync(sofort){
+  if(sofort){ if(syncT){ clearTimeout(syncT); syncT = null; } post(); return; }
+  if(!syncT) syncT = setTimeout(post, 250);
+}
+function uebernimm(d){
+  if(!d || typeof d !== 'object') return;
+  const alt = JSON.stringify([D.jg, D.ber, D.schwer, D.anz, D.seed]);
+  D = Object.assign(STD(), D, d);
+  if(!D.ein || typeof D.ein !== 'object') D.ein = {};
+  const neuStand = JSON.stringify([D.jg, D.ber, D.schwer, D.anz, D.seed]);
+  if(!lay || alt !== neuStand) bauen();
+  letzte = null; meldung('');
+  if(window.TafelModus) TafelModus.refresh();
+  render();
+}
+
+/* ---------- Bedienung ---------- */
+$('jg').innerHTML = [5,6,7,8,9,10,11,12,13].map(j => '<option value="'+j+'">Kl. '+j+'</option>').join('');
+$('anz').innerHTML = [6,8,10,12,14,16,18,20].map(n => '<option value="'+n+'">'+n+' Aufg.</option>').join('');
+$('jg').onchange = () => { D.jg = +$('jg').value; D.ber = null; neu(true); };
+$('anz').onchange = () => { D.anz = +$('anz').value; neu(true); };
+$('segS').onclick = e => { const b = e.target.closest('button'); if(!b) return; D.schwer = b.dataset.s; neu(true); };
+$('bNeu').onclick = () => neu(true);
+$('bPruef').onclick = pruefen;
+$('bLoes').onclick = () => loesungUm(!D.loes);
+$('bLeer').onclick = leeren;
+$('bDruck').onclick = drucken;
+$('bBer').onclick = () => panel('pBer');
+$('bSet').onclick = () => panel('pSet');
+$('bHilf').onclick = () => panel('pHilf');
+document.addEventListener('click', e => { const b = e.target.closest('[data-zu]'); if(b) $(b.dataset.zu).hidden = true; });
+$('berListe').onchange = e => {
+  const b = e.target.closest('[data-b]'); if(!b) return;
+  const an = bereicheOrdnen(D.ber, D.jg); an[b.dataset.b] = b.checked;
+  if(!AREA_ORDER.some(k => an[k])){ b.checked = true; an[b.dataset.b] = true; }
+  D.ber = an; neu(true);
+};
+$('cNum').onchange = () => { D.nums = $('cNum').checked; zeichnen(); sync(true); };
+$('cWeg').onchange = () => { D.weg = $('cWeg').checked; hinweiseZeichnen(); sync(true); };
+$('cBer').onchange = () => { D.zeigeBer = $('cBer').checked; hinweiseZeichnen(); sync(true); };
+$('zgM').onclick = () => { D.zell = Math.max(24, D.zell-4); zeichnen(); knoepfe(); sync(true); };
+$('zgP').onclick = () => { D.zell = Math.min(56, D.zell+4); zeichnen(); knoepfe(); sync(true); };
+$('fsM').onclick = () => { D.fontSize = Math.max(11, (D.fontSize||15)-1); knoepfe(); sync(true); };
+$('fsP').onclick = () => { D.fontSize = Math.min(26, (D.fontSize||15)+1); knoepfe(); sync(true); };
+$('bStd').onclick = () => { const s = STD();
+  D.nums = s.nums; D.weg = s.weg; D.zeigeBer = s.zeigeBer; D.zell = s.zell; D.pad = s.pad; D.fontSize = s.fontSize;
+  zeichnen(); knoepfe(); sync(true); };
+
+/* Kästchen: antippen wählt aus, nochmal antippen dreht die Richtung */
+$('gitter').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.zelle'); if(!c) return;
+  const k = c.dataset.k, d = dazu.get(k) || {};
+  if(k === letzte && d.h && d.v) richtung = richtung === 'h' ? 'v' : 'h';
+  else if(!d[richtung]) richtung = d.h ? 'h' : 'v';
+  setTimeout(() => { fokus(k); padZeichnen(); }, 0);
+});
+$('gitter').addEventListener('keydown', e => {
+  const k = e.target.dataset && e.target.dataset.k; if(!k) return;
+  letzte = k;
+  const dir = richtungFuer(k);
+  if(/^[0-9]$/.test(e.key)){ e.preventDefault(); tippe(e.key); return; }
+  if(e.key === ',' || e.key === '.'){ e.preventDefault(); tippe(','); return; }
+  if(e.key === '-' || e.key === '−'){ e.preventDefault(); tippe('−'); return; }
+  if(e.key === 'Backspace'){ e.preventDefault(); rueckwaerts(); return; }
+  if(e.key === 'Delete'){ e.preventDefault(); setzeZeichen(k, ''); return; }
+  const pfeile = { ArrowRight:['h',1], ArrowLeft:['h',-1], ArrowDown:['v',1], ArrowUp:['v',-1] };
+  if(pfeile[e.key]){ e.preventDefault();
+    const n = nachbar(k, pfeile[e.key][0], pfeile[e.key][1]);
+    richtung = pfeile[e.key][0];
+    if(n) fokus(n); else markiere();
+    padZeichnen(); return; }
+  if(e.key === 'Tab' || e.key === 'Enter'){ e.preventDefault();
+    richtung = dir === 'h' ? 'v' : 'h'; markiere(); padZeichnen(); }
+});
+$('gitter').addEventListener('input', e => {        /* z. B. Diktat oder Einfügen */
+  const k = e.target.dataset && e.target.dataset.k; if(!k) return;
+  const ch = (e.target.value || '').slice(-1).replace('.', ',').replace('-', '−');
+  letzte = k;
+  if(/^[0-9,−]$/.test(ch)) tippe(ch); else setzeZeichen(k, '');
+});
+$('pad').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  e.preventDefault();
+  if(!letzte && lay && lay.entries.length) fokus(lay.entries[0].x+','+lay.entries[0].y);
+  const t = b.dataset.t;
+  if(t === 'back') rueckwaerts();
+  else if(t === 'dreh'){ const d = dazu.get(letzte) || {};
+    if(d.h && d.v) richtung = richtung === 'h' ? 'v' : 'h'; markiere(); padZeichnen(); }
+  else tippe(t);
+});
+
+/* ---------- Start ---------- */
+if(window.TafelModus && typeof TafelModus.init === 'function')
+  TafelModus.init({ get: () => D.edit !== false, set: v => { D.edit = v; padZeichnen(); sync(true); } });
+if(window.TafelShot)
+  TafelShot.buttons($('shotBtns'), () => TafelShot.rasterize($('blattIn'), { pad:8 }), 'btn ic tafelEdit');
+if(window.TafelTeilen){
+  if(TafelTeilen.istGeteilt()){
+    document.body.classList.add('tafelGeteilt');
+    if(typeof TafelTeilen.nurBenutzen === 'function') TafelTeilen.nurBenutzen();
+    TafelTeilen.empfangen().then(p => {
+      if(!p || p.w !== 'kreuzzahl' || !p.d) return;
+      p.d.edit = false; p.d.loes = false;        /* die Klasse bekommt das Rätsel, nicht die Lösung */
+      uebernimm(p.d);
+    }).catch(() => {});
+  } else {
+    TafelTeilen.knopf($('shotBtns'), 'kreuzzahl.html', () => ({ w:'kreuzzahl', d:D }), { cls:'btn tafelEdit' });
+  }
+}
+addEventListener('message', e => {
+  if(e.source !== window && (window.parent === window || e.source !== window.parent)) return;
+  const d = e.data;
+  if(!d || typeof d !== 'object') return;
+  if(d.type === 'embed-data' && d.data){ uebernimm(d.data); ready = true; return; }
+  if(d.type === 'fontSize' && typeof d.size === 'number'){ D.fontSize = d.size; knoepfe(); return; }
+  if(d.type === 'edit'){ D.edit = d.edit !== false; if(window.TafelModus) TafelModus.refresh(); padZeichnen(); }
+});
+window.addEventListener('load', () => {
+  if(window.parent === window){ ready = true; return; }
+  try { parent.postMessage({ type:'embed-ready' }, '*'); } catch(e){}
+  setTimeout(() => { ready = true; }, 700);
+});
+bauen(); render();
+})();
+</script>
+</body>
+</html>
