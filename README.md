@@ -5826,6 +5826,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **🖼 Bild → Tafel** (rechts in der zweiten Zeile, immer sichtbar – auch wenn ein Bauteil ausgewählt ist) legt die Schaltung als Bild neben das Werkzeug; **📋 Kopieren** kopiert sie als
     Bild in die Zwischenablage.
 - **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
+  Die Werte lassen sich mit den Schaltern **R**, **U** und **I** einzeln ein- und ausblenden; unter ⚙ steht, auf
+  welcher Seite der Rinne die Quader stehen (in Fließrichtung rechts oder links). Der Regler in der zweiten Zeile
+  ändert Wert **und** Quaderbreite des gewählten Widerstands.
   Links das **Schaltbild**, rechts dasselbe als **3D-Modell** – die Rinnen liegen genau über dem Schaltbild,
   der Kreis läuft also wie gezeichnet von Pol zu Pol (kein Rückfluss unter dem Bild).
   Die **Pumpe** ist die Batterie, das **Wasser** die Ladung, jeder **Quader** ein Widerstand: Er nimmt die volle
