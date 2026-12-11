@@ -5837,8 +5837,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   in der geteilten Fassung fehlen Lösung und Neu, Prüfen bleibt.
 
 - **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
-  Die Werte lassen sich mit den Schaltern **R**, **U** und **I** einzeln ein- und ausblenden. In der zweiten Zeile
-  ändert der Regler Wert **und** Quaderbreite des gewählten Widerstands; rechts daneben steht der Umschalter
+  Die Werte lassen sich mit den Schaltern **R**, **U**, **I** und **P** einzeln ein- und ausblenden. In der zweiten Zeile
+  wählt eine Liste die **Art des Bauteils**, danach ändert der Regler Wert **und** Quaderbreite; rechts daneben steht der Umschalter
   **Quader rechts/links** (auf welcher Seite der Rinne die Quader stehen – außen sieht man den Stau an der
   Glaswand besser; dieselbe Einstellung steht auch unter ⚙).
   Die **Strömung** zeigt weiße Teilchen: die Hälfte schwimmt oben auf, die andere steht quer und in der
@@ -5854,7 +5854,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   entsprechend schneller). Eine **Spannungsskala** am Rand macht die Höhen ablesbar.
   - **Vorlagen:** Grundstromkreis, Reihenschaltung mit zwei und mit drei Widerständen, Parallelschaltung mit
     zwei und mit drei Widerständen sowie beide Mischformen aus drei Widerständen
-    (R₁ in Reihe zu R₂∥R₃ und R₁∥R₂ in Reihe zu R₃).
+    (R₁ in Reihe zu R₂∥R₃ und R₁∥R₂ in Reihe zu R₃) sowie **Energietransport**
+    (Pumpe – lange Leitung – Wasserrad: 8 Ω Leitung und 40 Ω Rad an 12 V, also 250 mA, 2 V am Weg
+    und 10 V am Rad, das 2,5 W abgibt).
   - **Selbst bauen:** Widerstand antippen – im **Schaltbild** oder direkt am **Quader im 3D-Modell** – und mit
     **Regler oder Zahlenfeld** (Komma erlaubt) den Wert ändern; **+ Reihe** und **+ parallel** setzen einen
     weiteren Widerstand dahinter bzw. daneben, **✕** nimmt ihn weg (der letzte bleibt stehen – sonst Kurzschluss).
@@ -5864,6 +5866,26 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     damit die Klasse erst selbst rechnet. Steht die Ansicht auf **Schaltbild** und die Tafel auf **Benutzen**,
     wechselt das Werkzeug von selbst zum **Modell**.
     Im ⚙ lassen sich Niveaulinien, Skala, Strompfeile und Tabelle einzeln abschalten.
+  - **Fünf Bauteile:** **Widerstand** (Quader mit Spalt), **Wasserrad** als Verbraucher (sitzt an der Stufe,
+    dreht sich mit dem Strom und zeigt seine **Leistung**), **Leitung** (lang und weit, kleiner Abfall über
+    die ganze Strecke), **Wasserzähler** als Amperemeter (**in** der Rinne, eigene Namen A₁, A₂ …) und
+    **Schalter** (Sperre quer durch die Rinne). Ein offener Schalter staut das ganze Wasser vor sich,
+    die Strömung steht still, und statt eines Phantasiewerts steht in der Tabelle **Stromkreis offen**.
+    Rad und Zähler stehen in einer trockenen Lücke, an der die Glaswand ausgespart ist – so verdeckt sie nichts.
+  - **Höhenmessgerät** (Knopf **↕ V**): hängt über dem gewählten Bauteil, taucht links und rechts einen
+    Fühler auf den Wasserspiegel und zeigt den Höhenunterschied – im Schaltbild als **Voltmeter parallel**
+    zum Bauteil (V₁, V₂ …). Es nimmt kein Wasser weg, verändert die Schaltung also nicht.
+  - **Ball** (Knopf): eine abgezählte Portion Wasser – also eine **Ladung Q** – schwimmt einmal im Kreis und
+    zeigt dabei ihre Energie **E = Q · φ**. An jeder Stufe verliert sie genau den dort umgesetzten Anteil,
+    die Pumpe hebt sie wieder hinauf; damit wird die Spannung als **Energie je Ladung** sichtbar.
+    Die Ladung ist unter ⚙ wählbar (0,5 C / 1 C / 2 C) – verdoppelt man sie, verdoppeln sich alle
+    Energieangaben, die Höhen bleiben gleich. Eine Runde dauert immer etwa 16 Sekunden: Die Strömung wird
+    so getaktet, dass die Verhältnisse stimmen (im engen Spalt schneller, im tiefen Wasser langsamer),
+    der Ball aber in überschaubarer Zeit herumkommt.
+  - **Rot-Grün:** das Modell räumlich für eine Brille mit **rotem Glas links** – gleicher Augenabstand und
+    gleiche Farben wie beim 3D-Koordinatensystem, bei den Vektoren und bei Figuren & Körper, so dass
+    dieselbe Brille passt. Weil das Rinnensystem flach, aber weit ausgedehnt ist, wird der Augenabstand
+    auf einen Anteil der Bildbreite begrenzt, sonst entstünde ein Doppelbild.
   - **Grenze:** Es werden nur Schaltungen aus Reihen und Parallelzweigen gerechnet – eine Brückenschaltung
     (Wheatstone) lässt sich damit nicht bauen. Dafür ist der **Stromkreis** da.
 - **Elektrische Hausinstallation** (`hausinstallation.html`, Physik 8): ein aufgeschnittenes Haus
