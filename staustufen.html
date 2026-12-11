@@ -16,8 +16,11 @@
   #wrap{position:absolute;inset:0;display:flex;flex-direction:column;}
 
   /* ---------- Leiste ---------- */
-  #bar{flex:none;display:flex;gap:5px;align-items:center;padding:5px 6px;border-bottom:1px solid #e2e7ef;
-    overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+  /* Die Leiste bricht um, statt waagerecht zu scrollen: In einem schmalen Tafelobjekt
+     waren Knöpfe am rechten Ende sonst unsichtbar, und den schmalen Rollbalken sieht
+     am iPad niemand. */
+  #bar{flex:none;display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px 6px;
+    border-bottom:1px solid #e2e7ef;}
   #bar>*{flex:0 0 auto;}
   #bar::-webkit-scrollbar{height:4px;} #bar::-webkit-scrollbar-thumb{background:#cfd6e0;border-radius:2px;}
   .sp{flex:1 1 auto!important;min-width:4px;}
@@ -29,6 +32,8 @@
   .wseg button[data-w="R"].on{background:#b45309;}
   .wseg button[data-w="U"].on{background:#1d4ed8;}
   .wseg button[data-w="I"].on{background:#047857;}
+  .wseg button[data-w="P"].on{background:#be185d;}
+  .wseg button[data-w="E"].on{background:#7c3aed;}
   .btn{border:1px solid #cfd6e0;background:#fff;border-radius:9px;padding:5px 9px;font-size:.85em;font-weight:700;color:#334155;cursor:pointer;white-space:nowrap;}
   .btn:active{background:#eef2f7;}
   .btn.on{background:#2563eb;border-color:#2563eb;color:#fff;}
@@ -289,10 +294,13 @@
       <button data-w="R" title="Widerstandswerte zeigen oder verdecken">R</button><button data-w="U"
         title="Spannungen zeigen oder verdecken">U</button><button data-w="I"
         title="Stromstärken zeigen oder verdecken">I</button><button data-w="P"
-        title="Leistungen zeigen oder verdecken (P = U · I)">P</button></span>
-    <span class="wseg" id="segMod">
-      <button id="bFluss" title="Wasser strömen lassen">Strömung</button><button id="bBall"
-        title="Eine abgezählte Portion Wasser (eine Ladung) schwimmt mit und zeigt ihre Energie">Ball</button><button id="bAna"
+        title="Leistungen zeigen oder verdecken (P = U · I)">P</button><button data-w="E"
+        title="Energie der Bälle zeigen oder verdecken (E = Q · φ)">E</button></span>
+    <span id="segMod" style="display:flex;gap:5px;flex:none;">
+      <button class="btn" id="bFluss" title="Wasser strömen lassen">Strömung</button
+      ><button class="btn" id="bBall"
+        title="Schickt eine abgezählte Portion Wasser los - eine Ladung, die eine Runde mitschwimmt und dabei ihre Energie zeigt. Jeder Druck schickt einen weiteren.">+ Ball</button
+      ><button class="btn" id="bAna"
         title="Räumliches Bild für eine Rot-Grün-Brille (rotes Glas links)">Rot-Grün</button></span>
     <span class="sp"></span>
     <span id="shotBtns" style="display:flex;gap:5px;"></span>
@@ -315,7 +323,7 @@
     <button class="btn" id="bReihe" title="dahinter einen Widerstand in Reihe einfügen">+ Reihe</button>
     <button class="btn" id="bPar" title="einen Widerstand parallel dazu einfügen">+ parallel</button>
     <button class="btn" id="bAuf" title="Schalter öffnen oder schließen">geschlossen</button>
-    <button class="btn" id="bHM" title="Höhenmessgerät an dieses Bauteil hängen – es misst den Höhenunterschied (die Spannung), wie ein parallel geschaltetes Voltmeter">&#8597; V</button>
+    <button class="btn" id="bHM" title="Höhenmessgeräte: zwei Stellen wählen und den Höhenunterschied (die Spannung) messen">&#8597; V</button>
     <button class="btn rot" id="bWeg" title="dieses Bauteil entfernen">&#10005;</button>
     <button class="btn" id="bQSeite" style="margin-left:auto;" title="Auf welcher Seite der Rinne stehen die Quader? Außen sieht man den Stau an der Glaswand besser.">Quader rechts</button>
   </div>
@@ -333,6 +341,22 @@
 </div>
 
 <div id="blende" hidden></div>
+
+<div class="panel" id="vmPanel" hidden>
+  <div class="kopf">Höhenmessgeräte<span class="sp"></span><button class="btn" data-zu="vmPanel">&#10005;</button></div>
+  <div class="inhalt">
+    <p style="margin:0 0 8px;color:#64748b;font-size:.9em;">Ein Messgerät taucht zwei Fühler an den
+      gewählten Stellen ins Wasser und zeigt den Höhenunterschied – wie ein Voltmeter die Spannung.
+      Es darf über ein Bauteil, über mehrere oder an zwei Stellen der Leitung liegen.</p>
+    <div class="zeile"><label for="vmA">von</label>
+      <select id="vmA" class="btn" style="flex:1 1 auto;min-width:0;"></select></div>
+    <div class="zeile"><label for="vmB">bis</label>
+      <select id="vmB" class="btn" style="flex:1 1 auto;min-width:0;"></select></div>
+    <div class="zeile"><span class="sp"></span>
+      <button class="btn pri" id="vmAdd">Messgerät anlegen</button></div>
+    <div id="vmListe" style="margin-top:6px;"></div>
+  </div>
+</div>
 
 <div class="panel" id="setPanel" hidden>
   <div class="kopf">Einstellungen<span class="sp"></span><button class="btn" data-zu="setPanel">&#10005;</button></div>
@@ -406,8 +430,8 @@ const artVon=n=>(n&&ARTEN[n.art])?n.art:'q';
 function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
-  zR:true, zU:true, zI:true, zP:false, qRechts:true, fliessen:true, niveau:true, skala:true, pfeile:true, tabelle:true,
-  ana:false, ball:false, ballQ:1,
+  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, skala:true, pfeile:true, tabelle:true,
+  ana:false, ballQ:1, vm:[],
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
 let D=standard();
@@ -427,6 +451,21 @@ const VORLAGEN=[
 
 /* ================= Rechnen ================= */
 let ERG=new Map(), NAMEN=new Map(), HMNAME=new Map(), LISTE=[];
+/* Ein Hoehenmessgeraet haengt an zwei frei waehlbaren Messstellen, nicht mehr fest an einem
+   Bauteil. Eine Messstelle ist eine Kennung:
+     '+'       Pluspol          '-'       Minuspol
+     'v<id>'   vor dem Bauteil  'n<id>'   nach dem Bauteil
+   Damit misst man ueber ein Bauteil, ueber mehrere oder an zwei Stellen der Leitung. */
+function messStellen(T){ const aus=[{k:'+',t:'Pluspol'}];
+  if(T) T.r.forEach(r=>{ const nm=name(r.n)+' ('+(ARTEN[artVon(r.n)]||{}).name+')';
+    aus.push({k:'v'+r.n.id,t:'vor '+nm}); aus.push({k:'n'+r.n.id,t:'nach '+nm}); });
+  aus.push({k:'-',t:'Minuspol'}); return aus; }
+function messOrt(k,T){ if(!T) return null;
+  if(k==='+') return {x:T.pumpe.x0,y:T.pumpe.y,h:D.U};
+  if(k==='-') return {x:T.pumpe.x1,y:T.pumpe.y,h:0};
+  const id=String(k).slice(1), r=T.r.filter(q=>String(q.n.id)===id)[0];
+  if(!r) return null;
+  return (String(k)[0]==='v') ? {x:r.x,y:r.y,h:r.hIn} : {x:r.x+r.bw,y:r.y,h:r.hOut}; }
 function rGes(n){ if(n.t==='w') return rWert(n);
   if(!n.k.length) return 0;
   if(n.t==='reihe'){ let s=0; for(const c of n.k) s+=rGes(c); return s; }
@@ -438,7 +477,6 @@ function verteile(n,U){ const R=rGes(n), I=R>0?U/R:0; ERG.set(n,{R:R,U:U,I:I});
 function rechne(){ ERG=new Map(); NAMEN=new Map(); HMNAME=new Map(); LISTE=[];
   let i=0,j=0,m=0; (function go(n){ if(n.t==='w'){
       NAMEN.set(n, artVon(n)==='zae'?('A'+tief(++j)):('R'+tief(++i)));
-      if(n.hm) HMNAME.set(n,'V'+tief(++m));
       LISTE.push(n); return; }
     n.k.forEach(go); })(D.netz);
   verteile(D.netz,D.U);
@@ -587,8 +625,10 @@ function grundriss(){ const G=groesse(D.netz), T={d:[],r:[],G:G};
 let TREFFER=[];
 function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
   const T=grundriss(), G=T.G, rand=9, Hu=G.h/2+T.yB;
-  const u=Math.max(5,Math.min((m.w-2*rand)/G.w,(m.h-2*rand-24)/(Hu+1.5)));
-  const bx=(m.w-G.w*u)/2, oben=(m.h-(Hu+1.5)*u)/2+0.75*u;
+  /* Ueber den Bauteilen braucht jedes Hoehenmessgeraet eine eigene Stufe. */
+  const luft=1.5+Math.min(4,(D.vm||[]).length)*0.95;
+  const u=Math.max(5,Math.min((m.w-2*rand)/G.w,(m.h-2*rand-24)/(Hu+luft)));
+  const bx=(m.w-G.w*u)/2, oben=(m.h-(Hu+luft)*u)/2+(luft-0.75)*u;
   const X=ux=>bx+ux*u, Y=uy=>oben+(uy+G.h/2)*u;
   g.save(); g.strokeStyle=C_DRAHT; g.lineWidth=Math.max(1.6,u*0.05); g.lineCap='round';
   T.d.forEach(d=>{ g.beginPath(); g.moveTo(X(d.x0),Y(d.y0)); g.lineTo(X(d.x1),Y(d.y1)); g.stroke(); });
@@ -632,17 +672,24 @@ function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
     const beschr=D.zR?(name(r.n)+' = '+rTxt(r.n)):name(r.n);
     txt(g,beschr+(art==='ltg'?'  (Leitung)':''),mx,y0-fs*0.78,art==='zae'?C_I:C_R,fs,true);
     let zz=0;
-    if(r.n.hm){        /* Hoehenmessgeraet: wie ein Voltmeter parallel zum Bauteil */
-      const yb=y0-fs*2.5, rr=Math.max(7,u*0.26);
-      g.save(); g.strokeStyle=C_U; g.lineWidth=Math.max(1.4,u*0.045); g.lineCap='round';
-      g.beginPath(); g.moveTo(x0,y0); g.lineTo(x0,yb); g.lineTo(mx-rr,yb); g.stroke();
-      g.beginPath(); g.moveTo(x0+w0,y0); g.lineTo(x0+w0,yb); g.lineTo(mx+rr,yb); g.stroke();
-      g.beginPath(); g.arc(mx,yb,rr,0,7); g.fillStyle='#fff'; g.fill(); g.stroke(); g.restore();
-      txt(g,'V',mx,yb,C_U,fs*0.95,true);
-      txt(g,HMNAME.get(r.n)+(D.zU?(' = '+vS(e.U)):''),mx,yb-rr-fs*0.62,C_U,fs*0.9,true); }
     if(D.zU){ txt(g,vS(e.U),mx,y0+h0+fs*0.78,C_U,fs,true); zz++; }
     if(D.zI){ txt(g,iS(e.I),mx,y0+h0+fs*(0.78+zz*1.17),C_I,fs*0.90,true); zz++; }
     if(D.zP) txt(g,pS(e.U*e.I),mx,y0+h0+fs*(0.78+zz*1.17),C_P,fs*0.90,true); });
+  /* Hoehenmessgeraete: parallel ueber die gewaehlten Stellen, wie ein Voltmeter */
+  (D.vm||[]).forEach((m2,mi)=>{
+    const A0=messOrt(m2.a,T), B0=messOrt(m2.b,T); if(!A0||!B0) return;
+    const fs=Math.max(9,Math.min(u*0.30,19)), rr=Math.max(7,u*0.26);
+    const xa=X(A0.x), xb2=X(B0.x), ya=Y(A0.y), yb2=Y(B0.y);
+    /* Hoch genug, dass der Buegel weder das Bauteil noch seine Beschriftung schneidet,
+       und je Geraet eine Stufe hoeher. */
+    const yb=Math.min(ya,yb2)-u*1.95-mi*(rr*3.0), mx=(xa+xb2)/2;
+    g.save(); g.strokeStyle=C_U; g.lineWidth=Math.max(1.4,u*0.045); g.lineCap='round';
+    g.beginPath(); g.moveTo(xa,ya); g.lineTo(xa,yb); g.lineTo(mx-rr,yb); g.stroke();
+    g.beginPath(); g.moveTo(xb2,yb2); g.lineTo(xb2,yb); g.lineTo(mx+rr,yb); g.stroke();
+    g.beginPath(); g.arc(mx,yb,rr,0,7); g.fillStyle='#fff'; g.fill(); g.stroke(); g.restore();
+    txt(g,'V',mx,yb,C_U,fs*0.95,true);
+    txt(g,'V'+tief(mi+1)+(D.zU?(' = '+vS(Math.abs(A0.h-B0.h))):''),
+        mx,yb-rr-fs*0.62,C_U,fs*0.9,true); });
   const fs2=Math.max(10,Math.min(u*0.30,20));
   const ges=[]; if(D.zR) ges.push('R = '+rGesTxt()); if(D.zI) ges.push('I = '+iS(GES.I));
   if(ges.length) txt(g,'Gesamt:  '+ges.join('   ·   '),m.w/2,fs2*2.3,'#64748b',fs2,true);
@@ -789,15 +836,20 @@ function kanaele(T){ const st=[];
     const mitte=r.x+r.bw/2, lg=(art==='rad')?1.70:(art==='zae'?0.62:BD);
     const b0=mitte-lg/2, b1=mitte+lg/2;
     st.push({waag:true,q:r.y,a:r.x,b:b0,h0:r.hIn,h1:r.hIn,br:CHB,I:r.I,vor:1});
-    /* Beim Quader faellt der Hoehenunterschied im Spalt daneben ab - dort staut es sich.
-       Rad und Zaehler stehen mitten in der vollen Rinne, das Wasser faellt ueber die Stufe. */
-    /* Rad und Zaehler stehen in einer trockenen Luecke zwischen Ober- und Unterwasser:
-       So ueberlappt kein Koerper den anderen und die Reihenfolge der Flaechen bleibt in
-       jeder Blickrichtung eindeutig - und genau dort faellt das Wasser auf die Schaufeln. */
-    st.push({waag:true,q:r.y,a:b0,b:b1,h0:r.hIn,h1:r.hOut,br:(art==='q')?sp:CHB,I:r.I,vor:1,
-             eng:(art==='q'),trocken:(art==='rad'||art==='zae'),bp:bp});
+    /* Beim Quader faellt der Hoehenunterschied im Spalt daneben ab - dort staut es sich. */
+    if(art==='rad'){
+      /* Beim Wasserrad steht das Oberwasser bis zur Fallkante vor dem Rad; dort stuerzt es
+         herab und trifft die Schaufeln. Darunter laeuft das Unterwasser weiter. Die beiden
+         Wasserkoerper beruehren das Rad nur, sie durchdringen es nicht - so bleibt die
+         Reihenfolge der Flaechen in jeder Blickrichtung eindeutig. */
+      const xk=mitte-radHalb(r);
+      st.push({waag:true,q:r.y,a:b0,b:xk,h0:r.hIn,h1:r.hIn,br:CHB,I:r.I,vor:1});
+      st.push({waag:true,q:r.y,a:xk,b:b1,h0:r.hOut,h1:r.hOut,br:CHB,I:r.I,vor:1});
+    } else
+      st.push({waag:true,q:r.y,a:b0,b:b1,h0:r.hIn,h1:r.hOut,br:(art==='q')?sp:CHB,I:r.I,vor:1,
+               eng:(art==='q'),bp:bp});
     st.push({waag:true,q:r.y,a:b1,b:r.x+r.bw,h0:r.hOut,h1:r.hOut,br:CHB,I:r.I,vor:1});
-    r.bl={a:b0,b:b1,q:r.y,sp:sp,bp:bp,art:art}; });
+    r.bl={a:b0,b:b1,q:r.y,sp:sp,bp:bp,art:art,vor:1}; });
   return st; }
 function laeufe(st){ const grp=new Map(), aus=[];
   st.forEach(s=>{ const k=(s.waag?'w':'s')+s.q.toFixed(3); if(!grp.has(k)) grp.set(k,[]); grp.get(k).push(s); });
@@ -820,15 +872,11 @@ function wasserBox(x0,x1,y0,y1,z){
   return koerper(x0,x1,y0,y1,0,z,()=>{
     quader(x0,x1,y0,y1,0,z,C_WASSER,null,0,1);
     flaeche([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],C_WASSER_OBEN,null,0,1); }); }
-function grundriss3(LF,T){ const e=CHB/2;               /* Draufsicht aller Rinnen - daraus wird die Wand */
-  const aus=LF.map(L=>L.waag?{x0:L.a-e,x1:L.b+e,y0:Y3(L.q)-CHB/2,y1:Y3(L.q)+CHB/2}
-                            :{x0:L.q-CHB/2,x1:L.q+CHB/2,y0:Y3(L.b)-e,y1:Y3(L.a)+e});
-  /* Wo ein Rad sitzt, ist die Rinnenwand ausgespart - wie bei einer Muehle, deren Rad
-     seitlich aus dem Gerinne schaut. Sonst staende es hinter der Glaswand und waere blass. */
-  if(T) T.r.forEach(r=>{ const bl=r.bl, a=bl&&bl.art;
-    if(a!=='rad'&&a!=='zae') return;
-    aus.push({x0:bl.a,x1:bl.b,y0:Y3(bl.q)-CHB/2-WAND-0.02,y1:Y3(bl.q)+CHB/2+WAND+0.02,luecke:true}); });
-  return aus; }
+function grundriss3(LF){ const e=CHB/2;                 /* Draufsicht aller Rinnen - daraus wird die Wand */
+  /* Die Waende laufen ueberall durch, auch am Rad: Es steht in der Rinne hinter der
+     vorderen Glaswand, wie in einem Schauversuch. */
+  return LF.map(L=>L.waag?{x0:L.a-e,x1:L.b+e,y0:Y3(L.q)-CHB/2,y1:Y3(L.q)+CHB/2}
+                         :{x0:L.q-CHB/2,x1:L.q+CHB/2,y0:Y3(L.b)-e,y1:Y3(L.a)+e}); }
 function wandStuecke(a,b,q0,q1,waag,fuss){              /* Wand laeuft durch, wo keine andere Rinne kreuzt */
   let teile=[[a,b]];
   fuss.forEach(f=>{ const fq0=waag?f.y0:f.x0, fq1=waag?f.y1:f.x1;
@@ -840,7 +888,7 @@ function wandStuecke(a,b,q0,q1,waag,fuss){              /* Wand laeuft durch, wo
     teile=neu; });
   return teile.filter(t=>t[1]-t[0]>0.02); }
 function anschluss(fuss,idx,x,y){        /* liegt an dieser Stelle eine andere Rinne? */
-  return fuss.some((f,j)=>j!==idx && !f.luecke && f.x0<x-1e-6 && f.x1>x+1e-6 && f.y0<y-1e-6 && f.y1>y+1e-6); }
+  return fuss.some((f,j)=>j!==idx && f.x0<x-1e-6 && f.x1>x+1e-6 && f.y0<y-1e-6 && f.y1>y+1e-6); }
 function wandMal(x0,x1,y0,y1,glas){ quader(x0,x1,y0,y1,0,HW,
   glas?C_GLAS:C_RINNE, glas?'#9fb8cf':'#8aa0b6', 0.8, glas?0.34:1); }
 function glasig(px,py,qx,qy){ return tiefe([px,py,HW/2])>tiefe([qx,qy,HW/2]); }
@@ -858,7 +906,6 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
       wandMal(t[0],t[1],y1,y1+WAND,glasig(mx,y1+WAND/2,mx,yc)); });
     const eA=anschluss(fuss,idx,xa+e/2,yc)?e:0, eB=anschluss(fuss,idx,xb-e/2,yc)?e:0;
     L.st.forEach((s,i)=>{ const vor=L.st[i-1], nach=L.st[i+1];
-      if(s.trocken){ s.kw=null; return; }                /* dort steht das Rad, kein Wasser */
       const wA=(s.eng&&!s.bp)?y1-s.br:y0;                /* das Wasser liegt neben dem Quader */
       s.kw=wasserX(s.a-(i?0:eA),s.b+(i===n-1?eB:0),wA,wA+s.br,zv(s.h0),zv(s.h1),
         {fern:!!(s.eng&&s.bp), fernA:!!(s.eng&&!s.bp),
@@ -872,18 +919,25 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
       wandMal(x1,x1+WAND,t[0],t[1],glasig(x1+WAND/2,my,xc,my)); });
     const eA=anschluss(fuss,idx,xc,ya+e/2)?e:0, eB=anschluss(fuss,idx,xc,yb-e/2)?e:0;
     L.st.forEach((s,i)=>{ s.kw=wasserBox(x0,x1,Y3(s.b)-(i===n-1?eA:0),Y3(s.a)+(i?0:eB),zv(s.h0)); }); } }
+/* Halber Durchmesser des Wasserrads: Es steht auf dem Unterwasser, und das Wasser
+   stuerzt von der Stufe auf die Schaufeln - also ist sein Durchmesser die Fallhoehe,
+   so weit die Laenge des Bauteils das zulaesst. */
+function radHalb(r){ const halb=1.70/2, fall=Math.max(0,zv(r.hIn)-zv(r.hOut));
+  return Math.max(0.30,Math.min(halb,fall/2)); }
 /* Ein Schaufelrad quer in der Rinne - gross als Wasserrad (Verbraucher),
    klein als Fluegelrad eines Wasserzaehlers. Es dreht sich mit der Stroemung:
    je mehr Wasser je Sekunde, desto schneller. */
 function radBauen(r,klein){ const bl=r.bl, yc=Y3(bl.q), xm=(bl.a+bl.b)/2, halb=(bl.b-bl.a)/2;
-  /* Oberschlaechtiges Rad: Es steht auf dem Unterwasser, und das Wasser faellt von der
-     Stufe auf die Schaufeln. Darum ist sein Durchmesser die Fallhoehe - so weit die
-     Luecke in der Rinne das zulaesst. Das Fluegelrad des Zaehlers hat feste Groesse. */
-  const fall=Math.max(0,zv(r.hIn)-zv(r.hOut));
-  const ra=klein?halb:Math.max(0.30,Math.min(halb,fall/2));
-  const rs=ra*0.66, ri=ra*0.30, zc=zv(r.hOut)+ra;
-  const y0=yc-CHB/2-WAND, y1=yc+CHB/2+WAND;        /* ragt bis an die Aussenkante der Waende */
-  const om=Math.max(0.25,Math.min(6,7*Math.abs(r.I)))*(klein?1.8:1), a0=-TZEIT*om;
+  const ra=klein?halb:radHalb(r);
+  /* Das Fluegelrad des Zaehlers steht auf dem Wasser, das unter ihm hindurchlaeuft;
+     das Wasserrad auf dem Unterwasser hinter der Fallkante. */
+  const rs=ra*0.66, ri=ra*0.30, zc=(klein?Math.max(zv(r.hIn),zv(r.hOut)):zv(r.hOut))+ra;
+  const y0=yc-CHB/2, y1=yc+CHB/2;                  /* steht in der Rinne, nicht in der Wand */
+  /* Drehrichtung: Das Wasser trifft das Rad auf der Zulaufseite und schiebt es dort weiter -
+     unten laeuft die Schaufel also mit der Stroemung. Bei Fluss in +x heisst das:
+     Winkel waechst (gegen den Uhrzeigersinn, von +x nach +z). */
+  const ri_fluss=(bl.vor<0)?-1:1;
+  const om=Math.max(0.25,Math.min(6,7*Math.abs(r.I)))*(klein?1.8:1), a0=TZEIT*om*ri_fluss;
   const fl=klein?'#9fb0c2':'#c9833c', ka=klein?'#4b5d70':'#7d5226', nb=klein?'#dde5ed':'#eec894';
   const N=8;
   koerper(xm-ra,xm+ra,y0-0.05,y1+0.05,Math.max(0,zc-ra),zc+ra,()=>{
@@ -907,7 +961,8 @@ function bauteilBauen(r){ const bl=r.bl, yc=Y3(bl.q), art=bl.art||'q';
       quader(bl.a,bl.b,y0,y1,0,HW,C_BLOCK,'#8a6a34',1,1);
       flaeche([[bl.a,y0,HW],[bl.b,y0,HW],[bl.b,y1,HW],[bl.a,y1,HW]],C_BLOCK_OBEN,'#8a6a34',1,1); }); }
   /* Haengt ein Hoehenmessgeraet daran, muss die Beschriftung ueber dessen Buegel steigen. */
-  if(r.n.hm) zt=Math.max(zt,Math.max(zv(r.hIn),HW)+1.60);
+  if((D.vm||[]).some(m=>String(m.a).slice(1)===String(r.n.id)||String(m.b).slice(1)===String(r.n.id)))
+    zt=Math.max(zt,Math.max(zv(r.hIn),HW)+1.60+((D.vm||[]).length-1)*0.62);
   bl.zt=zt;
   BLOCK3.push({id:r.n.id,p:[(bl.a+bl.b)/2,yc,zt-0.45]}); }
 
@@ -915,7 +970,10 @@ function bauteilBauen(r){ const bl=r.bl, yc=Y3(bl.q), art=bl.art||'q';
    Er schwimmt den ganzen Kreis mit. Seine Hoehe ueber dem Minuspol ist das Potential;
    mit der Ladung Q ergibt sich daraus seine Energie E = Q * (Hoehe in Volt). Damit wird
    die Spannung sichtbar als das, was sie ist: Energie je Ladung. */
-let BALLT=0, BALLRUNDE=0, STROMAUS=false;
+/* Jeder Druck auf "Ball" schickt einen neuen los. Jeder laeuft genau eine Runde und
+   verschwindet dann am Minuspol - so sammeln sich keine Baelle an, und man kann mehrere
+   hintereinander losschicken, um den Strom als Folge von Ladungen zu zeigen. */
+let BAELLE=[], BALLRUNDE=0, STROMAUS=false;
 const PUMPZEIT=1.1, RUNDE_SOLL=16;
 const querMitte=s=>((s.eng&&!s.bp)?(CHB/2-s.br):(-CHB/2))+s.br/2;
 function ballWeg(st,T,runde){
@@ -966,7 +1024,10 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
   FL.forEach(F=>{ if(F.p) F.p.forEach(merk); });
   merk([xSk-0.9,Y3(T.yB)-CHB/2,zv(D.U)]); merk([xSk-0.9,Y3(T.yB)-CHB/2,zv(0)]);
   T.r.forEach(r=>{ merk([(r.bl.a+r.bl.b)/2,Y3(r.bl.q),(r.bl.zt||HW+1.05)]);
-    if(r.n.hm) merk([(r.bl.a+r.bl.b)/2,Y3(r.bl.q),Math.max(zv(r.hIn),HW)+1.6]); });
+    });
+  (D.vm||[]).forEach((m,mi)=>{ const A0=messOrt(m.a,T), B0=messOrt(m.b,T); if(!A0||!B0) return;
+    const zo=Math.max(zv(A0.h),zv(B0.h),HW)+0.85+mi*0.62;
+    merk([(A0.x+B0.x)/2,Y3((A0.y+B0.y)/2),zo+0.4]); });
   const v=D.view;
   TMITTE=(tMn+tMx)/2;
   const halb=Math.max(0.05,(tMx-tMn)/2);
@@ -998,7 +1059,7 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
      (Länge mal der größeren von Breite und Wassertiefe), damit überall gleich viel los ist:
      Früher hing sie allein an der Länge und war bei 30 gedeckelt - eine lange, tiefe Rinne
      blieb dadurch fast leer. */
-  if(!STROMAUS) st.forEach(s=>{ if(s.trocken) return;        /* dort steht das Rad statt Wasser */
+  if(!STROMAUS) st.forEach(s=>{
     const zm=Math.max(.05,(zv(s.h0)+zv(s.h1))/2);
     const anz=Math.max(5,Math.min(70,Math.round(2.6*s.L*Math.max(s.br,zm)))), ph=(s.vor*s.v*vs*TZEIT)/s.L;
     /* Neben dem Quader liegt das Wasser nur im Spalt - die Teilchen gehoeren dorthin, nicht in den Quader. */
@@ -1052,27 +1113,28 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
     else if(art==='ltg') bes+=' (Leitung)';
     halo(g,bes,nq[0],nq[1],D.sel===r.n.id?'#ea580c':(art==='zae'?C_I:C_R),fs,true);
     if(art==='rad'&&D.zP) halo(g,'P = '+pS(e.U*e.I),nq[0],nq[1]+fs*1.15,C_P,fs*0.95,true);
-    if(r.n.hm){
-      /* Das Hoehenmessgeraet taucht zwei Fuehler links und rechts des Bauteils ins Wasser
-         und zeigt den Hoehenunterschied an - genau das, was ein Voltmeter misst.
-         Es nimmt kein Wasser weg, geht also nicht in die Rechnung ein (ideales Messgeraet). */
-      const ym=Y3(bl.q), xa=bl.a-0.30, xb2=bl.b+0.30;
-      const zo=Math.max(zv(r.hIn),HW)+0.85;
-      const A=P2([xa,ym,zv(r.hIn)]), A2=P2([xa,ym,zo]);
-      const B=P2([xb2,ym,zv(r.hOut)]), B2=P2([xb2,ym,zo]);
-      linie(g,A[0],A[1],A2[0],A2[1],C_U,2.2);
-      linie(g,B[0],B[1],B2[0],B2[1],C_U,2.2);
-      linie(g,A2[0],A2[1],B2[0],B2[1],C_U,2.2);
-      [[A,xa,r.hIn],[B,xb2,r.hOut]].forEach(([Q,xq,hq])=>{   /* Fuehler auf dem Wasserspiegel */
-        const l=P2([xq,ym-0.30,zv(hq)]), rr=P2([xq,ym+0.30,zv(hq)]);
-        linie(g,l[0],l[1],rr[0],rr[1],C_U,2.6); });
-      const M=[(A2[0]+B2[0])/2,(A2[1]+B2[1])/2];
-      const txt2=HMNAME.get(r.n)+(D.zU?(': '+vS(e.U)):'');
-      g.save(); schrift(g,fs,true);
-      const bw2=g.measureText(txt2).width+fs*0.8;
-      g.fillStyle='rgba(255,255,255,.93)'; g.strokeStyle=C_U; g.lineWidth=1.8;
-      g.beginPath(); g.rect(M[0]-bw2/2,M[1]-fs*0.85,bw2,fs*1.7); g.fill(); g.stroke(); g.restore();
-      txt(g,txt2,M[0],M[1],C_U,fs,true); } });
+    });
+  /* Die Hoehenmessgeraete: Jedes taucht zwei Fuehler an seinen beiden Messstellen ins
+     Wasser und zeigt den Hoehenunterschied an - genau das, was ein Voltmeter misst.
+     Sie nehmen kein Wasser weg, gehen also nicht in die Rechnung ein (ideale Messgeraete). */
+  (D.vm||[]).forEach((m,mi)=>{
+    const A0=messOrt(m.a,T), B0=messOrt(m.b,T); if(!A0||!B0) return;
+    const zo=Math.max(zv(A0.h),zv(B0.h),HW)+0.85+mi*0.62;
+    const A=P2([A0.x,Y3(A0.y),zv(A0.h)]), A2=P2([A0.x,Y3(A0.y),zo]);
+    const B=P2([B0.x,Y3(B0.y),zv(B0.h)]), B2=P2([B0.x,Y3(B0.y),zo]);
+    linie(g,A[0],A[1],A2[0],A2[1],C_U,2.2);
+    linie(g,B[0],B[1],B2[0],B2[1],C_U,2.2);
+    linie(g,A2[0],A2[1],B2[0],B2[1],C_U,2.2);
+    [A0,B0].forEach(Q=>{                                 /* Fuehler auf dem Wasserspiegel */
+      const l=P2([Q.x,Y3(Q.y)-0.30,zv(Q.h)]), rr=P2([Q.x,Y3(Q.y)+0.30,zv(Q.h)]);
+      linie(g,l[0],l[1],rr[0],rr[1],C_U,2.6); });
+    const M=[(A2[0]+B2[0])/2,(A2[1]+B2[1])/2];
+    const txt2='V'+tief(mi+1)+(D.zU?(': '+vS(Math.abs(A0.h-B0.h))):'');
+    g.save(); schrift(g,fs,true);
+    const bw2=g.measureText(txt2).width+fs*0.8;
+    g.fillStyle='rgba(255,255,255,.93)'; g.strokeStyle=C_U; g.lineWidth=1.8;
+    g.beginPath(); g.rect(M[0]-bw2/2,M[1]-fs*0.85,bw2,fs*1.7); g.fill(); g.stroke(); g.restore();
+    txt(g,txt2,M[0],M[1],C_U,fs,true); });
   if(D.pfeile){ const best={};
     st.forEach(s=>{ if(s.eng||s.bus||s.L<0.45) return;
       const k=(s.waag?'w':'s')+s.q.toFixed(2)+'|'+Math.round(s.I*1e4);
@@ -1084,20 +1146,26 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
       linie(g,a[0],a[1],b2[0],b2[1],C_I,2);
       pfeilKopf(g,b2[0],b2[1],b2[0]-a[0],b2[1]-a[1],fs*0.5,C_I);
       if(D.zI) halo(g,iS(s.I),(a[0]+b2[0])/2,(a[1]+b2[1])/2+fs*1.05,C_I,fs*0.9,true); }); }
-  /* ---- Der Ball liegt als Marke ueber dem Bild: er soll nie hinter einer Wand verschwinden ---- */
-  if(D.ball){
-    const weg=BWEG;
-    const dau=weg.map(w=>Math.max(0.06,w.L/Math.max(0.02,w.v*vs)));
-    const ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT;
-    if(BALLT>=ges){ BALLT-=ges*Math.floor(BALLT/ges); BALLRUNDE++; }
-    const o=ballOrt(weg,dau,BALLT,T), q=P2(o.p), rr=Math.max(5,SK*0.115), Q=D.ballQ||1;
-    if(D.skala){ const sq=P2([xSk,Y3(T.yB)-CHB/2,zv(o.h)]);
-      g.save(); g.beginPath(); g.arc(sq[0],sq[1],Math.max(3,SK*0.05),0,7);
-      g.fillStyle=C_BALL; g.fill(); g.restore(); }
-    g.save(); g.beginPath(); g.arc(q[0],q[1],rr,0,7); g.fillStyle=C_BALL; g.fill();
-    g.lineWidth=Math.max(1.6,rr*0.26); g.strokeStyle='#fff'; g.stroke(); g.restore();
-    halo(g,'E = '+eS(Q*o.h),q[0],q[1]-rr-fs*0.72,C_BALL,fs,true);
-    halo(g,zahl(Q,2)+' C · '+zahl(o.h,2)+' V',q[0],q[1]-rr-fs*1.80,C_BALL,fs*0.80,false); }
+  /* ---- Die Baelle liegen als Marken ueber dem Bild: sie sollen nie hinter einer Wand
+         verschwinden. Wer am Minuspol angekommen ist, faellt aus der Liste. ---- */
+  if(BAELLE.length){
+    const rr=Math.max(5,SK*0.115), Q=D.ballQ||1;
+    BAELLE.forEach((ba,bi)=>{
+      const weg=ba.weg&&ba.weg.length?ba.weg:BWEG;
+      const dau=weg.map(w=>Math.max(0.06,w.L/Math.max(0.02,w.v*vs)));
+      ba.ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT;
+      const o=ballOrt(weg,dau,Math.min(ba.t,ba.ges),T), q=P2(o.p);
+      if(D.skala){ const sq=P2([xSk,Y3(T.yB)-CHB/2,zv(o.h)]);
+        g.save(); g.beginPath(); g.arc(sq[0],sq[1],Math.max(3,SK*0.05),0,7);
+        g.fillStyle=C_BALL; g.fill(); g.restore(); }
+      g.save(); g.beginPath(); g.arc(q[0],q[1],rr,0,7); g.fillStyle=C_BALL; g.fill();
+      g.lineWidth=Math.max(1.6,rr*0.26); g.strokeStyle='#fff'; g.stroke(); g.restore();
+      /* Beschriftet wird nur der vorderste Ball - bei mehreren lägen die Zahlen sonst
+         übereinander. Die übrigen bleiben Punkte und zeigen den Strom als Folge von Ladungen. */
+      if(D.zE && bi===0){
+        halo(g,'E = '+eS(Q*o.h),q[0],q[1]-rr-fs*0.72,C_BALL,fs,true);
+        halo(g,zahl(Q,2)+' C · '+zahl(o.h,2)+' V',q[0],q[1]-rr-fs*1.80,C_BALL,fs*0.80,false); } });
+    BAELLE=BAELLE.filter(ba=>ba.t<ba.ges); }
 }
 
 /* ================= Tabelle ================= */
@@ -1126,7 +1194,7 @@ function knoepfe(){ const a=ansicht();
   $('aPlan').classList.toggle('on',a==='plan'); $('aMod').classList.toggle('on',a==='mod'); $('aBeide').classList.toggle('on',a==='beides');
   $('segWerte').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!D['z'+b.dataset.w]));
   $('bFluss').classList.toggle('on',!!D.fliessen);
-  $('bAna').classList.toggle('on',!!D.ana); $('bBall').classList.toggle('on',!!D.ball);
+  $('bAna').classList.toggle('on',!!D.ana); $('bBall').classList.toggle('on',BAELLE.length>0);
   $('segMod').hidden=(a==='plan');
   $('ballQ').value=String(D.ballQ||1);
   $('qSeite').value=D.qRechts?'r':'l';
@@ -1150,9 +1218,17 @@ function selZeile(){ const n=(D.sel?finde(D.sel):null)||LISTE[0]; $('selrow').hi
   if(document.activeElement!==$('selRange')) $('selRange').value=Math.max(5,Math.min(200,n.R));
   if(document.activeElement!==$('selR')) $('selR').value=zahl(n.R,1);
   $('bWeg').disabled=zaehle(D.netz)<2;
-  $('bHM').classList.toggle('on',!!n.hm);
+  $('bHM').classList.toggle('on',(D.vm||[]).length>0);
   $('selrow').dataset.id=n.id; }
-function render(){ GES=rechne(); STROMAUS=!(Math.abs(GES.I)>1e-4); if(D.sel&&!finde(D.sel)) D.sel=null;
+/* Messgeraete, deren Bauteil es nicht mehr gibt, fallen weg - sonst blieben nach einem
+   Vorlagenwechsel oder dem Loeschen eines Bauteils Eintraege "? -> ?" stehen. */
+function vmPutzen(){ if(!Array.isArray(D.vm)){ D.vm=[]; return; }
+  const da=k=>(k==='+'||k==='-')?true:!!finde(String(k).slice(1));
+  const seh={};
+  D.vm=D.vm.filter(m=>{ if(!m||typeof m.a!=='string'||typeof m.b!=='string') return false;
+    if(m.a===m.b||!da(m.a)||!da(m.b)) return false;
+    const k=m.a+'|'+m.b; if(seh[k]) return false; seh[k]=1; return true; }).slice(0,4); }
+function render(){ vmPutzen(); GES=rechne(); STROMAUS=!(Math.abs(GES.I)>1e-4); if(D.sel&&!finde(D.sel)) D.sel=null;
   const a=ansicht(), einzel=a!=='beides';
   $('main').classList.toggle('eins',einzel);
   $('planBox').hidden=(a==='mod'); $('modBox').hidden=(a==='plan');
@@ -1168,6 +1244,7 @@ function vorlagenListe(){ const s=$('vorlage');
 $('vorlage').onchange=()=>{ const v=VORLAGEN.find(q=>q[0]===$('vorlage').value); $('vorlage').value='';
   if(!v) return; const d=v[2](); D.U=d.U; D.netz=sauber(d.netz); D.sel=null; D.view=blickVorgabe();
   if(d.zP!==undefined) D.zP=d.zP;
+  if(d.zE!==undefined) D.zE=d.zE;
   render(); sync(true); };
 ['aPlan','aMod','aBeide'].forEach((id,i)=>{ $(id).onclick=()=>{ D.ansicht=['plan','mod','beides'][i]; render(); sync(true); }; });
 $('uRange').addEventListener('input',()=>{ D.U=parseFloat($('uRange').value)||12; render(); sync(); });
@@ -1176,7 +1253,9 @@ $('segWerte').onclick=e=>{ const b=e.target.closest('button[data-w]'); if(!b) re
   const k='z'+b.dataset.w; D[k]=!D[k]; render(); sync(true); };
 $('bFluss').onclick=()=>{ D.fliessen=!D.fliessen; render(); sync(true); };
 $('bAna').onclick=()=>{ D.ana=!D.ana; render(); sync(true); };
-$('bBall').onclick=()=>{ D.ball=!D.ball; if(D.ball){ BALLT=0; BALLRUNDE=0; } render(); sync(true); };
+$('bBall').onclick=()=>{ BAELLE.push({t:0,ges:1e9,weg:null,runde:BALLRUNDE++});
+  if(BAELLE.length>12) BAELLE.shift();     /* mehr als ein Dutzend wird unuebersichtlich */
+  render(); };
 $('ballQ').onchange=()=>{ D.ballQ=parseFloat($('ballQ').value)||1; render(); sync(true); };
 $('selRange').addEventListener('input',()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) return;
   n.R=parseFloat($('selRange').value)||10; render(); sync(); });
@@ -1190,8 +1269,8 @@ $('selArt').onchange=()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) 
   const a=$('selArt').value; if(!ARTEN[a]) return;
   n.art=a; n.R=ARTEN[a].R;                /* je Art ein sinnvoller Startwert */
   render(); sync(true); };
-$('bHM').onclick=()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) return;
-  n.hm=!n.hm; render(); sync(true); };
+$('bHM').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true;
+  const auf=$('vmPanel').hidden; if(auf) vmFuellen(); panel('vmPanel',auf); };
 $('bAuf').onclick=()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) return;
   n.auf=!n.auf; render(); sync(true); };
 $('bWeg').onclick=()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) return;
@@ -1199,9 +1278,31 @@ $('bWeg').onclick=()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) ret
   render(); sync(true); };
 function meldung(s){ if(window.TafelShot&&TafelShot.toast) TafelShot.toast(s); }
 /* Panels */
-function panel(id,an){ $(id).hidden=!an; $('blende').hidden=!(($('setPanel').hidden===false)||($('helpPanel').hidden===false)); }
-$('bSet').onclick=()=>{ $('helpPanel').hidden=true; panel('setPanel',$('setPanel').hidden); };
-$('bHelp').onclick=()=>{ $('setPanel').hidden=true; panel('helpPanel',$('helpPanel').hidden); };
+function panel(id,an){ $(id).hidden=!an;
+  $('blende').hidden=!(($('setPanel').hidden===false)||($('helpPanel').hidden===false)||($('vmPanel').hidden===false)); }
+$('bSet').onclick=()=>{ $('helpPanel').hidden=true; $('vmPanel').hidden=true; panel('setPanel',$('setPanel').hidden); };
+$('bHelp').onclick=()=>{ $('setPanel').hidden=true; $('vmPanel').hidden=true; panel('helpPanel',$('helpPanel').hidden); };
+/* ---- Hoehenmessgeraete anlegen und wieder entfernen ---- */
+function vmFuellen(){ const T=grundriss(), st=messStellen(T);
+  [['vmA',0],['vmB',st.length-1]].forEach(([id,vorgabe])=>{
+    const sel=$(id), alt=sel.value;
+    sel.innerHTML=st.map(p=>'<option value="'+p.k+'">'+p.t+'</option>').join('');
+    sel.value=(st.some(p=>p.k===alt)?alt:st[vorgabe].k); });
+  $('vmListe').innerHTML=(D.vm||[]).length
+    ? (D.vm||[]).map((m,i)=>{ const A=st.filter(p=>p.k===m.a)[0], B=st.filter(p=>p.k===m.b)[0];
+        return '<div class="zeile" style="gap:6px;"><b style="color:'+C_U+'">V'+tief(i+1)+'</b>'
+          +'<span style="flex:1 1 auto;min-width:0;font-size:.88em;color:#334155;">'
+          +((A?A.t:'?')+' → '+(B?B.t:'?'))+'</span>'
+          +'<button class="btn rot" data-vmweg="'+i+'">✕</button></div>'; }).join('')
+    : '<p style="margin:0;color:#94a3b8;font-size:.88em;">Noch kein Messgerät angelegt.</p>';
+  $('vmListe').querySelectorAll('[data-vmweg]').forEach(b=>b.onclick=()=>{
+    D.vm.splice(+b.dataset.vmweg,1); vmFuellen(); render(); sync(true); }); }
+$('vmAdd').onclick=()=>{ const a=$('vmA').value, b=$('vmB').value;
+  if(a===b){ meldung('Bitte zwei verschiedene Stellen wählen.'); return; }
+  if(!D.vm) D.vm=[];
+  if(D.vm.some(m=>m.a===a&&m.b===b)){ meldung('Dieses Messgerät gibt es schon.'); return; }
+  if(D.vm.length>=4){ meldung('Mehr als vier Messgeräte werden unübersichtlich.'); return; }
+  D.vm.push({a:a,b:b}); vmFuellen(); render(); sync(true); };
 document.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>panel(b.dataset.zu,false));
 $('blende').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true; $('blende').hidden=true; };
 [['cNiv','niveau'],['cSkala','skala'],['cPfeil','pfeile'],['cTab','tabelle']].forEach(([id,k])=>{
@@ -1213,7 +1314,8 @@ $('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
   D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.skala=s.skala;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
-  D.ball=s.ball; D.ballQ=s.ballQ;
+  D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[];
+  if(!$('vmPanel').hidden) vmFuellen();
   render(); sync(true); };
 
 /* ================= Tippen und Drehen ================= */
@@ -1292,9 +1394,12 @@ $('helpText').innerHTML=
 +'Quader <b>in Fließrichtung rechts oder links</b> stehen; das Wasser läuft dann an der jeweils anderen Wand vorbei.</p>'
 +'<p>In der zweiten Zeile wählt die Liste hinter dem Namen die <b>Art</b> des Bauteils: Widerstand, Wasserrad '
 +'(Verbraucher mit Leistungsangabe), Leitung (lang und weit), Wasserzähler (Amperemeter) oder Schalter. '
-+'Der Knopf <b>↕ V</b> hängt ein <b>Höhenmessgerät</b> an das gewählte Bauteil: Es taucht links und rechts davon '
-+'einen Fühler ins Wasser und zeigt den Höhenunterschied an – im Schaltbild erscheint es als Voltmeter, '
-+'parallel geschaltet. Es nimmt kein Wasser weg und verändert die Schaltung also nicht.</p>'
++'Der Knopf <b>↕ V</b> öffnet die <b>Höhenmessgeräte</b>. Dort wählt man zwei Stellen – <i>von</i> und <i>bis</i> – '
++'und legt ein Gerät an: Es taucht an beiden Stellen einen Fühler ins Wasser und zeigt den Höhenunterschied an. '
++'Wählbar sind der Pluspol, der Minuspol und jede Stelle vor oder nach einem Bauteil – ein Gerät darf also über '
++'einem Bauteil liegen, über mehreren oder zwischen zwei Stellen der Leitung. Im Schaltbild erscheint es als '
++'Voltmeter, parallel geschaltet. Es nimmt kein Wasser weg und verändert die Schaltung also nicht. '
++'Mehr als vier Geräte gleichzeitig gehen nicht; wird ein Bauteil gelöscht, verschwindet sein Gerät mit.</p>'
 +'<p>Mit <b>Rot-Grün-3D</b> wird das Modell räumlich; dazu gehört eine Brille mit <b>rotem Glas links</b>.</p>'
 +'<p>Gebaut wird im <b>Schaltbild</b>. Steht die Ansicht auf <b>Schaltbild</b> und schaltet die Tafel auf '
 +'<b>Benutzen</b>, wechselt das Werkzeug von selbst zum <b>Modell</b>. '
@@ -1313,10 +1418,14 @@ if(window.TafelModus) TafelModus.init({ get:()=>D.edit!==false, set:v=>{ D.edit=
   after:()=>{ render(); } });
 
 /* ================= Tafel-Anbindung ================= */
-let ready=false, syncT=null;
+let ready=false, syncT=null, ALT_HM=[];
 function heile(n){ if(!n||typeof n!=='object') return null;
   if(n.t==='w'){ if(!n.id) n.id=uid(); n.R=Math.max(0.5,Math.min(2000,+n.R||10));
-    if(!ARTEN[n.art]) n.art='q'; n.hm=!!n.hm; n.auf=!!n.auf; return n; }
+    if(!ARTEN[n.art]) n.art='q';
+    /* Bis v974 hing das Hoehenmessgeraet fest an einem Bauteil. Ein solcher Zustand wird
+       in ein frei gesetztes Geraet ueber genau dieses Bauteil uebersetzt. */
+    if(n.hm){ ALT_HM.push(n.id); delete n.hm; }
+    n.auf=!!n.auf; return n; }
   if(n.t!=='reihe'&&n.t!=='par') n.t='reihe';
   if(!Array.isArray(n.k)) n.k=[];
   n.k=n.k.map(heile).filter(Boolean); return n; }
@@ -1326,9 +1435,15 @@ function uebernimm(d){ const s=standard();
   if(d&&typeof d.werte==='boolean'&&typeof d.zR!=='boolean') D.zR=D.zU=D.zI=d.werte;
   delete D.werte;
   D.U=Math.max(0.5,Math.min(60,+D.U||12));
+  ALT_HM=[];
   D.netz=heile(D.netz)||standard().netz;
   D.netz=sauber(D.netz);
   if(!zaehle(D.netz)) D.netz=standard().netz;
+  if(!Array.isArray(D.vm)) D.vm=[];
+  vmPutzen();
+  /* Geraete aus einer Fassung vor v975 nachtragen - eins ueber jedes markierte Bauteil */
+  ALT_HM.forEach(id=>{ if(D.vm.length<4) D.vm.push({a:'v'+id,b:'n'+id}); });
+  if($('vmPanel')&&!$('vmPanel').hidden) vmFuellen();
   if(window.TafelModus) TafelModus.refresh(); }
 function post(){ syncT=null; if(window.parent===window||!ready) return;
   try{ parent.postMessage({type:'embed-data',data:D},'*'); }catch(e){} }
@@ -1342,12 +1457,12 @@ addEventListener('message',e=>{ if(e.source!==window&&(window.parent===window||e
 /* ================= Strömung ================= */
 let letzteZeit=0;
 function schleife(ts){ requestAnimationFrame(schleife);
-  if((!D.fliessen&&!D.ball)||document.hidden||ansicht()==='plan'||$('modBox').hidden){ letzteZeit=ts; return; }
+  if((!D.fliessen&&!BAELLE.length)||document.hidden||ansicht()==='plan'||$('modBox').hidden){ letzteZeit=ts; return; }
   const dt=Math.min(0.08,(ts-letzteZeit)/1000); letzteZeit=ts;
   if(!(dt>0)) return;
   if(STROMAUS) return;                 /* offener Schalter: es fliesst nichts, nichts bewegt sich */
   if(D.fliessen) TZEIT+=dt;
-  if(D.ball) BALLT+=dt;
+  BAELLE.forEach(ba=>{ ba.t+=dt; });
   zeichneModell(); }
 
 /* ================= Start ================= */

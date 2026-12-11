@@ -5887,12 +5887,23 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     die ganze Strecke), **Wasserzähler** als Amperemeter (**in** der Rinne, eigene Namen A₁, A₂ …) und
     **Schalter** (Sperre quer durch die Rinne). Ein offener Schalter staut das ganze Wasser vor sich,
     die Strömung steht still, und statt eines Phantasiewerts steht in der Tabelle **Stromkreis offen**.
-    Rad und Zähler stehen in einer trockenen Lücke, an der die Glaswand ausgespart ist – so verdeckt sie nichts.
-  - **Höhenmessgerät** (Knopf **↕ V**): hängt über dem gewählten Bauteil, taucht links und rechts einen
-    Fühler auf den Wasserspiegel und zeigt den Höhenunterschied – im Schaltbild als **Voltmeter parallel**
-    zum Bauteil (V₁, V₂ …). Es nimmt kein Wasser weg, verändert die Schaltung also nicht.
-  - **Ball** (Knopf): eine abgezählte Portion Wasser – also eine **Ladung Q** – schwimmt einmal im Kreis und
-    zeigt dabei ihre Energie **E = Q · φ**. An jeder Stufe verliert sie genau den dort umgesetzten Anteil,
+    Rad und Zähler stehen **in** der Rinne: Die Wände laufen durch und das Wasser steht davor und dahinter.
+    Vor dem Rad liegt das Oberwasser bis zur Fallkante, dort stürzt es auf die Schaufeln, darunter läuft
+    das Unterwasser weiter. Beide drehen **mit** der Strömung: Die untere Schaufel läuft in Fließrichtung,
+    wie bei einem unterschlächtigen Rad.
+  - **Höhenmessgeräte** (Knopf **↕ V**): öffnet eine Liste, in der man zwei Stellen wählt – *von* und *bis* –
+    und ein Gerät anlegt. Es taucht an beiden Stellen einen Fühler auf den Wasserspiegel und zeigt den
+    Höhenunterschied; im Schaltbild erscheint es als **Voltmeter parallel** (V₁, V₂ …).
+    Wählbar sind **Pluspol**, **Minuspol** und jede Stelle **vor** oder **nach** einem Bauteil – ein Gerät darf
+    also über einem Bauteil liegen, über mehreren oder zwischen zwei Stellen der Leitung
+    (Beispiel Reihenschaltung 20/30/10 Ω an 12 V: über R₁ 4 V, über R₁+R₂ 10 V, von „nach R₁“ bis
+    „nach R₃“ 8 V, Pol zu Pol 12 V). Höchstens vier gleichzeitig, jedes auf einer eigenen Stufe über
+    der Schaltung. Wird ein Bauteil gelöscht oder eine andere Vorlage gewählt, verschwinden die Geräte,
+    die daran hingen. Sie nehmen kein Wasser weg, verändern die Schaltung also nicht.
+  - **Ball** (Knopf **+ Ball**): jeder Druck schickt eine neue abgezählte Portion Wasser los – also eine
+    **Ladung Q** –, die einmal im Kreis schwimmt und dann am Minuspol verschwindet. Mehrere zugleich
+    zeigen den Strom als Folge von Ladungen; beschriftet wird nur der vorderste, sonst lägen die Zahlen
+    übereinander. Der Schalter **E** in der Werteleiste blendet die Energie **E = Q · φ** ein und aus. An jeder Stufe verliert sie genau den dort umgesetzten Anteil,
     die Pumpe hebt sie wieder hinauf; damit wird die Spannung als **Energie je Ladung** sichtbar.
     Die Ladung ist unter ⚙ wählbar (0,5 C / 1 C / 2 C) – verdoppelt man sie, verdoppeln sich alle
     Energieangaben, die Höhen bleiben gleich. Eine Runde dauert immer etwa 16 Sekunden: Die Strömung wird
