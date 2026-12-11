@@ -3346,6 +3346,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
    Figuren & Körper · **Vierecke** · 3D-Koordinatensystem — **3.** GeoGebra-App · CODAP · Diagramm · Zufall ·
    Vierfeldertafel — **4.** Baumdiagramm · Wahrscheinlichkeitsrechner · **Tabellenkalkulation** ·
    Motion-Tracker · **Bewegungsdiagramme** · **Mathe und Physik Geschichte** — **5.** Stromkreis ·
+   **Staudruckmodell** ·
    Optiklabor · Wellenwanne · **Atomphysik** · **Induktion** · **Energieumwandlung** ·
    **Wärme und Teilchen** · **Stoßvorgänge** — **6.** **Video-Physik** · **Audio-Physik** · Messwert-Analyse ·
    **Versuchsprotokoll** · Einheitenumrechner.
@@ -5824,6 +5825,28 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Öffnen wiederhergestellt („Auf die Tafel“ entfällt, Kopieren bleibt).
   - **🖼 Bild → Tafel** (rechts in der zweiten Zeile, immer sichtbar – auch wenn ein Bauteil ausgewählt ist) legt die Schaltung als Bild neben das Werkzeug; **📋 Kopieren** kopiert sie als
     Bild in die Zwischenablage.
+- **Staudruckmodell** (`staudruck.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
+  Links das **Schaltbild**, rechts dasselbe als **3D-Modell** – die Rinnen liegen genau über dem Schaltbild,
+  der Kreis läuft also wie gezeichnet von Pol zu Pol (kein Rückfluss unter dem Bild).
+  Die **Pumpe** ist die Batterie, das **Wasser** die Ladung, jeder **Quader** ein Widerstand: Er nimmt die volle
+  Höhe der Rinne ein und engt sie nur in der **Breite** ein – je größer *R*, desto schmaler der Spalt.
+  Im Fließgleichgewicht staut sich das Wasser davor; der **Höhenunterschied** am Quader ist die abfallende
+  **Spannung**, die **Stromstärke** ist überall in der Rinne gleich (gleich viele Teilchen je Zeit – im Spalt
+  entsprechend schneller). Eine **Spannungsskala** am Rand macht die Höhen ablesbar.
+  - **Vorlagen:** Grundstromkreis, Reihenschaltung mit zwei und mit drei Widerständen, Parallelschaltung mit
+    zwei und mit drei Widerständen sowie beide Mischformen aus drei Widerständen
+    (R₁ in Reihe zu R₂∥R₃ und R₁∥R₂ in Reihe zu R₃).
+  - **Selbst bauen:** Widerstand antippen – im **Schaltbild** oder direkt am **Quader im 3D-Modell** – und mit
+    **Regler oder Zahlenfeld** (Komma erlaubt) den Wert ändern; **+ Reihe** und **+ parallel** setzen einen
+    weiteren Widerstand dahinter bzw. daneben, **✕** nimmt ihn weg (der letzte bleibt stehen – sonst Kurzschluss).
+    **U₀** stellt die Pumpe von 1 V bis 24 V.
+  - **Ansicht:** Schaltbild, Modell oder beides nebeneinander; Ziehen dreht das Modell, zwei Finger zoomen und
+    verschieben. **Werte** verdeckt alle gerechneten Spannungen und Stromstärken (auch in der Tabelle darunter),
+    damit die Klasse erst selbst rechnet. Steht die Ansicht auf **Schaltbild** und die Tafel auf **Benutzen**,
+    wechselt das Werkzeug von selbst zum **Modell**.
+    Im ⚙ lassen sich Niveaulinien, Skala, Strompfeile und Tabelle einzeln abschalten.
+  - **Grenze:** Es werden nur Schaltungen aus Reihen und Parallelzweigen gerechnet – eine Brückenschaltung
+    (Wheatstone) lässt sich damit nicht bauen. Dafür ist der **Stromkreis** da.
 - **Elektrische Hausinstallation** (`hausinstallation.html`, Physik 8): ein aufgeschnittenes Haus
   vom **Ortsnetz-Trafo** über Hausanschluss, Zähler und Sicherungskasten bis zur
   **Mehrfachsteckdose** – mit echten Aderfarben (braun L, blau N, grün-gelb PE) und sichtbaren
