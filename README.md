@@ -5909,6 +5909,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Energieangaben, die Höhen bleiben gleich. Eine Runde dauert immer etwa 16 Sekunden: Die Strömung wird
     so getaktet, dass die Verhältnisse stimmen (im engen Spalt schneller, im tiefen Wasser langsamer),
     der Ball aber in überschaubarer Zeit herumkommt.
+  - **Größen im Modell** (unter ⚙): wahlweise **elektrisch** (V, A, Ω) oder **mechanisch** – dieselben
+    Werte als Größen des Wasserkreislaufs: Höhenunterschied in **cm**, Durchfluss in **l/s**,
+    Strömungswiderstand in **cm·s/l**, der Ball als Wassermenge in **l**, die Pumpe mit ihrer **Förderhöhe**,
+    die Skala als **Höhe in cm**. Dahinter steht ein fester Modellmaßstab – **1 V ≙ 10 cm**, **1 A ≙ 1 l/s**,
+    **1 C ≙ 1 l** (mit ρ = 1 kg/l und g = 10 m/s²) –, der so gewählt ist, dass **Leistung und Energie in
+    beiden Lesarten dieselbe Zahl** ergeben: 100 cm Gefälle bei 0,25 l/s sind 2,5 W, genau wie 10 V bei 250 mA;
+    1 l Wasser 120 cm gehoben sind 12 J, genau wie 1 C bei 12 V. **Schaltbild und Tabelle bleiben elektrisch** –
+    in der Ansicht **beides** steht die Zuordnung damit nebeneinander.
   - **Rot-Grün:** das Modell räumlich für eine Brille mit **rotem Glas links** – gleicher Augenabstand und
     gleiche Farben wie beim 3D-Koordinatensystem, bei den Vektoren und bei Figuren & Körper, so dass
     dieselbe Brille passt. Weil das Rinnensystem flach, aber weit ausgedehnt ist, wird der Augenabstand

@@ -361,6 +361,15 @@
 <div class="panel" id="setPanel" hidden>
   <div class="kopf">Einstellungen<span class="sp"></span><button class="btn" data-zu="setPanel">&#10005;</button></div>
   <div class="inhalt">
+    <div class="zeile"><label for="groessen">Größen im Modell</label>
+      <select id="groessen" class="btn" style="flex:0 0 auto;">
+        <option value="el">elektrisch (V, A, Ω)</option>
+        <option value="mech">mechanisch (cm, l/s)</option>
+      </select></div>
+    <p id="massstab" style="margin:-2px 0 8px;color:#64748b;font-size:.85em;" hidden>
+      Modellmaßstab: 1 V ≙ 10 cm Höhe, 1 A ≙ 1 l/s, 1 C ≙ 1 l Wasser.
+      Leistung und Energie sind in beiden Lesarten dieselbe Zahl.
+      Das Schaltbild und die Tabelle bleiben elektrisch.</p>
     <div class="zeile"><label for="qSeite">Quader im Modell</label>
       <select id="qSeite" class="btn" style="flex:0 0 auto;">
         <option value="r">in Fließrichtung rechts</option>
@@ -398,9 +407,22 @@ const tief=n=>String(n).split('').map(c=>SUB[+c]).join('');
 function zahl(x,n){ if(!isFinite(x)) return '–'; let s=x.toFixed(n==null?2:n);
   if(s.indexOf('.')>=0) s=s.replace(/0+$/,'').replace(/\.$/,'');
   return s.replace('.',','); }
-const vS=u=>zahl(u,2)+' V';
-const iS=i=>(i<1?zahl(i*1000,0)+' mA':zahl(i,2)+' A');
-const rS=r=>zahl(r,1)+' Ω';
+/* Elektrisch oder mechanisch? Im Modell lassen sich dieselben Werte als Groessen des
+   Wasserkreislaufs lesen. Damit die Zahlen zusammenpassen, gilt ein fester Modellmassstab
+   mit rho = 1 kg/l und g = 10 m/s^2:
+       1 V  = 10 cm Hoehenunterschied        1 A = 1 l/s Durchfluss
+       1 C  = 1 l Wasser                     1 Ohm = 10 cm*s/l Stroemungswiderstand
+   Damit sind Leistung und Energie in beiden Lesarten dieselbe Zahl:
+       P = rho*g*h*Qdot = 1 kg/l * 10 m/s^2 * 0,1 m * 1 l/s = 1 W  je  (1 V * 1 A)
+       E = m*g*h        = 1 kg * 10 m/s^2 * 0,1 m           = 1 J  je  (1 C * 1 V)
+   Leistung und Energie brauchen deshalb keine Umrechnung. */
+let IM_MODELL=false;
+const mech=()=>IM_MODELL&&D.groessen==='mech';
+const vS=u=>mech()?(zahl(u*10,1)+' cm'):(zahl(u,2)+' V');
+const iS=i=>mech()
+  ? (i<1?zahl(i*1000,0)+' ml/s':zahl(i,2)+' l/s')
+  : (i<1?zahl(i*1000,0)+' mA':zahl(i,2)+' A');
+const rS=r=>mech()?(zahl(r*10,0)+' cm·s/l'):(zahl(r,1)+' Ω');
 const rTxt=n=>(artVon(n)==='sch')?(n.auf?'offen':'geschlossen'):rS(n.R);
 /* Bei offenem Schalter waere der Gesamtwiderstand eine Phantasiezahl - dann lieber Klartext. */
 const rGesTxt=()=>(GES&&GES.R>=1e6)?'Stromkreis offen':rS(GES.R);
@@ -431,7 +453,7 @@ function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
   zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, skala:true, pfeile:true, tabelle:true,
-  ana:false, ballQ:1, vm:[],
+  ana:false, ballQ:1, vm:[], groessen:'el',
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
 let D=standard();
@@ -1009,6 +1031,8 @@ let BLOCK3=[], TZEIT=0;
 function schrittweite(U){ const roh=U/5, p=Math.pow(10,Math.floor(Math.log10(Math.max(1e-6,roh))));
   const k=[1,2,2.5,5,10].find(q=>roh<=q*p); return (k||10)*p; }
 function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=null; BLOCK3=[];
+  IM_MODELL=true; try{ modellMalen(g,m); } finally { IM_MODELL=false; } }
+function modellMalen(g,m){
   stelleView();
   const T=grundriss(), G=T.G, st=kanaele(T), xSk=-CHB-1.1;
   const LF=laeufe(st), fuss=grundriss3(LF,T);
@@ -1094,11 +1118,12 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
     const sw=schrittweite(D.U);
     for(let w=0;w<=D.U+1e-6;w+=sw){ const q=P2([xSk,yf,zv(w)]), r=P2([xSk+0.22,yf,zv(w)]);
       linie(g,q[0],q[1],r[0],r[1],'#64748b',1.4);
-      halo(g,zahl(w,1),q[0]-fs*0.35,q[1],'#64748b',fs*0.85,false,'right'); }
-    halo(g,'Spannung in V',b2[0],b2[1]-fs*1.1,'#64748b',fs*0.9,true); }
+      halo(g,zahl(mech()?w*10:w,mech()?0:1),q[0]-fs*0.35,q[1],'#64748b',fs*0.85,false,'right'); }
+    halo(g,mech()?'Höhe in cm':'Spannung in V',b2[0],b2[1]-fs*1.1,'#64748b',fs*0.9,true); }
   const pm=P2([(p.x0+p.x1)/2,pyc-CHB/2-WAND,-0.45]);
-  halo(g,'Pumpe (Batterie)',pm[0],pm[1]+fs*1.0,'#334155',fs,true);
-  if(D.niveau) pfeilSenk(p.x0-0.30,pyc-CHB/2-WAND,zv(0),zv(D.U),C_U,D.zU?('U₀ = '+vS(D.U)):'U₀');
+  halo(g,mech()?'Pumpe':'Pumpe (Batterie)',pm[0],pm[1]+fs*1.0,'#334155',fs,true);
+  if(D.niveau) pfeilSenk(p.x0-0.30,pyc-CHB/2-WAND,zv(0),zv(D.U),C_U,
+    D.zU?((mech()?'Förderhöhe = ':'U₀ = ')+vS(D.U)):(mech()?'Förderhöhe':'U₀'));
   T.r.forEach(r=>{ const bl=r.bl, e=erg(r.n), xm=(bl.a+bl.b)/2, yf=Y3(bl.q)+(bl.bp?-CHB/2:CHB/2);
     if(D.niveau){
       /* Der Hoehenunterschied faellt im Spalt ab - die Hilfslinien liegen davor und dahinter. */
@@ -1129,7 +1154,7 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
       const l=P2([Q.x,Y3(Q.y)-0.30,zv(Q.h)]), rr=P2([Q.x,Y3(Q.y)+0.30,zv(Q.h)]);
       linie(g,l[0],l[1],rr[0],rr[1],C_U,2.6); });
     const M=[(A2[0]+B2[0])/2,(A2[1]+B2[1])/2];
-    const txt2='V'+tief(mi+1)+(D.zU?(': '+vS(Math.abs(A0.h-B0.h))):'');
+    const txt2=(mech()?'Δh':'V')+tief(mi+1)+(D.zU?(': '+vS(Math.abs(A0.h-B0.h))):'');
     g.save(); schrift(g,fs,true);
     const bw2=g.measureText(txt2).width+fs*0.8;
     g.fillStyle='rgba(255,255,255,.93)'; g.strokeStyle=C_U; g.lineWidth=1.8;
@@ -1164,7 +1189,8 @@ function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=n
          übereinander. Die übrigen bleiben Punkte und zeigen den Strom als Folge von Ladungen. */
       if(D.zE && bi===0){
         halo(g,'E = '+eS(Q*o.h),q[0],q[1]-rr-fs*0.72,C_BALL,fs,true);
-        halo(g,zahl(Q,2)+' C · '+zahl(o.h,2)+' V',q[0],q[1]-rr-fs*1.80,C_BALL,fs*0.80,false); } });
+        halo(g,mech()?(zahl(Q,2)+' l · '+zahl(o.h*10,1)+' cm'):(zahl(Q,2)+' C · '+zahl(o.h,2)+' V'),
+             q[0],q[1]-rr-fs*1.80,C_BALL,fs*0.80,false); } });
     BAELLE=BAELLE.filter(ba=>ba.t<ba.ges); }
 }
 
@@ -1198,6 +1224,8 @@ function knoepfe(){ const a=ansicht();
   $('segMod').hidden=(a==='plan');
   $('ballQ').value=String(D.ballQ||1);
   $('qSeite').value=D.qRechts?'r':'l';
+  $('groessen').value=(D.groessen==='mech')?'mech':'el';
+  $('massstab').hidden=(D.groessen!=='mech');
   $('bQSeite').textContent='Quader '+(D.qRechts?'rechts':'links');
   $('uTxt').textContent=vS(D.U); if(document.activeElement!==$('uRange')) $('uRange').value=D.U;
   $('cNiv').checked=!!D.niveau; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
@@ -1309,12 +1337,13 @@ $('blende').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true;
   $(id).onchange=()=>{ D[k]=$(id).checked; render(); sync(true); }; });
 for(const [id,d] of [['bFm',-1],['bFp',1]]) $(id).onclick=()=>{ D.fontSize=Math.max(10,Math.min(30,(D.fontSize||15)+d)); render(); sync(true); };
 $('bBlick').onclick=()=>{ D.view=blickVorgabe(); render(); sync(true); };
+$('groessen').onchange=()=>{ D.groessen=$('groessen').value==='mech'?'mech':'el'; render(); sync(true); };
 $('qSeite').onchange=()=>{ D.qRechts=$('qSeite').value==='r'; render(); sync(true); };
 $('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
   D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.skala=s.skala;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
-  D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[];
+  D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen;
   if(!$('vmPanel').hidden) vmFuellen();
   render(); sync(true); };
 
@@ -1400,6 +1429,13 @@ $('helpText').innerHTML=
 +'einem Bauteil liegen, über mehreren oder zwischen zwei Stellen der Leitung. Im Schaltbild erscheint es als '
 +'Voltmeter, parallel geschaltet. Es nimmt kein Wasser weg und verändert die Schaltung also nicht. '
 +'Mehr als vier Geräte gleichzeitig gehen nicht; wird ein Bauteil gelöscht, verschwindet sein Gerät mit.</p>'
++'<p>Unter ⚙ steht <b>Größen im Modell</b>: Normal zeigt das Modell die <b>elektrischen</b> Größen '
++'(V, A, Ω), auf <b>mechanisch</b> umgestellt dieselben Werte als Größen des Wasserkreislaufs – '
++'Höhenunterschied in cm, Durchfluss in l/s, Strömungswiderstand in cm·s/l, der Ball als Wassermenge in l. '
++'Dahinter steht ein fester Modellmaßstab: <b>1 V ≙ 10 cm</b>, <b>1 A ≙ 1 l/s</b>, <b>1 C ≙ 1 l</b> '
++'(mit ρ = 1 kg/l und g = 10 m/s²). Er ist so gewählt, dass <b>Leistung und Energie in beiden Lesarten '
++'dieselbe Zahl</b> ergeben: Ein Rad an 100 cm Gefälle bei 0,25 l/s gibt 2,5 W ab – genau wie 10 V bei 250 mA. '
++'Schaltbild und Tabelle bleiben elektrisch, so dass in der Ansicht <b>beides</b> die Zuordnung nebeneinander steht.</p>'
 +'<p>Mit <b>Rot-Grün-3D</b> wird das Modell räumlich; dazu gehört eine Brille mit <b>rotem Glas links</b>.</p>'
 +'<p>Gebaut wird im <b>Schaltbild</b>. Steht die Ansicht auf <b>Schaltbild</b> und schaltet die Tafel auf '
 +'<b>Benutzen</b>, wechselt das Werkzeug von selbst zum <b>Modell</b>. '
