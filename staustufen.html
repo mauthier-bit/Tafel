@@ -65,6 +65,7 @@
   #main.eins>.box{flex:1 1 auto;}
   canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;}
   .hint{position:absolute;left:8px;bottom:4px;font-size:.68em;color:#94a3b8;pointer-events:none;}
+  .hint.tippt{color:#2563eb;font-weight:600;font-size:.80em;}
   .marke{position:absolute;left:8px;top:6px;font-size:.72em;font-weight:800;color:#94a3b8;pointer-events:none;letter-spacing:.04em;}
 
   /* ---------- Wertetabelle ---------- */
@@ -390,6 +391,8 @@
       <select id="vmB" class="btn" style="flex:1 1 auto;min-width:0;"></select></div>
     <div class="zeile"><span class="sp"></span>
       <button class="btn pri" id="vmAdd">Messgerät anlegen</button></div>
+    <div class="zeile" style="margin-top:4px;"><span class="sp"></span>
+      <button class="btn" id="vmTipp">… oder zwei Stellen im Schaltbild antippen</button></div>
     <div id="vmListe" style="margin-top:6px;"></div>
   </div>
 </div>
@@ -413,6 +416,7 @@
       </select></div>
     <div class="zeile"><label for="rinneB">Breite der Rinne</label>
       <select id="rinneB" class="btn" style="flex:0 0 auto;">
+        <option value="0.52">sehr schmal</option>
         <option value="0.70">schmal</option>
         <option value="0.90">mittel</option>
         <option value="1.15">breit (Standard)</option>
@@ -431,6 +435,8 @@
       </select></div>
     <label class="hak zeile"><input type="checkbox" id="cNiv"><span>Niveaulinien zeigen (gestrichelt)</span></label>
     <label class="hak zeile"><input type="checkbox" id="cHPf"><span>Höhenpfeile zeigen (die Spannung)</span></label>
+    <label class="hak zeile"><input type="checkbox" id="cPum"><span>Beschriftung der Pumpe im Modell</span></label>
+    <label class="hak zeile"><input type="checkbox" id="cBau"><span>Beschriftung der Bauteile im Modell</span></label>
     <label class="hak zeile"><input type="checkbox" id="cLin"><span>Höhenlinien an allen Wänden</span></label>
     <label class="hak zeile"><input type="checkbox" id="cSkala"><span>Zusätzlich die Skala am linken Rand</span></label>
     <label class="hak zeile"><input type="checkbox" id="cPfeil"><span>Strompfeile in der Rinne</span></label>
@@ -504,7 +510,7 @@ const artVon=n=>(n&&ARTEN[n.art])?n.art:'q';
 function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
-  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:false, linien:true, pfeile:true, tabelle:true, rinne:1.15, weg:3.8,
+  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:false, linien:true, zPumpe:true, zBauteil:true, pfeile:true, tabelle:true, rinne:1.15, weg:3.8,
   ana:false, ballQ:1, vm:[], groessen:'el', eOn:false, eVorrat:10, tabAuf:true,
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
@@ -534,7 +540,12 @@ function messStellen(T){ const aus=[{k:'+',t:'Pluspol'}];
   if(T) T.r.forEach(r=>{ const nm=name(r.n)+' ('+(ARTEN[artVon(r.n)]||{}).name+')';
     aus.push({k:'v'+r.n.id,t:'vor '+nm}); aus.push({k:'n'+r.n.id,t:'nach '+nm}); });
   aus.push({k:'-',t:'Minuspol'}); return aus; }
+/* Eine Messstelle ist entweder eine feste Stelle (Zeichenkette: Pol oder vor/nach einem Bauteil)
+   oder eine im Schaltbild angetippte Stelle {x,y,k}. Dort sagt die Lage, WO der Fuehler steht,
+   und k, WELCHE Hoehe dort herrscht - die Hoehe gehoert zum Leitungsstueck und aendert sich mit
+   den Widerstaenden, sie darf also nicht mitgespeichert werden. */
 function messOrt(k,T){ if(!T) return null;
+  if(k&&typeof k==='object'){ const b=messOrt(k.k,T); return b?{x:k.x,y:k.y,h:b.h}:null; }
   if(k==='+') return {x:T.pumpe.x0,y:T.pumpe.y,h:D.U};
   if(k==='-') return {x:T.pumpe.x1,y:T.pumpe.y,h:0};
   const id=String(k).slice(1), r=T.r.filter(q=>String(q.n.id)===id)[0];
@@ -703,14 +714,20 @@ function grundriss(){ const G=groesse(D.netz), T={d:[],r:[],G:G};
   return T; }
 
 /* ================= Schaltbild (2D) ================= */
-let TREFFER=[];
+let TREFFER=[], PLANMASS=null, TIPP=null;
 function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
   const T=grundriss(), G=T.G, rand=9, Hu=G.h/2+T.yB;
-  /* Ueber den Bauteilen braucht jedes Hoehenmessgeraet eine eigene Stufe. */
-  const luft=1.5+Math.min(4,(D.vm||[]).length)*0.95;
+  /* Ueber den Bauteilen braucht jedes Hoehenmessgeraet eine eigene Stufe. Liegen die beiden
+     Stellen eines Geraets nicht auf derselben Hoehe (angetippte Stellen duerfen das), haengt
+     sein Buegel ueber dem ganzen Schaltbild - sonst liefe ein Fuehler mitten durch die
+     Bauteile. Dafuer braucht es oben etwas mehr Luft. */
+  const quer=(D.vm||[]).some(q=>{ const A=messOrt(q.a,T), B=messOrt(q.b,T);
+    return A&&B&&Math.abs(A.y-B.y)>0.3; });
+  const luft=(quer?2.6:1.5)+Math.min(4,(D.vm||[]).length)*0.95;
   const u=Math.max(5,Math.min((m.w-2*rand)/G.w,(m.h-2*rand-24)/(Hu+luft)));
   const bx=(m.w-G.w*u)/2, oben=(m.h-(Hu+luft)*u)/2+(luft-0.75)*u;
   const X=ux=>bx+ux*u, Y=uy=>oben+(uy+G.h/2)*u;
+  PLANMASS={u:u,bx:bx,oben:oben,gh:G.h};
   g.save(); g.strokeStyle=C_DRAHT; g.lineWidth=Math.max(1.6,u*0.05); g.lineCap='round';
   T.d.forEach(d=>{ g.beginPath(); g.moveTo(X(d.x0),Y(d.y0)); g.lineTo(X(d.x1),Y(d.y1)); g.stroke(); });
   g.restore();
@@ -763,7 +780,9 @@ function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
     const xa=X(A0.x), xb2=X(B0.x), ya=Y(A0.y), yb2=Y(B0.y);
     /* Hoch genug, dass der Buegel weder das Bauteil noch seine Beschriftung schneidet,
        und je Geraet eine Stufe hoeher. */
-    const yb=Math.min(ya,yb2)-u*1.95-mi*(rr*3.0), mx=(xa+xb2)/2;
+    const nah=Math.min(ya,yb2)-u*1.95-mi*(rr*3.0);
+    const yb=(Math.abs(ya-yb2)>u*0.3) ? Math.min(oben-u*0.62-mi*(rr*2.6), nah) : nah;
+    const mx=(xa+xb2)/2;
     g.save(); g.strokeStyle=C_U; g.lineWidth=Math.max(1.4,u*0.045); g.lineCap='round';
     g.beginPath(); g.moveTo(xa,ya); g.lineTo(xa,yb); g.lineTo(mx-rr,yb); g.stroke();
     g.beginPath(); g.moveTo(xb2,yb2); g.lineTo(xb2,yb); g.lineTo(mx+rr,yb); g.stroke();
@@ -771,6 +790,9 @@ function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
     txt(g,'V',mx,yb,C_U,fs*0.95,true);
     txt(g,'V'+tief(mi+1)+(D.zU?(' = '+vS(Math.abs(A0.h-B0.h))):''),
         mx,yb-rr-fs*0.62,C_U,fs*0.9,true); });
+  if(TIPP&&TIPP.erste){ const q=TIPP.erste, qx=X(q.x), qy=Y(q.y);
+    g.save(); g.fillStyle=C_U; g.beginPath(); g.arc(qx,qy,Math.max(4,u*0.13),0,7); g.fill();
+    g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); g.restore(); }
   const fs2=Math.max(10,Math.min(u*0.30,20));
   const ges=[]; if(D.zR) ges.push('R = '+rGesTxt()); if(D.zI) ges.push('I = '+iS(GES.I));
   if(ges.length) txt(g,'Gesamt:  '+ges.join('   ·   '),m.w/2,fs2*2.3,'#64748b',fs2,true);
@@ -785,7 +807,7 @@ const spalt=n=>(artVon(n)==='sch')?(n.auf?0.004:CHB*0.80):CHB/(1+rWert(n)/RREF);
 /* Die Rinnenbreite ist einstellbar; alles andere (Spalt am Quader, Wandstaerke, Ecken)
    folgt ihr von selbst, weil es in CHB gerechnet wird. */
 function rinneBreit(){ const b=+D.rinne;
-  return (isFinite(b)&&b>=0.5&&b<=2) ? b : CHB_STD; }
+  return (isFinite(b)&&b>=0.45&&b<=2) ? b : CHB_STD; }
 const Y3=py=>-py;                                    /* unten im Schaltbild = vorne im Modell */
 function blickVorgabe(){ return {az:-58,el:36,zoom:1,px:0,py:0}; }
 
@@ -1406,9 +1428,12 @@ function modellMalen(g,m){
      Im Rot-Grün-Bild bleiben sie oben drauf - dort würde ihr weißer Rand sonst verschwinden,
      und lesbar sein geht vor räumlich richtig. */
   const marken=[];
-  const pmP=[(p.x0+p.x1)/2,pyc,ZMAX*0.5];
-  marken.push([pmP,g2=>{ const pm=P2([(p.x0+p.x1)/2,pyc-CHB/2-WAND,-0.45]);
-    halo(g2,mech()?'Pumpe':'Pumpe (Batterie)',pm[0],pm[1]+fs*1.0,'#334155',fs,true); }]);
+  /* Das Schild steht ueber der Pumpe und ist an ihrem Ort verankert: Es wandert beim Drehen
+     mit und verschwindet hinter dem, was davor steht. Unterhalb lag es seit der einen
+     Bodenplatte (v980) unter ihr. */
+  const pmP=[(p.x0+p.x1)/2,pyc,ZMAX+0.35];
+  if(D.zPumpe!==false) marken.push([pmP,g2=>{ const pm=P2(pmP);
+    halo(g2,mech()?'Pumpe':'Pumpe (Batterie)',pm[0],pm[1]-fs*0.9,'#334155',fs,true); }]);
   if(D.hpfeile) marken.push([[p.x0-0.30,pyc-CHB/2-WAND,zv(D.U)/2],g2=>{
     pfeilSenk(g2,p.x0-0.30,pyc-CHB/2-WAND,zv(0),zv(D.U),C_U,
       D.zU?((mech()?'Förderhöhe = ':'U₀ = ')+vS(D.U)):(mech()?'Förderhöhe':'U₀')); }]);
@@ -1442,7 +1467,7 @@ function modellMalen(g,m){
   if(D.linien){ const sw=schrittweite(D.U);
     halo(g,'Höhenlinien an den Wänden: je '+(mech()?(zahl(sw*10,0)+' cm'):vS(sw)),
       fs*0.8, m.h-fs*1.9, '#64748b', fs*0.85, false, 'left'); }
-  T.r.forEach(r=>{ const bl=r.bl, e=erg(r.n), xm=(bl.a+bl.b)/2;
+  if(D.zBauteil!==false) T.r.forEach(r=>{ const bl=r.bl, e=erg(r.n), xm=(bl.a+bl.b)/2;
     const art=bl.art||'q', nq=P2([xm,Y3(bl.q),(bl.zt||HW+1.05)]);
     let bes=D.zR?(name(r.n)+' = '+rTxt(r.n)):name(r.n);
     if(art==='zae') bes=D.zI?(name(r.n)+' = '+iS(e.I)):name(r.n);
@@ -1557,7 +1582,7 @@ function knoepfe(){ const a=ansicht();
   $('uTxt').textContent=vS(D.U); if(document.activeElement!==$('uRange')) $('uRange').value=D.U;
   $('rinneB').value=String(rinneBreit().toFixed(2));
   $('wegSel').value=String(+wegLang().toFixed(1));
-  $('cNiv').checked=!!D.niveau; $('cHPf').checked=!!D.hpfeile; $('cLin').checked=!!D.linien; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
+  $('cNiv').checked=!!D.niveau; $('cHPf').checked=!!D.hpfeile; $('cPum').checked=(D.zPumpe!==false); $('cBau').checked=(D.zBauteil!==false); $('cLin').checked=!!D.linien; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
   $('modHint').innerHTML=D.ana
     ? 'Rot-Grün-Brille aufsetzen (rotes Glas links) · Ziehen = drehen · zwei Finger = zoomen/verschieben'
     : '<span class="tafelEdit">Quader antippen zum Ändern · </span>Ziehen = drehen · zwei Finger = zoomen/verschieben';
@@ -1579,12 +1604,44 @@ function selZeile(){ const n=(D.sel?finde(D.sel):null)||LISTE[0]; $('selrow').hi
   $('selrow').dataset.id=n.id; }
 /* Messgeraete, deren Bauteil es nicht mehr gibt, fallen weg - sonst blieben nach einem
    Vorlagenwechsel oder dem Loeschen eines Bauteils Eintraege "? -> ?" stehen. */
+/* Zu einem Punkt im Gitter die passende Messstelle suchen.
+   Zuerst die festen Stellen (die Anschluesse der Bauteile und die beiden Pole): Wer dort hin
+   tippt, bekommt genau sie. Sonst das naechste Leitungsstueck; der Fuehler steht dann da, wo
+   getippt wurde, und die Hoehe kommt von der festen Stelle mit derselben Hoehe - das ist
+   elektrisch derselbe Knoten, und so bleibt die Anzeige richtig, wenn sich ein Widerstand aendert. */
+function tippStelle(ux,uy,T){
+  const fest=messStellen(T).map(p=>{ const o=messOrt(p.k,T); return o?{k:p.k,x:o.x,y:o.y,h:o.h}:null; })
+    .filter(Boolean);
+  let nah=null, dn=1e9;
+  fest.forEach(p=>{ const d=Math.hypot(p.x-ux,p.y-uy); if(d<dn){ dn=d; nah=p; } });
+  if(nah&&dn<=0.42) return nah.k;                       /* dicht am Anschluss: die feste Stelle */
+  let best=null, db=1e9;
+  (T.d||[]).forEach(d=>{ const dx=d.x1-d.x0, dy=d.y1-d.y0, l2=dx*dx+dy*dy;
+    const t=l2>1e-9?Math.max(0,Math.min(1,((ux-d.x0)*dx+(uy-d.y0)*dy)/l2)):0;
+    const px=d.x0+t*dx, py=d.y0+t*dy, e=Math.hypot(px-ux,py-uy);
+    if(e<db){ db=e; best={x:px,y:py,h:d.h}; } });
+  if(!best) return nah?nah.k:null;
+  if(nah&&dn<db) return nah.k;                          /* der Anschluss liegt naeher als jeder Draht */
+  let kk=null, dk=1e9;
+  fest.forEach(p=>{ if(Math.abs(p.h-best.h)>1e-9) return;
+    const d=Math.hypot(p.x-best.x,p.y-best.y); if(d<dk){ dk=d; kk=p.k; } });
+  if(!kk){ fest.forEach(p=>{ const d=Math.abs(p.h-best.h); if(d<dk){ dk=d; kk=p.k; } }); }
+  return kk?{x:+best.x.toFixed(3),y:+best.y.toFixed(3),k:kk}:null; }
+function stelleText(k,st){ if(k&&typeof k==='object'){
+    const b=st.filter(p=>p.k===k.k)[0];        /* die Bauart in Klammern waere hier zu lang */
+    return 'angetippt'+(b?' (wie '+b.t.replace(/\s*\([^()]*\)\s*$/,'')+')':''); }
+  const b=st.filter(p=>p.k===k)[0]; return b?b.t:'?'; }
 function vmPutzen(){ if(!Array.isArray(D.vm)){ D.vm=[]; return; }
-  const da=k=>(k==='+'||k==='-')?true:!!finde(String(k).slice(1));
+  const schl=k=>(k&&typeof k==='object')?k.k:k;
+  const gut=k=>{ if(k&&typeof k==='object') return typeof k.k==='string'&&isFinite(k.x)&&isFinite(k.y);
+    return typeof k==='string'; };
+  const da=k=>{ const q=schl(k); return (q==='+'||q==='-')?true:!!finde(String(q).slice(1)); };
+  const wie=k=>(k&&typeof k==='object')?('@'+k.k+'|'+k.x.toFixed(3)+'|'+k.y.toFixed(3)):String(k);
   const seh={};
-  D.vm=D.vm.filter(m=>{ if(!m||typeof m.a!=='string'||typeof m.b!=='string') return false;
-    if(m.a===m.b||!da(m.a)||!da(m.b)) return false;
-    const k=m.a+'|'+m.b; if(seh[k]) return false; seh[k]=1; return true; }).slice(0,4); }
+  D.vm=D.vm.filter(m=>{ if(!m||!gut(m.a)||!gut(m.b)) return false;
+    if(!da(m.a)||!da(m.b)) return false;
+    const a=wie(m.a), b=wie(m.b); if(a===b) return false;     /* dieselbe Stelle misst nichts */
+    const k=a+'|'+b; if(seh[k]) return false; seh[k]=1; return true; }).slice(0,4); }
 function render(){ CHB=rinneBreit(); vmPutzen(); GES=rechne(); ePruefe(); STROMAUS=!(Math.abs(GES.I)>1e-4); if(D.sel&&!finde(D.sel)) D.sel=null;
   const a=ansicht(), einzel=a!=='beides';
   $('main').classList.toggle('eins',einzel);
@@ -1644,7 +1701,8 @@ $('selArt').onchange=()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) 
   const a=$('selArt').value; if(!ARTEN[a]) return;
   n.art=a; n.R=ARTEN[a].R;                /* je Art ein sinnvoller Startwert */
   render(); sync(true); };
-$('bHM').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true;
+$('bHM').onclick=()=>{ if(TIPP){ tippEnde(); return; }
+  $('setPanel').hidden=true; $('helpPanel').hidden=true;
   const auf=$('vmPanel').hidden; if(auf) vmFuellen(); panel('vmPanel',auf); };
 $('bAuf').onclick=()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) return;
   n.auf=!n.auf; render(); sync(true); };
@@ -1664,14 +1722,28 @@ function vmFuellen(){ const T=grundriss(), st=messStellen(T);
     sel.innerHTML=st.map(p=>'<option value="'+p.k+'">'+p.t+'</option>').join('');
     sel.value=(st.some(p=>p.k===alt)?alt:st[vorgabe].k); });
   $('vmListe').innerHTML=(D.vm||[]).length
-    ? (D.vm||[]).map((m,i)=>{ const A=st.filter(p=>p.k===m.a)[0], B=st.filter(p=>p.k===m.b)[0];
+    ? (D.vm||[]).map((m,i)=>{
         return '<div class="zeile" style="gap:6px;"><b style="color:'+C_U+'">V'+tief(i+1)+'</b>'
           +'<span style="flex:1 1 auto;min-width:0;font-size:.88em;color:#334155;">'
-          +((A?A.t:'?')+' → '+(B?B.t:'?'))+'</span>'
+          +(stelleText(m.a,st)+' → '+stelleText(m.b,st))+'</span>'
           +'<button class="btn rot" data-vmweg="'+i+'">✕</button></div>'; }).join('')
     : '<p style="margin:0;color:#94a3b8;font-size:.88em;">Noch kein Messgerät angelegt.</p>';
   $('vmListe').querySelectorAll('[data-vmweg]').forEach(b=>b.onclick=()=>{
     D.vm.splice(+b.dataset.vmweg,1); vmFuellen(); render(); sync(true); }); }
+/* Zwei Stellen im Schaltbild antippen. Sie duerfen ueberall auf der Leitung liegen - im Modell
+   steht der Buegel dann unter Umstaenden schraeg ueber den Rinnen. */
+function tippHinweis(){ const h=$('planHint');
+  if(!TIPP){ h.textContent=h.dataset.alt||'Widerstand antippen zum Ändern'; h.classList.remove('tippt'); return; }
+  if(!h.dataset.alt) h.dataset.alt=h.textContent;
+  h.textContent=(TIPP.erste?'Jetzt die zweite Stelle antippen':'Erste Stelle im Schaltbild antippen')
+    +' – zum Abbrechen „↕ V" antippen';
+  h.classList.add('tippt'); }
+function tippEnde(){ TIPP=null; tippHinweis(); zeichnePlan(); }
+function tippStart(){ if((D.vm||[]).length>=4){ meldung('Mehr als vier Messgeräte werden unübersichtlich.'); return; }
+  panel('vmPanel',false);
+  if(ansicht()==='mod'){ D.ansicht='beides'; render(); sync(true); }
+  TIPP={erste:null}; tippHinweis(); zeichnePlan(); }
+$('vmTipp').onclick=tippStart;
 $('vmAdd').onclick=()=>{ const a=$('vmA').value, b=$('vmB').value;
   if(a===b){ meldung('Bitte zwei verschiedene Stellen wählen.'); return; }
   if(!D.vm) D.vm=[];
@@ -1680,7 +1752,7 @@ $('vmAdd').onclick=()=>{ const a=$('vmA').value, b=$('vmB').value;
   D.vm.push({a:a,b:b}); vmFuellen(); render(); sync(true); };
 document.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>panel(b.dataset.zu,false));
 $('blende').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true; $('blende').hidden=true; };
-[['cNiv','niveau'],['cHPf','hpfeile'],['cLin','linien'],['cSkala','skala'],['cPfeil','pfeile'],['cTab','tabelle']].forEach(([id,k])=>{
+[['cNiv','niveau'],['cHPf','hpfeile'],['cPum','zPumpe'],['cBau','zBauteil'],['cLin','linien'],['cSkala','skala'],['cPfeil','pfeile'],['cTab','tabelle']].forEach(([id,k])=>{
   $(id).onchange=()=>{ D[k]=$(id).checked; render(); sync(true); }; });
 for(const [id,d] of [['bFm',-1],['bFp',1]]) $(id).onclick=()=>{ D.fontSize=Math.max(10,Math.min(30,(D.fontSize||15)+d)); render(); sync(true); };
 $('bBlick').onclick=()=>{ D.view=blickVorgabe(); render(); sync(true); };
@@ -1690,7 +1762,8 @@ $('rinneB').onchange=()=>{ D.rinne=+$('rinneB').value||CHB_STD; render(); sync(t
 $('wegSel').onchange=()=>{ D.weg=+$('wegSel').value||SCHLEIFE; render(); sync(true); };
 $('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
-  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala; D.linien=s.linien; D.rinne=s.rinne; D.weg=s.weg;
+  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala; D.linien=s.linien;
+  D.zPumpe=s.zPumpe; D.zBauteil=s.zBauteil; D.rinne=s.rinne; D.weg=s.weg;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.tabAuf=s.tabAuf; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
   D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen; D.eOn=s.eOn; D.eVorrat=s.eVorrat;
   if(!$('vmPanel').hidden) vmFuellen();
@@ -1702,6 +1775,19 @@ cvP.addEventListener('pointerdown',e=>{ pDown={x:e.clientX,y:e.clientY}; });
 cvP.addEventListener('pointerup',e=>{ if(!pDown) return;
   const w=Math.abs(e.clientX-pDown.x)+Math.abs(e.clientY-pDown.y); pDown=null; if(w>8) return;
   const r=cvP.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  if(TIPP&&PLANMASS){ const P2M=PLANMASS;
+    const ux=(x-P2M.bx)/P2M.u, uy=(y-P2M.oben)/P2M.u-P2M.gh/2;
+    const k=tippStelle(ux,uy,grundriss());
+    if(!k){ meldung('Dort ist keine Leitung.'); return; }
+    if(!TIPP.erste){ const o=messOrt(k,grundriss());
+      TIPP.erste=(k&&typeof k==='object')?k:{x:o.x,y:o.y,k:k,fest:k};
+      TIPP.a=k; tippHinweis(); zeichnePlan(); return; }
+    const a=TIPP.a, b=k;
+    const wie=q=>(q&&typeof q==='object')?('@'+q.k+'|'+q.x.toFixed(3)+'|'+q.y.toFixed(3)):String(q);
+    if(wie(a)===wie(b)){ meldung('Bitte zwei verschiedene Stellen antippen.'); return; }
+    if(!D.vm) D.vm=[];
+    D.vm.push({a:a,b:b}); tippEnde(); render(); sync(true);
+    if(!$('vmPanel').hidden) vmFuellen(); return; }
   const t=TREFFER.find(q=>x>=q.x-7&&x<=q.x+q.w+7&&y>=q.y-7&&y<=q.y+q.h+7);
   D.sel=t?((D.sel===t.id)?null:t.id):null; render(); sync(true); });
 const ptrs=new Map(); let bewegt=0;

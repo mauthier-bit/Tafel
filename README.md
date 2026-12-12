@@ -5886,6 +5886,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   Unter der Zeichnung steht, wie viel eine Linie ist (bei 12 V also 2,5 V bzw. 25 cm). Gezeichnet wird nur
   die dem Betrachter **zugewandte** Seite jeder Wand – sonst sähe man durch die Glaswand auch die Linie auf
   ihrer Rückseite, also zwei Striche dicht nebeneinander. Kostet 0,3 ms je Bild.
+  Unter ⚙ lassen sich außerdem die **Beschriftung der Pumpe** und die **Beschriftung der Bauteile**
+  im Modell abschalten, und die Rinne gibt es auch **sehr schmal**.
   Unter ⚙ lassen sich die Linien abschalten; die frühere **Skala am linken Rand** steht dort weiter zur
   Verfügung, ist aber nicht mehr voreingestellt. Ein Objekt aus einer Fassung bis v984 bekommt beim Laden
   die Linien und legt die Skala ab – sonst stünde beides nebeneinander.
@@ -5961,7 +5963,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     also über einem Bauteil liegen, über mehreren oder zwischen zwei Stellen der Leitung
     (Beispiel Reihenschaltung 20/30/10 Ω an 12 V: über R₁ 4 V, über R₁+R₂ 10 V, von „nach R₁“ bis
     „nach R₃“ 8 V, Pol zu Pol 12 V). Höchstens vier gleichzeitig, jedes auf einer eigenen Stufe über
-    der Schaltung. Wird ein Bauteil gelöscht oder eine andere Vorlage gewählt, verschwinden die Geräte,
+    der Schaltung.
+    **Oder zwei Stellen im Schaltbild antippen** (Knopf unter der Liste): Die Fühler dürfen dann
+    **überall** auf der Leitung stehen, nicht nur an den Anschlüssen. Ein Tipp nahe an einem Anschluss
+    rastet dort ein, sonst rückt er auf das nächste Leitungsstück. Gespeichert wird die Stelle und der
+    **Knoten**, nicht die gemessene Höhe – ändert sich ein Widerstand, geht die Anzeige mit (geprüft:
+    über R₁ 4 V bei 20 Ω, 7,2 V bei 60 Ω). Liegen die beiden Stellen nicht auf derselben Höhe, hängt
+    der Bügel im Schaltbild über dem **ganzen** Bild, sonst liefe ein Fühler mitten durch die Bauteile;
+    im Modell steht das Gerät dann schräg über den Rinnen. Wird ein Bauteil gelöscht oder eine andere Vorlage gewählt, verschwinden die Geräte,
     die daran hingen. Sie nehmen kein Wasser weg, verändern die Schaltung also nicht.
   - **Ball** (Knopf **+ Ball**): jeder Druck schickt eine neue abgezählte Portion Wasser los – also eine
     **Ladung Q** –, die einmal im Kreis schwimmt und dann am Minuspol verschwindet. Mehrere zugleich
