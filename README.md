@@ -5881,7 +5881,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   Höhe der Rinne ein und engt sie nur in der **Breite** ein – je größer *R*, desto schmaler der Spalt.
   Im Fließgleichgewicht staut sich das Wasser davor; der **Höhenunterschied** am Quader ist die abfallende
   **Spannung**, die **Stromstärke** ist überall in der Rinne gleich (gleich viele Teilchen je Zeit – im Spalt
-  entsprechend schneller). Eine **Spannungsskala** am Rand macht die Höhen ablesbar.
+  entsprechend schneller). **Höhenlinien an allen Wänden** machen die Höhen ablesbar: An jeder Stufe der
+  Skala läuft eine feine Linie rundum, wie Höhenlinien auf einer Landkarte, die Nulllinie etwas kräftiger.
+  Unter der Zeichnung steht, wie viel eine Linie ist (bei 12 V also 2,5 V bzw. 25 cm). Gezeichnet wird nur
+  die dem Betrachter **zugewandte** Seite jeder Wand – sonst sähe man durch die Glaswand auch die Linie auf
+  ihrer Rückseite, also zwei Striche dicht nebeneinander. Kostet 0,3 ms je Bild.
+  Unter ⚙ lassen sich die Linien abschalten; die frühere **Skala am linken Rand** steht dort weiter zur
+  Verfügung, ist aber nicht mehr voreingestellt. Ein Objekt aus einer Fassung bis v984 bekommt beim Laden
+  die Linien und legt die Skala ab – sonst stünde beides nebeneinander.
   - **Vorlagen:** Grundstromkreis, Reihenschaltung mit zwei und mit drei Widerständen, Parallelschaltung mit
     zwei und mit drei Widerständen sowie beide Mischformen aus drei Widerständen
     (R₁ in Reihe zu R₂∥R₃ und R₁∥R₂ in Reihe zu R₃) sowie **Energietransport**

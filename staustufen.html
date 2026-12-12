@@ -431,7 +431,8 @@
       </select></div>
     <label class="hak zeile"><input type="checkbox" id="cNiv"><span>Niveaulinien zeigen (gestrichelt)</span></label>
     <label class="hak zeile"><input type="checkbox" id="cHPf"><span>Höhenpfeile zeigen (die Spannung)</span></label>
-    <label class="hak zeile"><input type="checkbox" id="cSkala"><span>Spannungsskala am linken Rand</span></label>
+    <label class="hak zeile"><input type="checkbox" id="cLin"><span>Höhenlinien an allen Wänden</span></label>
+    <label class="hak zeile"><input type="checkbox" id="cSkala"><span>Zusätzlich die Skala am linken Rand</span></label>
     <label class="hak zeile"><input type="checkbox" id="cPfeil"><span>Strompfeile in der Rinne</span></label>
     <label class="hak zeile"><input type="checkbox" id="cTab"><span>Wertetabelle unter der Zeichnung</span></label>
     <div class="zeile"><label>Schriftgröße</label>
@@ -503,7 +504,7 @@ const artVon=n=>(n&&ARTEN[n.art])?n.art:'q';
 function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
-  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:true, pfeile:true, tabelle:true, rinne:1.15, weg:3.8,
+  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:false, linien:true, pfeile:true, tabelle:true, rinne:1.15, weg:3.8,
   ana:false, ballQ:1, vm:[], groessen:'el', eOn:false, eVorrat:10, tabAuf:true,
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
@@ -835,14 +836,15 @@ function flaeche(pts,fill,stroke,lw,alpha){ let t=0; for(const p of pts) t+=tief
    innen die Seitenflaechen). Deckungsgleiche Kaesten trennt keine Achse, ihre Reihenfolge ist
    also beliebig - und stand der innere vorn, verdeckten die dunklen Seitenflaechen des Wassers
    genau die Teilchen, die darauf schwimmen sollten. Das war in jeder Blickrichtung gleich. */
-function quader(x0,x1,y0,y1,z0,z1,fill,stroke,lw,alpha){
+function quader(x0,x1,y0,y1,z0,z1,fill,stroke,lw,alpha,zusatz){
   const mal=()=>{
   flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y0,z0],[x0,y1,z0],[x0,y1,z1],[x0,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],fill,stroke,lw,alpha);
   flaeche([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],fill,stroke,lw,alpha);
-  flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],fill,stroke,lw,alpha); };
+  flaeche([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],fill,stroke,lw,alpha);
+  if(zusatz) zusatz(); };                 /* gehoert in denselben Kasten, sonst stimmt die Tiefe nicht */
   if(KAKT){ mal(); return KAKT; }
   return koerper(x0,x1,y0,y1,z0,z1,mal); }
 /* Welcher Kasten steht vorne?  -1 = A hinten, +1 = A vorne, 0 = unentschieden.
@@ -1055,12 +1057,35 @@ function anschluss(fuss,idx,x,y){        /* liegt an dieser Stelle eine andere R
    und Glas gewinnt: Ein durchsichtiges Eckchen in einer deckenden Wand faellt nicht auf,
    ein deckendes in einer Glaswand sehr wohl. */
 let WSAM=null;
+/* Hoehenlinien an den Waenden: An jeder Stufe der Skala laeuft eine feine Linie rundum,
+   wie Hoehenlinien auf einer Landkarte. Damit ist an jeder Stelle abzulesen, wie hoch das
+   Wasser steht - ohne eine eigene Skala neben dem Modell.
+   Die Linien liegen hauchduenn VOR der Wand (eps), sonst streiten sie mit ihr um dieselbe
+   Flaeche und flackern. Sie entstehen im Kasten der Wand und werden mit ihr sortiert. */
+const C_HLINIE='#7d8fa5', C_HLINIE0='#4b5b6d';
+function wandLinien(x0,x1,y0,y1){
+  if(!D.linien) return;
+  const sw=schrittweite(D.U), e=0.004, d=Math.max(0.010,HW*0.008);
+  /* Nur die dem Betrachter zugewandte Seite der Wand bekommt die Linie. Sonst sieht man durch
+     die Glaswand auch die Linie auf ihrer Rueckseite - zwei Striche dicht nebeneinander. */
+  for(let w=0; w<=D.U+1e-6; w+=sw){ const z=zv(w);
+    if(z<d||z>HW-d) continue;
+    const z0=z-d/2, z1=z+d/2, f=(w<1e-9)?C_HLINIE0:C_HLINIE;      /* die Nulllinie etwas kraeftiger */
+    if(zumBetrachter(1,-1))
+      flaeche([[x0-e,y0-e,z0],[x1+e,y0-e,z0],[x1+e,y0-e,z1],[x0-e,y0-e,z1]],f,null,0,1);
+    if(zumBetrachter(1,1))
+      flaeche([[x0-e,y1+e,z0],[x1+e,y1+e,z0],[x1+e,y1+e,z1],[x0-e,y1+e,z1]],f,null,0,1);
+    if(zumBetrachter(0,-1))
+      flaeche([[x0-e,y0-e,z0],[x0-e,y1+e,z0],[x0-e,y1+e,z1],[x0-e,y0-e,z1]],f,null,0,1);
+    if(zumBetrachter(0,1))
+      flaeche([[x1+e,y0-e,z0],[x1+e,y1+e,z0],[x1+e,y1+e,z1],[x1+e,y0-e,z1]],f,null,0,1); } }
 function wandMal(x0,x1,y0,y1,glas){
   if(WSAM){ const k=[x0,x1,y0,y1].map(v=>v.toFixed(3)).join('|'), alt=WSAM.get(k);
     if(alt){ alt.glas=alt.glas||glas; return; }
     WSAM.set(k,{x0:x0,x1:x1,y0:y0,y1:y1,glas:glas}); return; }
   quader(x0,x1,y0,y1,0,HW,
-    glas?C_GLAS:C_RINNE, glas?'#9fb8cf':'#8aa0b6', 0.8, glas?0.34:1); }
+    glas?C_GLAS:C_RINNE, glas?'#9fb8cf':'#8aa0b6', 0.8, glas?0.34:1,
+    ()=>wandLinien(x0,x1,y0,y1)); }
 function wandSpuelen(){ if(!WSAM) return; const liste=[...WSAM.values()]; WSAM=null;
   /* Ein Eckstueck ist WANDxWAND gross und gehoert zu zwei Waenden, die um die Ecke laufen.
      Es entsteht aber nur einmal und erbte bisher das Flag irgendeiner der beiden - stand dort
@@ -1414,6 +1439,9 @@ function modellMalen(g,m){
       linie(g,q[0],q[1],r[0],r[1],'#64748b',1.4);
       halo(g,zahl(mech()?w*10:w,mech()?0:1),q[0]-fs*0.35,q[1],'#64748b',fs*0.85,false,'right'); }
     halo(g,mech()?'Höhe in cm':'Spannung in V',b2[0],b2[1]-fs*1.1,'#64748b',fs*0.9,true); }
+  if(D.linien){ const sw=schrittweite(D.U);
+    halo(g,'Höhenlinien an den Wänden: je '+(mech()?(zahl(sw*10,0)+' cm'):vS(sw)),
+      fs*0.8, m.h-fs*1.9, '#64748b', fs*0.85, false, 'left'); }
   T.r.forEach(r=>{ const bl=r.bl, e=erg(r.n), xm=(bl.a+bl.b)/2;
     const art=bl.art||'q', nq=P2([xm,Y3(bl.q),(bl.zt||HW+1.05)]);
     let bes=D.zR?(name(r.n)+' = '+rTxt(r.n)):name(r.n);
@@ -1529,7 +1557,7 @@ function knoepfe(){ const a=ansicht();
   $('uTxt').textContent=vS(D.U); if(document.activeElement!==$('uRange')) $('uRange').value=D.U;
   $('rinneB').value=String(rinneBreit().toFixed(2));
   $('wegSel').value=String(+wegLang().toFixed(1));
-  $('cNiv').checked=!!D.niveau; $('cHPf').checked=!!D.hpfeile; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
+  $('cNiv').checked=!!D.niveau; $('cHPf').checked=!!D.hpfeile; $('cLin').checked=!!D.linien; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
   $('modHint').innerHTML=D.ana
     ? 'Rot-Grün-Brille aufsetzen (rotes Glas links) · Ziehen = drehen · zwei Finger = zoomen/verschieben'
     : '<span class="tafelEdit">Quader antippen zum Ändern · </span>Ziehen = drehen · zwei Finger = zoomen/verschieben';
@@ -1652,7 +1680,7 @@ $('vmAdd').onclick=()=>{ const a=$('vmA').value, b=$('vmB').value;
   D.vm.push({a:a,b:b}); vmFuellen(); render(); sync(true); };
 document.querySelectorAll('[data-zu]').forEach(b=>b.onclick=()=>panel(b.dataset.zu,false));
 $('blende').onclick=()=>{ $('setPanel').hidden=true; $('helpPanel').hidden=true; $('blende').hidden=true; };
-[['cNiv','niveau'],['cHPf','hpfeile'],['cSkala','skala'],['cPfeil','pfeile'],['cTab','tabelle']].forEach(([id,k])=>{
+[['cNiv','niveau'],['cHPf','hpfeile'],['cLin','linien'],['cSkala','skala'],['cPfeil','pfeile'],['cTab','tabelle']].forEach(([id,k])=>{
   $(id).onchange=()=>{ D[k]=$(id).checked; render(); sync(true); }; });
 for(const [id,d] of [['bFm',-1],['bFp',1]]) $(id).onclick=()=>{ D.fontSize=Math.max(10,Math.min(30,(D.fontSize||15)+d)); render(); sync(true); };
 $('bBlick').onclick=()=>{ D.view=blickVorgabe(); render(); sync(true); };
@@ -1662,7 +1690,7 @@ $('rinneB').onchange=()=>{ D.rinne=+$('rinneB').value||CHB_STD; render(); sync(t
 $('wegSel').onchange=()=>{ D.weg=+$('wegSel').value||SCHLEIFE; render(); sync(true); };
 $('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
-  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala; D.rinne=s.rinne; D.weg=s.weg;
+  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala; D.linien=s.linien; D.rinne=s.rinne; D.weg=s.weg;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.tabAuf=s.tabAuf; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
   D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen; D.eOn=s.eOn; D.eVorrat=s.eVorrat;
   if(!$('vmPanel').hidden) vmFuellen();
@@ -1815,6 +1843,10 @@ function uebernimm(d){ const s=standard();
   /* Bis v977 schalteten die Niveaulinien auch die Hoehenpfeile. Waren sie aus, bleiben
      beide aus - sonst erschienen die Pfeile nach dem Laden ungefragt wieder. */
   if(d&&typeof d.hpfeile!=='boolean') D.hpfeile=(d.niveau!==false);
+  /* Bis v984 stand links eine eigene Spannungsskala. Jetzt tragen die Waende die Hoehenlinien.
+     Ein alter Zustand kennt das Feld nicht - er bekommt die Linien und legt die Skala ab,
+     sonst staende beides nebeneinander. Wer die Skala will, holt sie unter dem Zahnrad zurueck. */
+  if(d&&typeof d.linien!=='boolean'){ D.linien=true; D.skala=false; }
   D.U=Math.max(0.5,Math.min(60,+D.U||12));
   ALT_HM=[];
   D.netz=heile(D.netz)||standard().netz;
