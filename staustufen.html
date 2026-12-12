@@ -69,6 +69,22 @@
 
   /* ---------- Wertetabelle ---------- */
   #tabBox{flex:none;max-height:34%;overflow:auto;border-top:1px solid #e2e7ef;-webkit-overflow-scrolling:touch;}
+  #tabKopf{display:block;width:100%;text-align:left;border:0;background:#f8fafc;color:#64748b;
+    font:inherit;font-size:.82em;font-weight:700;padding:4px 8px;cursor:pointer;
+    position:sticky;top:0;z-index:2;border-bottom:1px solid #eef2f7;}
+  #tabKopf span{display:inline-block;width:1em;}
+  /* ---------- Energiebilanz ---------- */
+  #eBox{flex:none;border-top:1px solid #e2e7ef;padding:5px 8px 7px;background:#fbfdff;}
+  #eKopf{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.86em;color:#64748b;}
+  #eKopf b{color:#334155;}
+  #eKopf .btn{padding:2px 8px;}
+  #eZahl{min-width:2.1em;text-align:center;}
+  #eBars{margin-top:5px;display:flex;flex-direction:column;gap:3px;}
+  .ezeile{display:flex;align-items:center;gap:8px;font-size:.82em;}
+  .enam{flex:0 0 11.5em;max-width:11.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#334155;}
+  .espur{flex:1 1 auto;min-width:40px;height:13px;background:#e8eef5;border-radius:7px;overflow:hidden;}
+  .espur i{display:block;height:100%;border-radius:7px;}
+  .ewert{flex:0 0 5.4em;text-align:right;font-weight:800;white-space:nowrap;}
   table{border-collapse:collapse;width:100%;font-size:.82em;}
   th,td{padding:3px 8px;text-align:right;border-bottom:1px solid #eef2f7;white-space:nowrap;}
   th{background:#f8fafc;color:#64748b;font-weight:700;position:sticky;top:0;}
@@ -300,6 +316,8 @@
       <button class="btn" id="bFluss" title="Wasser strömen lassen">Strömung</button
       ><button class="btn" id="bBall"
         title="Schickt eine abgezählte Portion Wasser los - eine Ladung, die eine Runde mitschwimmt und dabei ihre Energie zeigt. Jeder Druck schickt einen weiteren.">+ Ball</button
+      ><button class="btn" id="bEnergie"
+        title="Energietransport: einen Vorrat an Bällen festlegen und zusehen, wie die Energie die Batterie verlässt und in den Verbrauchern ankommt">Energietransport</button
       ><button class="btn" id="bAna"
         title="Räumliches Bild für eine Rot-Grün-Brille (rotes Glas links)">Rot-Grün</button></span>
     <span class="sp"></span>
@@ -337,7 +355,25 @@
       <div class="hint" id="modHint"><span class="tafelEdit">Quader antippen zum Ändern · </span>Ziehen = drehen · zwei Finger = zoomen/verschieben</div></div>
   </div>
 
-  <div id="tabBox"><table id="tab"></table></div>
+  <div id="eBox" hidden>
+    <div id="eKopf">
+      <b>Energiebilanz</b>
+      <span>Vorrat:</span>
+      <button class="btn tafelEdit" id="eMin" title="ein Ball weniger im Vorrat">&#8722;</button>
+      <b id="eZahl">10</b>
+      <button class="btn tafelEdit" id="ePlus" title="ein Ball mehr im Vorrat">+</button>
+      <span id="eRest"></span>
+      <button class="btn tafelEdit" id="eNeu" title="Vorrat wieder auffüllen und die Bilanz von vorn beginnen">Vorrat füllen</button>
+      <span class="sp"></span>
+      <b id="eGes"></b>
+    </div>
+    <div id="eBars"></div>
+  </div>
+
+  <div id="tabBox">
+    <button id="tabKopf" title="Wertetabelle auf- und zuklappen"><span id="tabPfeil">&#9662;</span> Wertetabelle</button>
+    <table id="tab"></table>
+  </div>
 </div>
 
 <div id="blende" hidden></div>
@@ -468,7 +504,7 @@ function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
   zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:true, pfeile:true, tabelle:true, rinne:1.15, weg:3.8,
-  ana:false, ballQ:1, vm:[], groessen:'el',
+  ana:false, ballQ:1, vm:[], groessen:'el', eOn:false, eVorrat:10, tabAuf:true,
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
 let D=standard();
@@ -549,6 +585,10 @@ function entfernen(ziel){ if(zaehle(D.netz)<2) return false;
 /* ================= Farben (gleiche Rolle = gleiche Farbe) ================= */
 const C_DRAHT='#334155', C_U='#1d4ed8', C_I='#047857', C_R='#b45309', C_P='#be185d', C_BALL='#7c3aed',
       C_WASSER='#4aa6e4', C_WASSER_OBEN='#8fd0f7',
+      /* Wo es an einem Bauteil bergab geht, wird das Wasser dunkler gezeichnet: Von oben
+         sieht man den Hoehenunterschied nicht, die Farbe verraet die Stufe trotzdem. */
+      C_WASSER_TIEF='#3d94ce', C_WASSER_TIEF_OBEN='#75bae7',
+      C_BAT='#0f766e',
       C_GLAS='#d7e8f6', C_RINNE='#9fb4c8', C_BLOCK='#d79b3f', C_BLOCK_OBEN='#efc077';
 
 /* ================= Raeumliches Bild fuer die Rot-Gruen-Brille =================
@@ -904,19 +944,24 @@ function kanaele(T){ const st=[];
       r.bl={a:r.x,b:r.x+r.bw,q:r.y,sp:CHB,bp:bp,art:art}; return; }
     const mitte=r.x+r.bw/2, lg=(art==='rad')?1.70:(art==='zae'?0.62:BD);
     const b0=mitte-lg/2, b1=mitte+lg/2;
+    const dh=r.hIn-r.hOut;
     st.push({waag:true,q:r.y,a:r.x,b:b0,h0:r.hIn,h1:r.hIn,br:CHB,I:r.I,vor:1});
-    /* Beim Quader faellt der Hoehenunterschied im Spalt daneben ab - dort staut es sich. */
+    /* Beim Quader faellt der Hoehenunterschied im Spalt daneben ab - dort staut es sich.
+       Das Wasser dort wird dunkler gemalt (tief), damit auch von oben zu sehen ist,
+       wo es bergab geht; die Hoehe selbst sieht man von dort nicht.
+       rid und dh sagen ausserdem, zu welchem Bauteil das Stueck gehoert und wie viel
+       Hoehe der Ball dort abgibt - daraus entsteht die Energiebilanz. */
     if(art==='rad'){
       /* Beim Wasserrad steht das Oberwasser bis zur Fallkante vor dem Rad; dort stuerzt es
          herab und trifft die Schaufeln. Darunter laeuft das Unterwasser weiter. Die beiden
          Wasserkoerper beruehren das Rad nur, sie durchdringen es nicht - so bleibt die
          Reihenfolge der Flaechen in jeder Blickrichtung eindeutig. */
       const xk=mitte-radHalb(r);
-      st.push({waag:true,q:r.y,a:b0,b:xk,h0:r.hIn,h1:r.hIn,br:CHB,I:r.I,vor:1});
-      st.push({waag:true,q:r.y,a:xk,b:b1,h0:r.hOut,h1:r.hOut,br:CHB,I:r.I,vor:1});
+      st.push({waag:true,q:r.y,a:b0,b:xk,h0:r.hIn,h1:r.hIn,br:CHB,I:r.I,vor:1,rid:r.n.id,dh:dh});
+      st.push({waag:true,q:r.y,a:xk,b:b1,h0:r.hOut,h1:r.hOut,br:CHB,I:r.I,vor:1,rid:r.n.id,dh:dh,tief:true});
     } else
       st.push({waag:true,q:r.y,a:b0,b:b1,h0:r.hIn,h1:r.hOut,br:(art==='q')?sp:CHB,I:r.I,vor:1,
-               eng:(art==='q'),bp:bp});
+               eng:(art==='q'),bp:bp,rid:r.n.id,dh:dh,tief:true});
     st.push({waag:true,q:r.y,a:b1,b:r.x+r.bw,h0:r.hOut,h1:r.hOut,br:CHB,I:r.I,vor:1});
     r.bl={a:b0,b:b1,q:r.y,sp:sp,bp:bp,art:art,vor:1}; });
   return st; }
@@ -927,19 +972,26 @@ function laeufe(st){ const grp=new Map(), aus=[];
       else { L={waag:s.waag,q:s.q,a:s.a,b:s.b,st:[s]}; aus.push(L); } }); });
   return aus; }
 function wasserX(x0,x1,y0,y1,zA,zB,o){ o=o||{};
+  const cs=o.tief?C_WASSER_TIEF:C_WASSER, co=o.tief?C_WASSER_TIEF_OBEN:C_WASSER_OBEN;
   return koerper(x0,x1,y0,y1,0,Math.max(zA,zB),()=>{
   if(!o.fernA)
-    flaeche([[x0,y0,0],[x1,y0,0],[x1,y0,zB],[x0,y0,zA]],C_WASSER,null,0,1);
+    flaeche([[x0,y0,0],[x1,y0,0],[x1,y0,zB],[x0,y0,zA]],cs,null,0,1);
   if(!o.fern)                             /* an dieser Seite steht der Quader - dort kein Wasser */
-    flaeche([[x0,y1,0],[x1,y1,0],[x1,y1,zB],[x0,y1,zA]],C_WASSER,null,0,1);
+    flaeche([[x0,y1,0],[x1,y1,0],[x1,y1,zB],[x0,y1,zA]],cs,null,0,1);
   if(!o.kA)                               /* Stirnflaeche: nur zeigen, wo das Wasser wirklich endet */
-    flaeche([[x0,y0,0],[x0,y1,0],[x0,y1,zA],[x0,y0,zA]],C_WASSER,null,0,1);
+    flaeche([[x0,y0,0],[x0,y1,0],[x0,y1,zA],[x0,y0,zA]],cs,null,0,1);
   if(!o.kB)
-    flaeche([[x1,y0,0],[x1,y1,0],[x1,y1,zB],[x1,y0,zB]],C_WASSER,null,0,1);
-  flaeche([[x0,y0,zA],[x1,y0,zB],[x1,y1,zB],[x0,y1,zA]],C_WASSER_OBEN,null,0,1); }); }
-function wasserBox(x0,x1,y0,y1,z){
+    flaeche([[x1,y0,0],[x1,y1,0],[x1,y1,zB],[x1,y0,zB]],cs,null,0,1);
+  flaeche([[x0,y0,zA],[x1,y0,zB],[x1,y1,zB],[x0,y1,zA]],co,null,0,1); }); }
+/* Senkrechter Lauf: Die Rinne zieht in y-Richtung, die Stirnflaechen liegen also bei y0 und y1.
+   Wo ein anderer Lauf anschliesst, duerfen sie nicht gemalt werden - sie stuenden sonst als
+   dunkle Wand mitten im Wasser der Ecke. */
+function wasserBox(x0,x1,y0,y1,z,o){ o=o||{};
   return koerper(x0,x1,y0,y1,0,z,()=>{
-    quader(x0,x1,y0,y1,0,z,C_WASSER,null,0,1);
+    flaeche([[x0,y0,0],[x0,y1,0],[x0,y1,z],[x0,y0,z]],C_WASSER,null,0,1);
+    flaeche([[x1,y0,0],[x1,y1,0],[x1,y1,z],[x1,y0,z]],C_WASSER,null,0,1);
+    if(!o.kA) flaeche([[x0,y0,0],[x1,y0,0],[x1,y0,z],[x0,y0,z]],C_WASSER,null,0,1);
+    if(!o.kB) flaeche([[x0,y1,0],[x1,y1,0],[x1,y1,z],[x0,y1,z]],C_WASSER,null,0,1);
     flaeche([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],C_WASSER_OBEN,null,0,1); }); }
 function grundriss3(LF){ const e=CHB/2;                 /* Draufsicht aller Rinnen - daraus wird die Wand */
   /* Die Waende laufen ueberall durch, auch am Rad: Es steht in der Rinne hinter der
@@ -986,7 +1038,6 @@ function wandSpuelen(){ if(!WSAM) return; const liste=[...WSAM.values()]; WSAM=n
 function glasig(px,py,qx,qy){ return tiefe([px,py,HW/2])>tiefe([qx,qy,HW/2]); }
 function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
   if(L.waag){ const yc=Y3(L.q), y0=yc-CHB/2, y1=yc+CHB/2, xa=L.a-e, xb=L.b+e, xm=(xa+xb)/2;
-    quader(xa,xb,y0-WAND,y1+WAND,-0.26,0,'#cfd8e3','#aab8c7',0.8);
     /* Die Wand reicht um ihre eigene Dicke ueber den Lauf hinaus - genau das fuellt die Ecke,
        in der die Rinne abbiegt. Nur wo nichts anschliesst (Pumpe), bleibt sie buendig,
        sonst stuende dort ein Stueck Wand mitten im Freien. */
@@ -999,18 +1050,22 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
     const eA=anschluss(fuss,idx,xa+e/2,yc)?e:0, eB=anschluss(fuss,idx,xb-e/2,yc)?e:0;
     L.st.forEach((s,i)=>{ const vor=L.st[i-1], nach=L.st[i+1];
       const wA=(s.eng&&!s.bp)?y1-s.br:y0;                /* das Wasser liegt neben dem Quader */
+      /* Eine Stirnflaeche gehoert nur dorthin, wo das Wasser wirklich aufhoert: nicht
+         zwischen zwei Stuecken desselben Laufs und nicht dort, wo ein anderer Lauf
+         anschliesst - dort staende sie als dunkle Wand mitten im Wasser der Ecke. */
       s.kw=wasserX(s.a-(i?0:eA),s.b+(i===n-1?eB:0),wA,wA+s.br,zv(s.h0),zv(s.h1),
-        {fern:!!(s.eng&&s.bp), fernA:!!(s.eng&&!s.bp),
-         kA:!!(s.eng||(vor&&vor.eng)), kB:!!(s.eng||(nach&&nach.eng))}); }); }
+        {fern:!!(s.eng&&s.bp), fernA:!!(s.eng&&!s.bp), tief:!!(s.tief&&s.dh>1e-6),
+         kA:!!(s.eng||(vor&&vor.eng)||(i>0&&!vor.eng)||(i===0&&eA>0)),
+         kB:!!(s.eng||(nach&&nach.eng)||(i<n-1&&!nach.eng)||(i===n-1&&eB>0))}); }); }
   else { const xc=L.q, x0=xc-CHB/2, x1=xc+CHB/2, ya=Y3(L.b)-e, yb=Y3(L.a)+e, ym=(ya+yb)/2;
-    quader(x0-WAND,x1+WAND,ya,yb,-0.26,0,'#cfd8e3','#aab8c7',0.8);
     const klY=v=>Math.min(yb,Math.max(ya,v));
     wandStuecke(ya,yb,x0-WAND,x0,false,fuss).forEach(t=>{ const my=klY((t[0]+t[1])/2);
       wandMal(x0-WAND,x0,t[0],t[1],glasig(x0-WAND/2,my,xc,my)); });
     wandStuecke(ya,yb,x1,x1+WAND,false,fuss).forEach(t=>{ const my=klY((t[0]+t[1])/2);
       wandMal(x1,x1+WAND,t[0],t[1],glasig(x1+WAND/2,my,xc,my)); });
     const eA=anschluss(fuss,idx,xc,ya+e/2)?e:0, eB=anschluss(fuss,idx,xc,yb-e/2)?e:0;
-    L.st.forEach((s,i)=>{ s.kw=wasserBox(x0,x1,Y3(s.b)-(i===n-1?eA:0),Y3(s.a)+(i?0:eB),zv(s.h0)); }); } }
+    L.st.forEach((s,i)=>{ s.kw=wasserBox(x0,x1,Y3(s.b)-(i===n-1?eA:0),Y3(s.a)+(i?0:eB),zv(s.h0),
+      {kA:(i===n-1)?(eA>0):true, kB:(i===0)?(eB>0):true}); }); } }
 /* Halber Durchmesser des Wasserrads: Es steht auf dem Unterwasser, und das Wasser
    stuerzt von der Stufe auf die Schaufeln - also ist sein Durchmesser die Fallhoehe,
    so weit die Laenge des Bauteils das zulaesst. */
@@ -1066,7 +1121,7 @@ function bauteilBauen(r){ const bl=r.bl, yc=Y3(bl.q), art=bl.art||'q';
    verschwindet dann am Minuspol - so sammeln sich keine Baelle an, und man kann mehrere
    hintereinander losschicken, um den Strom als Folge von Ladungen zu zeigen. */
 let BAELLE=[], BALLRUNDE=0, STROMAUS=false;
-const PUMPZEIT=1.1, RUNDE_SOLL=16;
+const PUMPZEIT=1.1, SCHLUCK=0.5, RUNDE_SOLL=16;
 const querMitte=s=>((s.eng&&!s.bp)?(CHB/2-s.br):(-CHB/2))+s.br/2;
 /* Alle Wege vom Pluspol zum Minuspol, aufgezaehlt statt an jeder Gabelung neu gewuerfelt.
    Nur so bekommt bei drei Zweigen auch der dritte Baelle: Entscheidet man an jeder Gabelung
@@ -1090,9 +1145,41 @@ function alleWege(st,T){
       if(aus.length>=WEGE_MAX) return; }
   })([T.pumpe.x0,T.pumpe.y],[],0);
   return aus.length?aus:[[]]; }
+/* Mit eingeschalteter Energiebilanz reicht das reihum nicht: Durch den kleineren Widerstand
+   fliesst mehr Ladung, dort kommt also auch mehr Energie an. Die Wege werden dann nach ihrer
+   Stromstaerke gewichtet und so gemischt, dass gleiche Zweige moeglichst weit auseinander
+   liegen - bei 600 mA zu 400 mA kommt auf zehn Baelle sechsmal der eine und viermal der
+   andere Zweig, und die Balken stehen danach im Verhaeltnis der Leistungen. */
+function wegZyklus(WEGE){
+  if(WEGE.length<2) return [0];
+  const w=WEGE.map(p=>{ let m=1e9; p.forEach(q=>{ m=Math.min(m,Math.abs(q.I||0)); });
+    return (isFinite(m)&&m>1e-9)?m:1e-9; });
+  const sum=w.reduce((a,b)=>a+b,0), L=12;
+  const soll=w.map(x=>x/sum*L);
+  const n=soll.map(x=>Math.floor(x));
+  const ord=soll.map((x,i)=>[x-n[i],i]).sort((a,b)=>b[0]-a[0]);
+  for(let k=0,r=L-n.reduce((a,b)=>a+b,0); k<r; k++) n[ord[k%ord.length][1]]++;
+  const ges=n.reduce((a,b)=>a+b,0)||1, hab=n.map(()=>0), z=[];
+  for(let k=0;k<ges;k++){ let best=0, bw=-1e9;
+    for(let i=0;i<n.length;i++){ if(!n[i]) continue;
+      const sc=(n[i]/ges)*(k+1)-hab[i]; if(sc>bw){ bw=sc; best=i; } }
+    z.push(best); hab[best]++; }
+  return z.length?z:[0]; }
 /* Der n-te Ball nimmt den n-ten Weg: bei einer Verzweigung also jeder einen anderen Zweig. */
 function ballWeg(st,T,runde){ const w=alleWege(st,T); return w[((runde%w.length)+w.length)%w.length]; }
+/* Die Pumpe hebt den Ball um U0 hinauf - das ist die Arbeit der Batterie. Sie tut es
+   INNERHALB der Pumpe: Frueher stieg der Ball vor dem Modell in der Luft nach oben und
+   sprang dabei aus dem Bild. */
+function pumpHub(u,T){ u=Math.max(0,Math.min(1,u)); const h=D.U*u;
+  const px=T.pumpe.x1+(T.pumpe.x0-T.pumpe.x1)*Math.min(1,u*1.5);
+  return {p:[px,Y3(T.pumpe.y),zv(h)+0.14], h:h, gross:Math.min(1,0.25+u*2.2)}; }
+/* Der Lauf eines Balls: Die Pumpe hebt ihn zuerst (die Batterie leistet die Arbeit), dann
+   gibt er die Energie Stufe fuer Stufe an die Bauteile ab, und am Minuspol gleitet er in die
+   Pumpe und verschwindet dort. So geht nichts verloren und es entsteht nichts - nur damit
+   stimmt die Energiebilanz in jedem Augenblick. */
 function ballOrt(weg,dau,t,T){
+  if(t<PUMPZEIT) return pumpHub(t/PUMPZEIT,T);
+  t-=PUMPZEIT;
   let i=0; while(i<dau.length&&t>=dau[i]){ t-=dau[i]; i++; }
   if(i<weg.length){ const s=weg[i], u=Math.max(0,Math.min(1,t/dau[i]));
     const w=(s.vor>0)?(s.a+u*(s.b-s.a)):(s.b-u*(s.b-s.a));
@@ -1100,9 +1187,61 @@ function ballOrt(weg,dau,t,T){
     const q0=querMitte(weg[(i-1+weg.length)%weg.length]), q1=querMitte(s), q2=querMitte(weg[(i+1)%weg.length]);
     const quer=(u<0.5)?(q0+(q1-q0)*(u+0.5)):(q1+(q2-q1)*(u-0.5));
     return {p:s.waag?[w,Y3(s.q)+quer,zv(h)+0.14]:[s.q+quer,Y3(w),zv(h)+0.14], h:h}; }
-  const u=Math.max(0,Math.min(1,t/PUMPZEIT)), h=D.U*u;   /* die Pumpe hebt ihn wieder hinauf */
-  const px=T.pumpe.x1+(T.pumpe.x0-T.pumpe.x1)*Math.min(1,u*1.5);
-  return {p:[px,Y3(T.pumpe.y)-CHB/2-WAND-0.26,zv(h)+0.14], h:h}; }
+  /* Am Minuspol angekommen: leer, und er gleitet in die Pumpe hinein. */
+  const u=Math.max(0,Math.min(1,t/SCHLUCK));
+  const px=T.pumpe.x1+(T.pumpe.x0-T.pumpe.x1)*0.34*u;
+  return {p:[px,Y3(T.pumpe.y),zv(0)+0.14], h:0, gross:1-u}; }
+
+/* ---- Energiebilanz: Wohin wandert die Energie? ----
+   Die Batterie haelt einen abgezaehlten Vorrat an Baellen. Jeder Ball traegt Q * U0.
+   Es gilt in jedem Augenblick:  Vorrat + unterwegs + abgegeben = Vorratszahl * Q * U0.
+   Damit das stimmt, beginnt die Bilanz von vorn, sobald sich Spannung, Ladung, Vorrat
+   oder die Schaltung aendern - die Baelle, die dann unterwegs sind, verschwinden dabei. */
+let EREST=0, EKONTO=new Map(), ESIG='', EDOM=null;
+const eGesamt=()=>(D.eVorrat||0)*(D.ballQ||1)*D.U;
+function eSig(){ return JSON.stringify([D.U,D.ballQ,D.eVorrat,
+  LISTE.map(n=>[n.id,rWert(n),artVon(n),!!n.auf])]); }
+function ePruefe(){ const k=eSig(); if(k===ESIG) return;
+  ESIG=k; EREST=D.eVorrat||0; EKONTO=new Map(); EDOM=null; if(D.eOn) BAELLE=[]; }
+/* Wie viel Hoehe hat der Ball an welchem Bauteil schon abgegeben? Seine Hoehe faellt auf dem
+   Weg stetig, sie sagt es also selbst: zwischen Ein- und Ausgang eines Bauteils ist der
+   Anteil (hIn - h) / (hIn - hOut). Waehrend die Pumpe ihn hebt, gibt er nichts ab. */
+function abgegeben(weg,h,imHub){ const aus=new Map(); if(imHub||!weg) return aus;
+  const m=new Map();
+  weg.forEach(q=>{ if(q.rid==null) return; const o=m.get(q.rid)||{hi:-1e9,lo:1e9};
+    o.hi=Math.max(o.hi,q.h0,q.h1); o.lo=Math.min(o.lo,q.h0,q.h1); m.set(q.rid,o); });
+  m.forEach((o,id)=>{ const dU=o.hi-o.lo;
+    aus.set(id, dU<1e-9?0:Math.max(0,Math.min(1,(o.hi-h)/dU))*dU); });
+  return aus; }
+function eReihen(){ const Q=D.ballQ||1;
+  let unterwegs=0, imHub=0; const ab=new Map();
+  BAELLE.forEach(ba=>{ if(!ba.hz) return;
+    unterwegs+=Q*(ba.h||0);
+    if(ba.imHub) imHub+=Q*Math.max(0,D.U-(ba.h||0));   /* dieser Teil steckt noch in der Batterie */
+    if(ba.ab) ba.ab.forEach((dU,id)=>ab.set(id,(ab.get(id)||0)+Q*dU)); });
+  const r=[{k:'bat',t:'Batterie (Vorrat)',f:C_BAT,w:EREST*Q*D.U+imHub},
+           {k:'weg',t:'unterwegs in den Bällen',f:C_BALL,w:unterwegs}];
+  LISTE.forEach(n=>{ const a=artVon(n);
+    r.push({k:'r'+n.id, t:name(n)+' · '+(ARTEN[a]||{}).name, f:(a==='rad')?C_P:C_R,
+            w:(EKONTO.get(n.id)||0)+(ab.get(n.id)||0)}); });
+  return r; }
+function eBalken(){ const box=$('eBox'); if(box.hidden) return;
+  const r=eReihen(), ges=eGesamt();
+  const k=r.map(o=>o.k).join(',');
+  if(!EDOM||EDOM.k!==k){ const host=$('eBars'); host.innerHTML='';
+    EDOM={k:k, z:r.map(o=>{ const z=document.createElement('div'); z.className='ezeile';
+      z.innerHTML='<span class="enam"></span><span class="espur"><i></i></span><b class="ewert"></b>';
+      z.querySelector('.enam').textContent=o.t;
+      const i=z.querySelector('i'); i.style.background=o.f;
+      const v=z.querySelector('.ewert'); v.style.color=o.f;
+      host.appendChild(z); return {b:i,v:v}; })}; }
+  let summe=0;
+  r.forEach((o,i)=>{ summe+=o.w;
+    EDOM.z[i].b.style.width=(ges>0?Math.max(0,Math.min(100,o.w/ges*100)):0).toFixed(2)+'%';
+    EDOM.z[i].v.textContent=eS(o.w); });
+  $('eZahl').textContent=String(D.eVorrat||0);
+  $('eRest').textContent='noch '+EREST+' im Vorrat';
+  $('eGes').textContent='zusammen '+eS(summe)+' – die Summe bleibt gleich'; }
 
 /* ---- Modell zeichnen ---- */
 let BLOCK3=[], TZEIT=0;
@@ -1115,6 +1254,17 @@ function modellMalen(g,m){
   stelleView();
   const T=grundriss(), G=T.G, st=kanaele(T), xSk=-CHB-1.1;
   const LF=laeufe(st), fuss=grundriss3(LF,T);
+  /* Eine einzige Bodenplatte unter dem ganzen Modell statt einer je Rinne. Frueher stiess an
+     jeder Ecke Platte an Platte; weil jede ihre eigene Kante zeichnete, sah es aus, als laegen
+     sie nicht in derselben Ebene. Jetzt steht das ganze Modell auf einem Brett. Die Platte
+     wird zuerst angelegt - sie liegt unter allem anderen. */
+  { let bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9;
+    fuss.forEach(f=>{ bx0=Math.min(bx0,f.x0); bx1=Math.max(bx1,f.x1);
+                      by0=Math.min(by0,f.y0); by1=Math.max(by1,f.y1); });
+    const pyc0=Y3(T.pumpe.y);
+    bx0=Math.min(bx0,T.pumpe.x0); bx1=Math.max(bx1,T.pumpe.x1);
+    by0=Math.min(by0,pyc0-CHB/2); by1=Math.max(by1,pyc0+CHB/2);
+    if(bx1>bx0) quader(bx0-WAND,bx1+WAND,by0-WAND,by1+WAND,-0.26,0,'#cfd8e3','#aab8c7',0.8); }
   WSAM=new Map(); LF.forEach((L,i)=>laufBauen(L,fuss,i)); wandSpuelen();
   T.r.forEach(bauteilBauen);
   const p=T.pumpe, pyc=Y3(p.y);
@@ -1266,29 +1416,42 @@ function modellMalen(g,m){
   /* ---- Die Baelle liegen als Marken ueber dem Bild: sie sollen nie hinter einer Wand
          verschwinden. Wer am Minuspol angekommen ist, faellt aus der Liste. ---- */
   if(BAELLE.length){
-    const rr=Math.max(5,SK*0.115), Q=D.ballQ||1;
+    const rr=Math.max(5,SK*0.115), Q=D.ballQ||1, ZYK=wegZyklus(WEGE);
     BAELLE.forEach((ba,bi)=>{
-      const weg=WEGE[((ba.runde%WEGE.length)+WEGE.length)%WEGE.length];
+      const nr=((ba.runde%1e9)+1e9)%1e9;
+      const weg=D.eOn ? WEGE[ZYK[nr%ZYK.length]] : WEGE[nr%WEGE.length];
       const dau=weg.map(w=>Math.max(0.06,w.L/Math.max(0.02,w.v*vs)));
-      ba.ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT;
+      ba.ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT+SCHLUCK;
       const o=ballOrt(weg,dau,Math.min(ba.t,ba.ges),T), q=P2(o.p);
-      if(D.skala){ const sq=P2([xSk,Y3(T.yB)-CHB/2,zv(o.h)]);
+      const gr=Math.max(0.04,o.gross==null?1:o.gross), rb=rr*gr;
+      ba.h=o.h; ba.imHub=(ba.t<PUMPZEIT);
+      ba.weg=weg; ba.ab=D.eOn?abgegeben(weg,o.h,ba.imHub):null;
+      if(D.skala&&gr>0.5){ const sq=P2([xSk,Y3(T.yB)-CHB/2,zv(o.h)]);
         g.save(); g.beginPath(); g.arc(sq[0],sq[1],Math.max(3,SK*0.05),0,7);
         g.fillStyle=C_BALL; g.fill(); g.restore(); }
-      g.save(); g.beginPath(); g.arc(q[0],q[1],rr,0,7); g.fillStyle=C_BALL; g.fill();
-      g.lineWidth=Math.max(1.6,rr*0.26); g.strokeStyle='#fff'; g.stroke(); g.restore();
+      g.save(); g.beginPath(); g.arc(q[0],q[1],rb,0,7); g.fillStyle=C_BALL; g.fill();
+      g.lineWidth=Math.max(1.6,rb*0.26); g.strokeStyle='#fff'; g.stroke(); g.restore();
       /* Beschriftet wird nur der vorderste Ball - bei mehreren lägen die Zahlen sonst
          übereinander. Die übrigen bleiben Punkte und zeigen den Strom als Folge von Ladungen. */
-      if(D.zE && bi===0){
-        halo(g,'E = '+eS(Q*o.h),q[0],q[1]-rr-fs*0.72,C_BALL,fs,true);
+      if(D.zE && bi===0 && gr>0.5){
+        halo(g,'E = '+eS(Q*o.h),q[0],q[1]-rb-fs*0.72,C_BALL,fs,true);
         halo(g,mech()?(zahl(Q,2)+' l · '+zahl(o.h*10,1)+' cm'):(zahl(Q,2)+' C · '+zahl(o.h,2)+' V'),
-             q[0],q[1]-rr-fs*1.80,C_BALL,fs*0.80,false); } });
-    BAELLE=BAELLE.filter(ba=>ba.t<ba.ges); }
+             q[0],q[1]-rb-fs*1.80,C_BALL,fs*0.80,false); } });
+    /* Wer in der Pumpe verschwunden ist, hat seine ganze Energie abgegeben - sie wird den
+       Bauteilen auf seinem Weg endgueltig gutgeschrieben. */
+    BAELLE=BAELLE.filter(ba=>{ if(ba.t<ba.ges) return true;
+      if(D.eOn&&ba.hz&&ba.weg) abgegeben(ba.weg,-1e9,false).forEach((dU,id)=>
+        EKONTO.set(id,(EKONTO.get(id)||0)+Q*dU));
+      return false; }); }
+  if(D.eOn) eBalken();
 }
 
 /* ================= Tabelle ================= */
+const tabAuf=()=>D.tabAuf!==false;
 function zeichneTabelle(){ const t=$('tab'), box=$('tabBox');
   box.hidden=!D.tabelle; if(!D.tabelle) return;
+  $('tabPfeil').innerHTML=tabAuf()?'&#9662;':'&#9656;';
+  t.hidden=!tabAuf(); if(!tabAuf()) return;
   const q='<span style="color:#cbd5e1">–</span>';
   const pSp=D.zP?'<th>P</th>':'';
   let h='<tr><th class="n">Bauteil</th><th>R</th><th>U</th><th>I</th>'+pSp+'</tr>';
@@ -1313,6 +1476,9 @@ function knoepfe(){ const a=ansicht();
   $('segWerte').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!D['z'+b.dataset.w]));
   $('bFluss').classList.toggle('on',!!D.fliessen);
   $('bAna').classList.toggle('on',!!D.ana); $('bBall').classList.toggle('on',BAELLE.length>0);
+  $('bEnergie').classList.toggle('on',!!D.eOn);
+  $('eBox').hidden=!(D.eOn&&a!=='plan');
+  $('eZahl').textContent=String(D.eVorrat||0);
   $('segMod').hidden=(a==='plan');
   $('ballQ').value=String(D.ballQ||1);
   $('qSeite').value=D.qRechts?'r':'l';
@@ -1350,7 +1516,7 @@ function vmPutzen(){ if(!Array.isArray(D.vm)){ D.vm=[]; return; }
   D.vm=D.vm.filter(m=>{ if(!m||typeof m.a!=='string'||typeof m.b!=='string') return false;
     if(m.a===m.b||!da(m.a)||!da(m.b)) return false;
     const k=m.a+'|'+m.b; if(seh[k]) return false; seh[k]=1; return true; }).slice(0,4); }
-function render(){ CHB=rinneBreit(); vmPutzen(); GES=rechne(); STROMAUS=!(Math.abs(GES.I)>1e-4); if(D.sel&&!finde(D.sel)) D.sel=null;
+function render(){ CHB=rinneBreit(); vmPutzen(); GES=rechne(); ePruefe(); STROMAUS=!(Math.abs(GES.I)>1e-4); if(D.sel&&!finde(D.sel)) D.sel=null;
   const a=ansicht(), einzel=a!=='beides';
   $('main').classList.toggle('eins',einzel);
   $('planBox').hidden=(a==='mod'); $('modBox').hidden=(a==='plan');
@@ -1378,9 +1544,24 @@ $('segWerte').onclick=e=>{ const b=e.target.closest('button[data-w]'); if(!b) re
   const k='z'+b.dataset.w; D[k]=!D[k]; render(); sync(true); };
 $('bFluss').onclick=()=>{ D.fliessen=!D.fliessen; render(); sync(true); };
 $('bAna').onclick=()=>{ D.ana=!D.ana; render(); sync(true); };
-$('bBall').onclick=()=>{ BAELLE.push({t:0,ges:1e9,runde:BALLRUNDE++});
-  if(BAELLE.length>12) BAELLE.shift();     /* mehr als ein Dutzend wird unuebersichtlich */
+$('bBall').onclick=()=>{
+  if(D.eOn){
+    if(EREST<=0){ meldung('Der Vorrat ist leer – mit „Vorrat füllen“ beginnt die Bilanz von vorn.'); return; }
+    /* Hier wird nicht der aelteste Ball weggeworfen: Seine Energie waere sonst verschwunden. */
+    if(BAELLE.length>=12){ meldung('Höchstens zwölf Bälle gleichzeitig unterwegs.'); return; }
+    EREST--; }
+  BAELLE.push({t:0,ges:1e9,runde:BALLRUNDE++,hz:!!D.eOn});
+  if(!D.eOn&&BAELLE.length>12) BAELLE.shift();   /* mehr als ein Dutzend wird unuebersichtlich */
   render(); };
+$('tabKopf').onclick=()=>{ D.tabAuf=!tabAuf(); render(); sync(true); };
+$('bEnergie').onclick=()=>{ D.eOn=!D.eOn;
+  if(D.eOn&&!(D.eVorrat>0)) D.eVorrat=10;
+  ESIG=''; BAELLE=[]; render(); sync(true); };
+function eVorratSetzen(n){ D.eVorrat=Math.max(1,Math.min(99,Math.round(n)));
+  ESIG=''; BAELLE=[]; render(); sync(true); }
+$('eMin').onclick=()=>eVorratSetzen((D.eVorrat||10)-1);
+$('ePlus').onclick=()=>eVorratSetzen((D.eVorrat||10)+1);
+$('eNeu').onclick=()=>{ ESIG=''; BAELLE=[]; render(); };
 $('ballQ').onchange=()=>{ D.ballQ=parseFloat($('ballQ').value)||1; render(); sync(true); };
 $('selRange').addEventListener('input',()=>{ const n=finde($('selrow').dataset.id||D.sel); if(!n) return;
   n.R=parseFloat($('selRange').value)||10; render(); sync(); });
@@ -1441,8 +1622,8 @@ $('wegSel').onchange=()=>{ D.weg=+$('wegSel').value||SCHLEIFE; render(); sync(tr
 $('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
   D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala; D.rinne=s.rinne; D.weg=s.weg;
-  D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
-  D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen;
+  D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.tabAuf=s.tabAuf; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
+  D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen; D.eOn=s.eOn; D.eVorrat=s.eVorrat;
   if(!$('vmPanel').hidden) vmFuellen();
   render(); sync(true); };
 
@@ -1501,18 +1682,34 @@ $('helpText').innerHTML=
 +'Stromstärke überall gleich. Im engen Spalt fließt das Wasser dafür schneller.</p>'
 +'<p>• Teilt sich die Rinne (Parallelschaltung), liegt an allen Zweigen <b>derselbe</b> Höhenunterschied; die Wassermengen addieren sich.</p>'
 +'<p>• Die Pumpe hebt das Wasser um U₀. Alle Höhenunterschiede zusammen ergeben wieder U₀.</p>'
++'<p>• Wo es an einem Bauteil <b>bergab</b> geht, ist das Wasser etwas dunkler gezeichnet. Von oben sieht man '
++'den Höhenunterschied nicht – die Farbe zeigt trotzdem, wo die Stufe liegt.</p>'
 +'<h4>Der Ball: Energie und Spannung</h4>'
 +'<p>Jeder Druck auf <b>+ Ball</b> schickt eine abgezählte Portion Wasser – also eine <b>Ladung Q</b> – '
-+'einmal im Kreis; am Minuspol verschwindet sie. Mehrere zugleich zeigen den Strom als Folge von Ladungen. '
++'einmal auf den Weg. Zuerst hebt ihn die <b>Pumpe</b> um U₀ hinauf – das ist die Arbeit der Batterie –, '
++'dann läuft er die Runde, und am Minuspol gleitet er in die Pumpe und verschwindet dort. '
++'Mehrere zugleich zeigen den Strom als Folge von Ladungen. '
 +'<b>An einer Verzweigung nimmt jeder Ball einen anderen Zweig</b>, reihum – so wird sichtbar, dass sich die '
 +'Ladungen auf die Zweige verteilen. In welchem <i>Verhältnis</i> sie das tun, steht an den Stromstärken: '
 +'Bei 600 mA und 200 mA fließen durch den einen Zweig dreimal so viele Ladungen wie durch den anderen, '
-+'die Bälle wechseln sich aber gleichmäßig ab. '
-+'Am Ball steht, wie viel Energie sie gerade mit sich führt: <b>E = Q · φ</b>, wobei φ die Höhe in Volt ist. '
++'die Bälle wechseln sich aber gleichmäßig ab. (Nur bei eingeschalteter <b>Energiebilanz</b> werden die Zweige '
++'nach ihrer Stromstärke bedient, damit die Balken im Verhältnis der Leistungen stehen.) '
++'Am Ball steht, wie viel Energie er gerade mit sich führt: <b>E = Q · φ</b>, wobei φ die Höhe in Volt ist. '
 +'An jedem Widerstand fällt der Ball eine Stufe hinunter und verliert genau den Teil seiner Energie, der dort '
-+'in Wärme (oder am Wasserrad in Bewegung) umgesetzt wird; die Pumpe hebt ihn wieder ganz hinauf. '
++'in Wärme (oder am Wasserrad in Bewegung) umgesetzt wird. '
 +'Damit wird sichtbar, was die Spannung ist: <b>Energie je Ladung</b>. Verdoppelt man unter ⚙ die Ladung, '
 +'verdoppelt sich jede Energieangabe – die Spannungen (die Höhen) bleiben gleich.</p>'
++'<h4>Energietransport: die Energiebilanz</h4>'
++'<p>Der Knopf <b>Energietransport</b> gibt der Batterie einen <b>abgezählten Vorrat</b> an Bällen (mit − und + '
++'einstellbar) und blendet unter der Zeichnung eine Bilanz ein. Jeder Ball, den die Pumpe hebt, nimmt Q · U₀ aus '
++'dem Vorrat mit: Der Balken der Batterie wird kürzer, der Balken „unterwegs“ länger. Auf dem Weg gibt der Ball '
++'die Energie Stufe für Stufe ab – bei jedem Bauteil wächst dessen Balken genau um das, was der Ball dort verliert. '
++'Am Ende steckt die ganze Energie in den Verbrauchern. <b>Die Summe bleibt dabei immer gleich</b>; sie steht rechts '
++'über den Balken. So ist zu sehen, dass die Energie nicht „erzeugt“ und nicht „verbraucht“ wird, sondern von der '
++'Quelle zum Verbraucher <i>transportiert</i> und dort umgewandelt wird.</p>'
++'<p>Ändert man Spannung, Ladung, Vorrat oder die Schaltung, beginnt die Bilanz von vorn – die Bälle, die gerade '
++'unterwegs sind, verschwinden dabei. Nur so stimmt die Summe in jedem Augenblick. '
++'<b>Vorrat füllen</b> beginnt ebenfalls von vorn. Mehr als zwölf Bälle sind nicht gleichzeitig unterwegs.</p>'
 +'<h4>Grenzen des Modells</h4><p>Gerechnet wird nach dem ohmschen Gesetz: Der Höhenunterschied ist dem Widerstandswert und '
 +'der Stromstärke proportional (U = R · I). Eine echte Wasserrinne verhielte sich nicht genau so – die Zeichnung zeigt die '
 +'Zusammenhänge der Schaltung, nicht die Strömungsmechanik. Die Punkte auf dem Wasser zeigen, wo es schnell und wo es '

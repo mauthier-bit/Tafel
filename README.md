@@ -5876,6 +5876,26 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     dass der Verbraucher weit von der Quelle entfernt steht und die Energie dorthin gebracht wird.
     Auf den Leitungswiderstand geht die Vorlage bewusst nicht ein – wer ihn zeigen will, setzt mit
     **+ Reihe** ein Bauteil „Leitung“ davor.
+  - **Energietransport** (Knopf in der Leiste, unabhängig von der Vorlage gleichen Namens): Die Batterie
+    bekommt einen **abgezählten Vorrat** an Bällen (−/+, Standard 10), darunter erscheint eine **Energiebilanz**
+    mit einem Balken je Posten – Batterie, unterwegs in den Bällen, und einer je Bauteil. Jeder Ball nimmt beim
+    Heben Q·U₀ aus dem Vorrat und gibt es Stufe für Stufe an die Bauteile ab; **die Summe bleibt in jedem
+    Augenblick gleich** und steht über den Balken. Geprüft gegen Handrechnung: Reihe 20/40 Ω an 12 V mit zehn
+    Bällen zu 1 C → 40 J und 80 J, Summe 120 J; Parallel 20/30 Ω → 72 J und 48 J; p3 und beide Mischformen
+    → 72/48/24 J – jeweils genau die Leistungsanteile.
+    Dazu nimmt mit eingeschalteter Bilanz jeder Ball den Zweig nach dessen **Stromstärke** (gewichtet und
+    gleichmäßig gemischt), ohne Bilanz weiter streng reihum. Spannung, Ladung, Vorrat oder Schaltung zu
+    ändern beginnt die Bilanz von vorn; die Bälle, die unterwegs sind, verschwinden dabei.
+  - **Der Lauf eines Balls** geht jetzt immer: Pumpe hebt ihn (in der Pumpe, nicht mehr davor in der Luft)
+    – Runde – am Minuspol gleitet er in die Pumpe und verschwindet dort.
+  - **Wo es bergab geht**, ist das Wasser am Bauteil etwas dunkler gezeichnet – von oben sieht man den
+    Höhenunterschied nicht, die Farbe zeigt die Stufe trotzdem.
+  - **Eine Bodenplatte** unter dem ganzen Modell statt einer je Rinne: Früher zeichnete jede Rinne ihre eigene
+    Platte, an den Ecken sah das aus, als lägen sie nicht in derselben Ebene.
+  - **Stirnflächen des Wassers** werden nur noch dort gemalt, wo das Wasser wirklich endet – an den beiden
+    Polen. Vorher standen 4 bis 14 von ihnen je Vorlage mitten im Wasser einer Ecke und zeigten sich als
+    dunkelblaue Wand vor der Strömung; jetzt sind es 0 von 2 in allen acht Vorlagen.
+  - **Die Wertetabelle** unter der Zeichnung lässt sich mit ihrer Kopfzeile auf- und zuklappen.
   - **Breite der Rinne** und **Weg zum Verbraucher** stehen unter ⚙: schmal bis sehr breit (0,70 bis 1,45
     Rinnenbreiten; Spalt am Quader, Wände und Ecken folgen von selbst) und kurz bis sehr weit. Der Weg
     kommt aus der Vorlage und springt beim Wechsel auf eine andere wieder auf „normal“ zurück.
