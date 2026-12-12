@@ -6298,7 +6298,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     gegen die Strömung drehen), **Flussfahrt mit dem Boot** (längs; ein Knopf neben der
     Vorlagenwahl schaltet zwischen **flussabwärts** und **flussaufwärts** um),
     **Rolltreppe** (Gehen auf der fahrenden Treppe, Geschwindigkeit über dem Boden und Höhengewinn),
-    **waagrechter Wurf** und **schiefer Wurf**. In den drei übrigen ändert sich die Geschwindigkeit:
+    **waagrechter Wurf** und **schiefer Wurf**.
+    Bei den beiden Fluss-Vorlagen zeigt der Knopf **Strömung** das fließende Wasser als Streifen,
+    die **mit der eingestellten Strömungsgeschwindigkeit wandern**: bei v = 0 steht das Wasser still,
+    bei doppeltem v wandert es doppelt so schnell, und beim Ziehen am Zeitregler geht es mit
+    (gemessen: gleiches Produkt v·t → gleiche Verschiebung, 1,5-faches v·t → 1,53-fache
+    Verschiebung). Damit ist zu sehen, dass das Boot auf einer bewegten Unterlage fährt – der
+    Grund für die Überlagerung. Bei den übrigen Vorlagen erscheint der Knopf nicht.
+    In den drei übrigen Vorlagen ändert sich die Geschwindigkeit:
     - **Kreisbewegung:** gleiches Tempo, ständig wechselnde Richtung; der Pfeil für die
       Zentripetalbeschleunigung zeigt zum Mittelpunkt, sein Maß ist a = v² / r (dazu Umlaufdauer,
       Frequenz und Winkelgeschwindigkeit).

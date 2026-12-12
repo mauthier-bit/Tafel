@@ -512,6 +512,7 @@
         <input type="range" id="bT" min="0" max="1000" step="1" value="0"></div>
       <span class="trenn"></span>
       <button class="sw on" id="bBahn" title="Die Bahn zeichnen">Bahn</button>
+      <button class="sw on" id="bStroem" title="Das strömende Wasser zeigen - die Streifen wandern mit der eingestellten Strömungsgeschwindigkeit">Strömung</button>
       <button class="go ghost" id="bDv" title="Die Geschwindigkeit zu zwei Zeitpunkten übernehmen und die Änderung Δv als Vektorsubtraktion zeichnen">Änderung berechnen</button>
       <span class="trenn"></span>
       <span class="grp"><button class="gl" id="bPfeileAlle"
@@ -822,6 +823,11 @@
       Vorlagenwahl ein Knopf, der die Fahrt- bzw. Gehrichtung umdreht
       (<i>flussabwärts ↔ flussaufwärts</i>, <i>mit der Treppe ↔ gegen die Treppe</i>).
       Er zeigt immer, in welche Richtung es gerade geht.</li>
+    <li><b>Strömung:</b> Bei den beiden Fluss-Vorlagen zeigt der Knopf <b>Strömung</b> das fließende
+      Wasser als Streifen, die <i>mit der eingestellten Strömungsgeschwindigkeit wandern</i>: Bei
+      v&nbsp;=&nbsp;0 steht das Wasser still, bei doppeltem v wandert es doppelt so schnell, und beim
+      Ziehen am Zeitregler geht es mit. So ist zu sehen, dass das Boot auf einer bewegten Unterlage
+      fährt – genau das ist der Grund für die Überlagerung. Bei den übrigen Vorlagen gibt es den Knopf nicht.</li>
     <li><b>▶ Start</b> lässt die Bewegung ablaufen, der <b>Zeit</b>-Regler fährt sie von Hand ab.</li>
     <li>Die <b>Teilbewegungen</b> werden wie im Reiter „Mathematik“ <i>aneinandergelegt</i>, die
       <b>Resultierende</b> läuft vom Fuß des ersten zur Spitze des letzten Pfeils – es ist dieselbe
@@ -945,7 +951,7 @@ let data={ tab:'mathe',
             sicht:{schraeg:false, az:-28, el:16, zoom:1, px:0, py:0} },
   kraft:{ vorlage:'ebene', zerl:true, res:true, par:false, werte:true, skala:100,
           f1:true, f2:true, feldlinien:false, dichte:2.5, werk:{} },
-  bew:{ vorlage:'fluss', bahn:true, skala:100, skalaA:100, t:0, werk:{}, pf:{},
+  bew:{ vorlage:'fluss', bahn:true, stroem:true, skala:100, skalaA:100, t:0, werk:{}, pf:{},
         dv:{auf:false, v1:null, v2:null} },
   kb:{ vorlage:'auto', bahn:true, dia:true, skalaF:100, skalaV:100, t:0, werk:{}, pf:{} },
   fontSize:15, fontBold:false, fontItalic:false };
@@ -970,6 +976,27 @@ function flaeche(cv){
 function schrift(c,groesse,fett){ c.font=(fett?'800 ':'600 ')+groesse+'px -apple-system,BlinkMacSystemFont,sans-serif'; }
 
 /* Pfeil mit Spitze. dick = Strichbreite, gestr = gestrichelt. */
+/* Das stroemende Wasser: kurze Streifen, die mit der Stroemung wandern.
+   Ihre Stelle haengt an der Zeit t der Bewegung, nicht an einer eigenen Uhr - so laeuft
+   das Wasser genau dann und genau so schnell, wie die Vorlage es rechnet: Bei v = 0 steht
+   es still, bei doppeltem v wandert es doppelt so schnell, und beim Ziehen am Zeitregler
+   geht es mit. o: {y1,y2} Ufer in Metern, v Stroemung in m/s, reihen Anzahl der Spuren. */
+function stroemung(c,A,t,o){
+  if(!B().stroem) return;
+  const v=o.v||0, n=o.reihen||4, abst=o.abstand||70, lg=o.laenge||26;
+  const yo=Math.min(A.Y(o.y1),A.Y(o.y2)), yu=Math.max(A.Y(o.y1),A.Y(o.y2));
+  if(yu-yo<14) return;
+  const weg=v*t*A.sc;                                  /* zurueckgelegter Weg in Pixeln */
+  c.save(); c.lineCap='round';
+  for(let i=0;i<n;i++){
+    const y=yo+(yu-yo)*(i+1)/(n+1);
+    const start=-abst+((i*abst/n+weg)%abst+abst)%abst;  /* versetzt, damit es nicht marschiert */
+    for(let x=start;x<A.w+abst;x+=abst){
+      if(v<0.02){ c.strokeStyle='#bfdbfe'; c.lineWidth=2;
+        c.beginPath(); c.moveTo(x,y); c.lineTo(x+lg*0.55,y); c.stroke(); }
+      else pfeil(c,x,y,x+lg*(v>0?1:-1),y,'#93c5fd',2); } }
+  c.restore(); }
+
 function pfeil(c,x1,y1,x2,y2,farbe,dick,gestr){
   const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy);
   c.save(); c.strokeStyle=farbe; c.fillStyle=farbe; c.lineWidth=dick||2.6;
@@ -3539,7 +3566,7 @@ let bLauf=false, bLetzte=0;
 const BEW={
 
 /* ---------- Flussüberquerung ---------- */
-fluss:{ name:'Flussüberquerung', tempo:1,
+fluss:{ name:'Flussüberquerung', tempo:1, fluss:true,
   regler:[{k:'b',t:'Flussbreite b',min:10,max:300,step:5,e:'m'},
           {k:'vB',t:'Boot v',min:0.5,max:6,step:0.1,e:'m/s'},
           {k:'vF',t:'Strömung v',min:0,max:4,step:0.1,e:'m/s'},
@@ -3568,10 +3595,8 @@ fluss:{ name:'Flussüberquerung', tempo:1,
     c.fillRect(0,0,A.w,Math.max(0,A.Y(p.b)));
     c.strokeStyle='#93c5fd'; c.lineWidth=1.2;
     [0,p.b].forEach(y=>{ c.beginPath(); c.moveTo(0,A.Y(y)); c.lineTo(A.w,A.Y(y)); c.stroke(); });
-    /* Strömungspfeile */
-    c.strokeStyle='#60a5fa'; c.fillStyle='#60a5fa';
-    for(let i=1;i<=3;i++){ const y=A.Y(p.b*i/4);
-      pfeil(c,A.w*0.08,y,A.w*0.08+34,y,'#93c5fd',2); }
+    /* strömendes Wasser */
+    stroemung(c,A,t,{y1:0,y2:p.b,v:p.vF,reihen:4});
     /* Start, Ziel gegenüber und wirkliche Landestelle */
     c.setLineDash([5,5]); c.strokeStyle='#94a3b8'; c.lineWidth=1.3;
     c.beginPath(); c.moveTo(A.X(0),A.Y(0)); c.lineTo(A.X(0),A.Y(p.b)); c.stroke();
@@ -3595,7 +3620,7 @@ fluss:{ name:'Flussüberquerung', tempo:1,
     ['zurückgelegter Weg bis jetzt',Z(r.betrag*t,1)+' m']]; } },
 
 /* ---------- Flussfahrt mit dem Boot ---------- */
-flussfahrt:{ name:'Flussfahrt mit dem Boot', tempo:2,
+flussfahrt:{ name:'Flussfahrt mit dem Boot', tempo:2, fluss:true,
   regler:[{k:'vB',t:'Boot v',min:1,max:8,step:0.1,e:'m/s'},
           {k:'vF',t:'Strömung v',min:0,max:5,step:0.1,e:'m/s'},
           {k:'s',t:'Strecke s',min:50,max:1500,step:10,e:'m'},
@@ -3622,8 +3647,7 @@ flussfahrt:{ name:'Flussfahrt mit dem Boot', tempo:2,
     c.fillRect(0,A.Y(-45),A.w,Math.max(0,A.h-A.Y(-45)));
     c.strokeStyle='#93c5fd'; c.lineWidth=1.2;
     [45,-45].forEach(y=>{ c.beginPath(); c.moveTo(0,A.Y(y)); c.lineTo(A.w,A.Y(y)); c.stroke(); });
-    for(let i=0;i<5;i++){ const y=A.Y(30-i*15), x=A.w*(0.1+i*0.18);
-      pfeil(c,x,y,x+30,y,'#93c5fd',2); }
+    stroemung(c,A,t,{y1:-45,y2:45,v:p.vF,reihen:5});
     /* Steg am Start und am Ziel */
     [[0,'Start'],[r.ziel,'Ziel']].forEach(([x,txt])=>{
       c.fillStyle='#a16207'; c.fillRect(A.X(x)-3,A.Y(45)-16,6,30);
@@ -4164,6 +4188,8 @@ function bMalen(){
   $('bSkalaAV').textContent=b.skalaA+' %';
   $('bSkalaABox').hidden=!V.besch;
   $('bBahn').classList.toggle('on',b.bahn);
+  $('bStroem').hidden=!V.fluss;                      /* nur wo überhaupt Wasser fließt */
+  $('bStroem').classList.toggle('on',b.stroem);
   $('bInfo').innerHTML=V.werte(p,t).map(z=>z[0]+' = <b>'+z[1]+'</b>').join(' · ');
   $('bDv').classList.toggle('on',!!DV().auf);
   dvMalen(); }
@@ -4261,6 +4287,7 @@ $('bReset').onclick=()=>{ bHalt(); bZeit(0); bMalen(); sync(); };
 $('bT').addEventListener('input',()=>{ bHalt(); bZeit(bTmax()*(+$('bT').value)/1000); bMalen(); });
 $('bT').addEventListener('change',()=>sync());
 $('bBahn').onclick=()=>{ const b=B(); b.bahn=!b.bahn; bMalen(); sync(); };
+$('bStroem').onclick=()=>{ const b=B(); b.stroem=!b.stroem; bMalen(); sync(); };
 $('bPfeileAlle').onclick=()=>bAlle('an');
 $('bWerteAlle').onclick=()=>bAlle('wert');
 $('bSkala').addEventListener('input',()=>{ B().skala=+$('bSkala').value; bMalen(); sync(); });
@@ -5264,6 +5291,9 @@ function uebernehmen(d){
   const werk=(bw.werk&&typeof bw.werk==='object')?JSON.parse(JSON.stringify(bw.werk)):{};
   data.bew={ vorlage:BEW[bw.vorlage]?bw.vorlage:'fluss',
     bahn:bw.bahn!==false,
+    /* Neu seit v982: Ein alter Zustand kennt das Feld nicht - dann steht die Stroemung an,
+       so wie die Pfeile vorher immer zu sehen waren. */
+    stroem:bw.stroem!==false,
     skala:Math.max(40,Math.min(220,bw.skala||100)),
     skalaA:Math.max(20,Math.min(300,bw.skalaA||100)), t:0, werk:werk,
     pf:(bw.pf&&typeof bw.pf==='object')?JSON.parse(JSON.stringify(bw.pf)):bAltSicht(bw,werk),
