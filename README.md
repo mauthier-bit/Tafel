@@ -5893,6 +5893,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   `beides`, alte Objekte und Links ändern sich also nicht.
   Im **Benutzen-Modus** bleibt die ganze Bedienung da (Vorlagen, Bauteilzeile, Messgeräte);
   nur „Bild → Tafel", „Kopieren" und „Teilen" verschwinden.
+  **Fühler und Bügel** der Höhenmessgeräte gehören in die Tiefensortierung: Jede Strecke wird in
+  kurze Stücke zerlegt, jedes mit eigenem Kasten – so wird ein Fühler unten von der Rinnenwand
+  verdeckt und ragt oben heraus. Vorher lagen sie über dem fertigen Bild und damit auch vor Wänden,
+  hinter denen sie stecken. Die Anzeige bleibt obenauf (sie steht über allen Wänden, und im
+  Rot-Grün-Bild darf Schrift nicht doppelt erscheinen). Dazu merkt sich der Bildausschnitt **beide
+  Enden** des Bügels, nicht nur dessen Mitte – ein breites Messgerät ragte sonst aus dem Bild.
   **Schaltzeichen:** Nur Widerstand und Leitung sind ein Kasten. Der **Schalter** hat zwei
   Anschlusspunkte und den Hebel, das **Wasserrad** einen Kreis mit Speichen, der **Wasserzähler**
   einen Kreis mit A wie ein Amperemeter – ein Kasten darum sähe aus wie ein zweiter Widerstand.
