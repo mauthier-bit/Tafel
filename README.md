@@ -5893,6 +5893,13 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   `beides`, alte Objekte und Links ändern sich also nicht.
   Im **Benutzen-Modus** bleibt die ganze Bedienung da (Vorlagen, Bauteilzeile, Messgeräte);
   nur „Bild → Tafel", „Kopieren" und „Teilen" verschwinden.
+  **Schaltzeichen:** Nur Widerstand und Leitung sind ein Kasten. Der **Schalter** hat zwei
+  Anschlusspunkte und den Hebel, das **Wasserrad** einen Kreis mit Speichen, der **Wasserzähler**
+  einen Kreis mit A wie ein Amperemeter – ein Kasten darum sähe aus wie ein zweiter Widerstand.
+  Im Modell ist die Sperre ein **Schütz: eine Platte ohne Dicke** quer in der Rinne (geschlossen
+  steht sie fast ganz am Rand, offen reicht sie durch die ganze Rinne). Das Wasser des Schalters
+  ist dafür in zwei Stücke geteilt, die sich an der Platte treffen – läge die Platte mitten in
+  einem Wasserkörper, wäre die Reihenfolge der Flächen nicht mehr eindeutig.
   In der Kopfleiste steht alles **dicht beieinander** (kein Dehnabstand mehr vor „Kopieren").
   Dem Umschalter „Bearbeiten / Benutzen" weicht nur die **erste** Zeile aus: Vor den Knopf, der
   sonst unter der Pille läge, setzt `leisteUmbrechen()` einen Zeilenumbruch. Ein Innenabstand an

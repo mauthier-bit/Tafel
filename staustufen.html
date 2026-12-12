@@ -750,32 +750,39 @@ function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
   T.r.forEach(r=>{ const art=r.art, flach=(art==='ltg');
     const hh=flach?BH*0.45:BH, x0=X(r.x), y0=Y(r.y-hh/2), w0=r.bw*u, h0=hh*u;
     const e=erg(r.n), gew=D.sel===r.n.id, mx=x0+w0/2, my=y0+h0/2;
-    TREFFER.push({id:r.n.id,x:x0,y:y0-(flach?h0*0.6:0),w:w0,h:h0*(flach?2.2:1)});
+    /* Nur Widerstand und Leitung sind ein Kasten. Schalter, Wasserrad und Wasserzaehler
+       haben ihr eigenes Schaltzeichen - ein Kasten darum sahe aus wie ein Widerstand. */
+    const kreis=(art==='rad'||art==='zae'), rr=kreis?Math.min(h0*0.70,w0*0.42):0;
+    const yo=Math.min(y0,my-rr), yu=Math.max(y0+h0,my+rr);
+    TREFFER.push({id:r.n.id,x:x0,y:flach?(y0-h0*0.6):yo,w:w0,h:flach?(h0*2.2):(yu-yo)});
     g.save(); g.fillStyle=gew?'#fff7ed':'#fff'; g.strokeStyle=gew?'#ea580c':'#1f2937';
     g.lineWidth=gew?Math.max(2.4,u*0.085):Math.max(1.6,u*0.05);
     g.beginPath(); g.rect(x0,y0,w0,h0); g.fill();
-    if(art!=='sch'||gew) g.stroke();     /* der Schalter hat keinen Kasten, nur den Hebel */
+    if(art==='q'||art==='ltg') g.stroke();
     if(art==='sch'){            /* zwei Anschlusspunkte und der bewegliche Hebel */
       const pr=Math.max(3,u*0.08);
-      g.save(); g.fillStyle=C_DRAHT;
+      g.save(); g.fillStyle=gew?'#ea580c':C_DRAHT;
       [x0,x0+w0].forEach(px=>{ g.beginPath(); g.arc(px,my,pr,0,7); g.fill(); });
-      g.strokeStyle=C_DRAHT; g.lineWidth=Math.max(2,u*0.075); g.lineCap='round';
+      g.strokeStyle=gew?'#ea580c':C_DRAHT; g.lineWidth=Math.max(2,u*0.075); g.lineCap='round';
       g.beginPath(); g.moveTo(x0,my);
       if(r.n.auf) g.lineTo(x0+w0*0.92,my-h0*0.62); else g.lineTo(x0+w0,my);
       g.stroke(); g.restore(); }
-    else if(art==='rad'){                              /* Verbraucher: Rad mit Speichen */
-      const rr=h0*0.34; g.beginPath(); g.arc(mx,my,rr,0,7); g.stroke();
-      for(let k=0;k<4;k++){ const a=k*Math.PI/4+Math.PI/8;
+    else if(kreis){     /* Verbraucher: Rad mit Speichen - Zaehler: Kreis mit A, wie ein Amperemeter */
+      g.save(); g.strokeStyle=gew?'#ea580c':C_DRAHT; g.lineWidth=Math.max(2,u*0.07); g.lineCap='round';
+      g.beginPath(); g.moveTo(x0,my); g.lineTo(mx-rr,my);
+      g.moveTo(mx+rr,my); g.lineTo(x0+w0,my); g.stroke(); g.restore();
+      g.beginPath(); g.arc(mx,my,rr,0,7); g.fill(); g.stroke();
+      if(art==='rad') for(let k=0;k<4;k++){ const a=k*Math.PI/4+Math.PI/8;
         g.beginPath(); g.moveTo(mx-rr*Math.cos(a),my-rr*Math.sin(a));
         g.lineTo(mx+rr*Math.cos(a),my+rr*Math.sin(a)); g.stroke(); } }
     g.restore();
-    if(art==='zae') txt(g,'A',mx,my,'#1f2937',fs*0.95,true);
+    if(art==='zae') txt(g,'A',mx,my,gew?'#ea580c':'#1f2937',fs*0.95,true);
     const beschr=D.zR?(name(r.n)+' = '+rTxt(r.n)):name(r.n);
-    txt(g,beschr+(art==='ltg'?'  (Leitung)':''),mx,y0-fs*0.78,art==='zae'?C_I:C_R,fs,true);
+    txt(g,beschr+(art==='ltg'?'  (Leitung)':''),mx,yo-fs*0.78,art==='zae'?C_I:C_R,fs,true);
     let zz=0;
-    if(D.zU){ txt(g,vS(e.U),mx,y0+h0+fs*0.78,C_U,fs,true); zz++; }
-    if(D.zI){ txt(g,iS(e.I),mx,y0+h0+fs*(0.78+zz*1.17),C_I,fs*0.90,true); zz++; }
-    if(D.zP) txt(g,pS(e.U*e.I),mx,y0+h0+fs*(0.78+zz*1.17),C_P,fs*0.90,true); });
+    if(D.zU){ txt(g,vS(e.U),mx,yu+fs*0.78,C_U,fs,true); zz++; }
+    if(D.zI){ txt(g,iS(e.I),mx,yu+fs*(0.78+zz*1.17),C_I,fs*0.90,true); zz++; }
+    if(D.zP) txt(g,pS(e.U*e.I),mx,yu+fs*(0.78+zz*1.17),C_P,fs*0.90,true); });
   /* Hoehenmessgeraete: parallel ueber die gewaehlten Stellen, wie ein Voltmeter */
   (D.vm||[]).forEach((m2,mi)=>{
     const A0=messOrt(m2.a,T), B0=messOrt(m2.b,T); if(!A0||!B0) return;
@@ -986,6 +993,14 @@ function kanaele(T){ const st=[];
       const xk=mitte-radHalb(r);
       st.push({waag:true,q:r.y,a:b0,b:xk,h0:r.hIn,h1:r.hIn,br:CHB,I:r.I,vor:1,rid:r.n.id,dh:dh});
       st.push({waag:true,q:r.y,a:xk,b:b1,h0:r.hOut,h1:r.hOut,br:CHB,I:r.I,vor:1,rid:r.n.id,dh:dh,tief:true});
+    } else if(art==='sch'){
+      /* Das Schuetz ist eine Platte ohne Dicke. Das Wasser faellt genau an ihr ab; davor und
+         dahinter steht es ruhig. Damit liegt die Platte zwischen zwei Wasserkoerpern und nicht
+         mitten in einem - nur so ist die Reihenfolge der Flaechen in jeder Blickrichtung
+         eindeutig (zwei Kaesten, die sich durchdringen, lassen sich nicht sortieren). */
+      st.push({waag:true,q:r.y,a:b0,b:mitte,h0:r.hIn,h1:r.hIn,br:CHB,I:r.I,vor:1,rid:r.n.id,dh:dh});
+      st.push({waag:true,q:r.y,a:mitte,b:b1,h0:r.hOut,h1:r.hOut,br:CHB,I:r.I,vor:1,
+               rid:r.n.id,dh:dh,tief:true});
     } else
       st.push({waag:true,q:r.y,a:b0,b:b1,h0:r.hIn,h1:r.hOut,br:(art==='q')?sp:CHB,I:r.I,vor:1,
                eng:(art==='q'),bp:bp,rid:r.n.id,dh:dh,tief:true});
@@ -1193,7 +1208,15 @@ function bauteilBauen(r){ const bl=r.bl, yc=Y3(bl.q), art=bl.art||'q';
   if(art==='rad'||art==='zae') zt=radBauen(r,art==='zae');
   else if(art==='ltg') zt=zv((r.hIn+r.hOut)/2)+0.95;
   else { const y0=bl.bp?(yc-CHB/2+bl.sp):(yc-CHB/2), y1=bl.bp?(yc+CHB/2):(yc+CHB/2-bl.sp);
-    koerper(bl.a,bl.b,y0,y1,0,HW,()=>{
+    if(art==='sch'){
+      /* Die Sperre ist ein Schuetz: eine Platte quer in der Rinne, ohne Dicke in
+         Fliessrichtung. Geschlossener Schalter = die Platte steht fast ganz am Rand und
+         laesst das Wasser durch; offener Schalter = sie reicht durch die ganze Rinne. */
+      const xm=(bl.a+bl.b)/2, zp=HW+0.12;
+      koerper(xm,xm,y0,y1,0,zp,()=>{
+        flaeche([[xm,y0,0],[xm,y1,0],[xm,y1,zp],[xm,y0,zp]],C_BLOCK,'#8a6a34',1.4,1); });
+      zt=zp+0.55;
+    } else koerper(bl.a,bl.b,y0,y1,0,HW,()=>{
       quader(bl.a,bl.b,y0,y1,0,HW,C_BLOCK,'#8a6a34',1,1);
       flaeche([[bl.a,y0,HW],[bl.b,y0,HW],[bl.b,y1,HW],[bl.a,y1,HW]],C_BLOCK_OBEN,'#8a6a34',1,1); }); }
   /* Haengt ein Hoehenmessgeraet daran, muss die Beschriftung ueber dessen Buegel steigen. */
