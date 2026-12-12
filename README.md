@@ -5888,6 +5888,16 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   ihrer Rückseite, also zwei Striche dicht nebeneinander. Kostet 0,3 ms je Bild.
   Unter ⚙ lassen sich außerdem die **Beschriftung der Pumpe** und die **Beschriftung der Bauteile**
   im Modell abschalten, und die Rinne gibt es auch **sehr schmal**.
+  **Schaltbild** und **Modell** sind zwei Schalter: Beide an entspricht dem früheren „beides", der
+  letzte eingeschaltete lässt sich nicht ausschalten. Gespeichert wird weiter `plan` / `mod` /
+  `beides`, alte Objekte und Links ändern sich also nicht.
+  Im **Benutzen-Modus** bleibt die ganze Bedienung da (Vorlagen, Bauteilzeile, Messgeräte);
+  nur „Bild → Tafel", „Kopieren" und „Teilen" verschwinden.
+  Eine Auswahlliste wird nie beschrieben, solange sie bedient wird (`setzeAuswahl`): Auf dem iPad
+  schiebt sich die Liste als Rad ins Bild, das ändert die Fenstergröße, der `ResizeObserver` löst
+  ein Neuzeichnen aus – und setzte die offene Liste auf ihren alten Wert zurück. Deshalb ließ sich
+  ein Bauteil oft erst beim zweiten Versuch auf *Wasserrad* stellen (gemessen gegen v986: dort
+  springt die offene Liste von „rad" zurück auf „q", jetzt bleibt sie stehen).
   Unter ⚙ lassen sich die Linien abschalten; die frühere **Skala am linken Rand** steht dort weiter zur
   Verfügung, ist aber nicht mehr voreingestellt. Ein Objekt aus einer Fassung bis v984 bekommt beim Laden
   die Linien und legt die Skala ab – sonst stünde beides nebeneinander.
