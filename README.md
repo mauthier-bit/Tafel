@@ -5871,8 +5871,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Vorlagen:** Grundstromkreis, Reihenschaltung mit zwei und mit drei Widerständen, Parallelschaltung mit
     zwei und mit drei Widerständen sowie beide Mischformen aus drei Widerständen
     (R₁ in Reihe zu R₂∥R₃ und R₁∥R₂ in Reihe zu R₃) sowie **Energietransport**
-    (Pumpe – lange Leitung – Wasserrad: 8 Ω Leitung und 40 Ω Rad an 12 V, also 250 mA, 2 V am Weg
-    und 10 V am Rad, das 2,5 W abgibt).
+    (Pumpe – weiter Weg – Wasserrad: ein 60-Ω-Wasserrad an 12 V, also 200 mA und 2,4 W). Hier ist
+    die **Strecke** lang, nicht der Widerstand: Die beiden langen Kanäle zwischen Pumpe und Rad zeigen,
+    dass der Verbraucher weit von der Quelle entfernt steht und die Energie dorthin gebracht wird.
+    Auf den Leitungswiderstand geht die Vorlage bewusst nicht ein – wer ihn zeigen will, setzt mit
+    **+ Reihe** ein Bauteil „Leitung“ davor.
+  - **Breite der Rinne** und **Weg zum Verbraucher** stehen unter ⚙: schmal bis sehr breit (0,70 bis 1,45
+    Rinnenbreiten; Spalt am Quader, Wände und Ecken folgen von selbst) und kurz bis sehr weit. Der Weg
+    kommt aus der Vorlage und springt beim Wechsel auf eine andere wieder auf „normal“ zurück.
   - **Selbst bauen:** Widerstand antippen – im **Schaltbild** oder direkt am **Quader im 3D-Modell** – und mit
     **Regler oder Zahlenfeld** (Komma erlaubt) den Wert ändern; **+ Reihe** und **+ parallel** setzen einen
     weiteren Widerstand dahinter bzw. daneben, **✕** nimmt ihn weg (der letzte bleibt stehen – sonst Kurzschluss).

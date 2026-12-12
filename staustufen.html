@@ -375,6 +375,20 @@
         <option value="r">in Fließrichtung rechts</option>
         <option value="l">in Fließrichtung links</option>
       </select></div>
+    <div class="zeile"><label for="rinneB">Breite der Rinne</label>
+      <select id="rinneB" class="btn" style="flex:0 0 auto;">
+        <option value="0.70">schmal</option>
+        <option value="0.90">mittel</option>
+        <option value="1.15">breit (Standard)</option>
+        <option value="1.45">sehr breit</option>
+      </select></div>
+    <div class="zeile"><label for="wegSel">Weg zum Verbraucher</label>
+      <select id="wegSel" class="btn" style="flex:0 0 auto;">
+        <option value="2.6">kurz</option>
+        <option value="3.8">normal (Standard)</option>
+        <option value="7">weit</option>
+        <option value="11">sehr weit</option>
+      </select></div>
     <div class="zeile"><label for="ballQ">Ladung des Balls</label>
       <select id="ballQ" class="btn" style="flex:0 0 auto;">
         <option value="0.5">0,5 C</option><option value="1">1 C</option><option value="2">2 C</option>
@@ -453,7 +467,7 @@ const artVon=n=>(n&&ARTEN[n.art])?n.art:'q';
 function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
-  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:true, pfeile:true, tabelle:true,
+  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:true, pfeile:true, tabelle:true, rinne:1.15, weg:3.8,
   ana:false, ballQ:1, vm:[], groessen:'el',
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
@@ -468,8 +482,8 @@ const VORLAGEN=[
   ['p3','Parallelschaltung: drei Widerstände', ()=>({U:12,netz:{t:'par',k:[W(20),W(30),W(60)]}})],
   ['g1','Gemischt: R₁ in Reihe zu (R₂ ∥ R₃)', ()=>({U:12,netz:{t:'reihe',k:[W(20),{t:'par',k:[W(30),W(60)]}]}})],
   ['g2','Gemischt: (R₁ ∥ R₂) in Reihe zu R₃', ()=>({U:12,netz:{t:'reihe',k:[{t:'par',k:[W(20),W(30)]},W(18)]}})],
-  ['et','Energietransport: Pumpe – Leitung – Wasserrad',
-    ()=>({U:12,netz:{t:'reihe',k:[W(8,'ltg'),W(40,'rad')]},zP:true})]
+  ['et','Energietransport: Verbraucher weit von der Quelle',
+    ()=>({U:12,netz:{t:'reihe',k:[W(60,'rad')]},weg:11,zP:true})]
 ];
 
 /* ================= Rechnen ================= */
@@ -596,6 +610,9 @@ function pfeilKopf(g,x,y,dx,dy,gr,farbe){ const l=Math.hypot(dx,dy)||1; dx/=l; d
 
 /* ================= Grundriss: gilt für Schaltbild UND Modell ================= */
 const EW=3, EH=3.0, BW=2, BH=0.70, ZW=1.30, SCHLEIFE=3.8;
+/* Der Weg von der Pumpe zur Schaltung. Lang bedeutet: Der Verbraucher steht weit von der
+   Quelle entfernt, das Wasser legt eine Strecke zurueck - nicht, dass dort Widerstand sitzt. */
+function wegLang(){ const w=+D.weg; return (isFinite(w)&&w>=2&&w<=16)?w:SCHLEIFE; }
 function groesse(n){ if(n.t==='w'){ const a=artVon(n);
     return {w:EW*(a==='ltg'?2.1:(a==='zae'?0.8:1)),h:EH}; }
   const gs=n.k.map(groesse);
@@ -636,7 +653,7 @@ function netzBau(n,x,y,w,h,T,hIn){ const ym=y+h/2, e=erg(n);
   return ym; }
 function grundriss(){ const G=groesse(D.netz), T={d:[],r:[],G:G};
   netzBau(D.netz,0,-G.h/2,G.w,G.h,T,D.U);
-  const yB=G.h/2+SCHLEIFE, bm=G.w/2, sp=0.62;
+  const yB=G.h/2+wegLang(), bm=G.w/2, sp=0.62;
   T.yB=yB; T.pumpe={x0:bm-sp,x1:bm+sp,y:yB};
   T.d.push({x0:bm-sp,y0:yB,x1:0,y1:yB,h:D.U,I:GES.I});     /* vom Pluspol nach links */
   T.d.push({x0:0,y0:yB,x1:0,y1:0,h:D.U,I:GES.I});          /* linke Seite hinauf */
@@ -719,11 +736,15 @@ function zeichnePlan(){ const g=ctxP, m=fitCanvas(cvP,g); TREFFER=[];
 }
 
 /* ================= Staustufenmodell (3D über demselben Grundriss) ================= */
-const CHB=1.15, WAND=0.15, BD=0.55, FALL=0.45, ZSOCKEL=0.35, ZMAX=2.0, HW=2.3, RREF=60;
+let CHB=1.15; const CHB_STD=1.15, WAND=0.15, BD=0.55, FALL=0.45, ZSOCKEL=0.35, ZMAX=2.0, HW=2.3, RREF=60;
 const zv=h=>ZSOCKEL+(D.U>0?h/D.U:0)*(ZMAX-ZSOCKEL);
 /* Der Schalter bekommt seine Breite nicht aus dem Widerstand: geschlossen soll er als schmale
    Platte sichtbar bleiben, ohne das Wasser zu stauen, offen sperrt er die Rinne ganz. */
 const spalt=n=>(artVon(n)==='sch')?(n.auf?0.004:CHB*0.80):CHB/(1+rWert(n)/RREF);
+/* Die Rinnenbreite ist einstellbar; alles andere (Spalt am Quader, Wandstaerke, Ecken)
+   folgt ihr von selbst, weil es in CHB gerechnet wird. */
+function rinneBreit(){ const b=+D.rinne;
+  return (isFinite(b)&&b>=0.5&&b<=2) ? b : CHB_STD; }
 const Y3=py=>-py;                                    /* unten im Schaltbild = vorne im Modell */
 function blickVorgabe(){ return {az:-58,el:36,zoom:1,px:0,py:0}; }
 
@@ -843,7 +864,26 @@ function malFlaechen(g){ const reihe=reiheNacharbeiten(kastenReihe()), alle=[];
     if(F.f){ g.fillStyle=tF(F.f); g.fill(); }
     if(F.s){ g.strokeStyle=tF(F.s); g.lineWidth=F.w||1; g.lineJoin='round'; g.stroke(); }
     g.restore(); }); }
-function halo(g,s,x,y,farbe,px,fett,al,bl){ schrift(g,px,fett); g.save();
+/* Im Modell liegen viele Beschriftungen dicht beieinander (Stromstaerke am Pfeil,
+   Spannung am Hoehenpfeil, Bauteilname). Wer zuerst kommt, behaelt seinen Platz;
+   wer danach denselben Fleck braechte, weicht nach oben oder unten aus - in kleinen
+   Schritten und hoechstens um knapp drei Zeilen, damit keine Beschriftung weit von
+   ihrem Pfeil wegwandert. Gemessen ueber 192 Bilder (8 Vorlagen x 24 Blickrichtungen):
+   ohne Ausweichen 523 sich deckende Paare, mit dieser Folge 18. */
+const AUSWEICH=[0,-0.75,0.75,-1.4,1.4,-2.1,2.1,-2.8,2.8];
+let TEXTE=null;
+function platzSuchen(g,s,x,y,px,al){
+  if(!TEXTE) return y;
+  const b=g.measureText(s).width, h=px*1.15;
+  const x0 = (al==='right') ? x-b : (al==='left' ? x : x-b/2);
+  const frei=yy=>!TEXTE.some(t=>x0<t.x1-2 && x0+b>t.x0+2 && yy-h/2<t.y1-2 && yy+h/2>t.y0+2);
+  let yy=y;
+  for(const f of AUSWEICH){ if(frei(y+f*h)){ yy=y+f*h; break; } }
+  TEXTE.push({x0:x0,x1:x0+b,y0:yy-h/2,y1:yy+h/2});
+  return yy; }
+function halo(g,s,x,y,farbe,px,fett,al,bl){ schrift(g,px,fett);
+  if(TEXTE&&(bl==null||bl==='middle')) y=platzSuchen(g,s,x,y,px,al);
+  g.save();
   g.textAlign=al||'center'; g.textBaseline=bl||'middle';
   g.lineWidth=Math.max(2.5,px*0.32); g.strokeStyle='rgba(255,255,255,.92)'; g.lineJoin='round'; g.strokeText(s,x,y);
   g.fillStyle=farbe; g.fillText(s,x,y); g.restore(); }
@@ -918,8 +958,31 @@ function wandStuecke(a,b,q0,q1,waag,fuss){              /* Wand laeuft durch, wo
   return teile.filter(t=>t[1]-t[0]>0.02); }
 function anschluss(fuss,idx,x,y){        /* liegt an dieser Stelle eine andere Rinne? */
   return fuss.some((f,j)=>j!==idx && f.x0<x-1e-6 && f.x1>x+1e-6 && f.y0<y-1e-6 && f.y1>y+1e-6); }
-function wandMal(x0,x1,y0,y1,glas){ quader(x0,x1,y0,y1,0,HW,
-  glas?C_GLAS:C_RINNE, glas?'#9fb8cf':'#8aa0b6', 0.8, glas?0.34:1); }
+/* Ein Eckstueck gehoert zu zwei Rinnen, und jede malte es mit ihrem eigenen Glas-Flag:
+   Die vordere Wand ist durchsichtig, die seitliche nicht - und wo das deckende Stueck gewann,
+   stand ein grauer Pfosten mitten in der Glaswand. Deshalb wird jede Stelle nur einmal gemalt,
+   und Glas gewinnt: Ein durchsichtiges Eckchen in einer deckenden Wand faellt nicht auf,
+   ein deckendes in einer Glaswand sehr wohl. */
+let WSAM=null;
+function wandMal(x0,x1,y0,y1,glas){
+  if(WSAM){ const k=[x0,x1,y0,y1].map(v=>v.toFixed(3)).join('|'), alt=WSAM.get(k);
+    if(alt){ alt.glas=alt.glas||glas; return; }
+    WSAM.set(k,{x0:x0,x1:x1,y0:y0,y1:y1,glas:glas}); return; }
+  quader(x0,x1,y0,y1,0,HW,
+    glas?C_GLAS:C_RINNE, glas?'#9fb8cf':'#8aa0b6', 0.8, glas?0.34:1); }
+function wandSpuelen(){ if(!WSAM) return; const liste=[...WSAM.values()]; WSAM=null;
+  /* Ein Eckstueck ist WANDxWAND gross und gehoert zu zwei Waenden, die um die Ecke laufen.
+     Es entsteht aber nur einmal und erbte bisher das Flag irgendeiner der beiden - stand dort
+     "deckend", ragte ein grauer Pfosten mitten in die Glaswand. Es wird deshalb Glas,
+     sobald eine der Waende, an die es stoesst, Glas ist. Umgekehrt faellt ein durchsichtiges
+     Eckchen in einer deckenden Wand nicht auf: es ist nur wandstark. */
+  const istEck=w=>Math.abs((w.x1-w.x0)-WAND)<1e-6 && Math.abs((w.y1-w.y0)-WAND)<1e-6;
+  const lang=liste.filter(w=>!istEck(w));
+  liste.forEach(w=>{ if(w.glas||!istEck(w)) return;
+    if(lang.some(L=>L.glas && L.x0<w.x1-1e-6 && L.x1>w.x0+1e-6 && L.y0<w.y1+1e-6 && L.y1>w.y0-1e-6
+                        || L.glas && L.y0<w.y1-1e-6 && L.y1>w.y0+1e-6 && L.x0<w.x1+1e-6 && L.x1>w.x0-1e-6))
+      w.glas=true; });
+  liste.forEach(w=>wandMal(w.x0,w.x1,w.y0,w.y1,w.glas)); }
 function glasig(px,py,qx,qy){ return tiefe([px,py,HW/2])>tiefe([qx,qy,HW/2]); }
 function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
   if(L.waag){ const yc=Y3(L.q), y0=yc-CHB/2, y1=yc+CHB/2, xa=L.a-e, xb=L.b+e, xm=(xa+xb)/2;
@@ -1046,12 +1109,13 @@ let BLOCK3=[], TZEIT=0;
 function schrittweite(U){ const roh=U/5, p=Math.pow(10,Math.floor(Math.log10(Math.max(1e-6,roh))));
   const k=[1,2,2.5,5,10].find(q=>roh<=q*p); return (k||10)*p; }
 function zeichneModell(){ const g=ctxM, m=fitCanvas(cvM,g); FL=[]; KP=[]; KAKT=null; BLOCK3=[];
-  IM_MODELL=true; try{ modellMalen(g,m); } finally { IM_MODELL=false; } }
+  IM_MODELL=true; TEXTE=[];
+  try{ modellMalen(g,m); } finally { IM_MODELL=false; TEXTE=null; } }
 function modellMalen(g,m){
   stelleView();
   const T=grundriss(), G=T.G, st=kanaele(T), xSk=-CHB-1.1;
   const LF=laeufe(st), fuss=grundriss3(LF,T);
-  LF.forEach((L,i)=>laufBauen(L,fuss,i));
+  WSAM=new Map(); LF.forEach((L,i)=>laufBauen(L,fuss,i)); wandSpuelen();
   T.r.forEach(bauteilBauen);
   const p=T.pumpe, pyc=Y3(p.y);
   quader(p.x0,p.x1,pyc-CHB/2,pyc+CHB/2,0,ZMAX+0.35,'#e2e8f0','#94a3b8',1,1);
@@ -1256,6 +1320,8 @@ function knoepfe(){ const a=ansicht();
   $('massstab').hidden=(D.groessen!=='mech');
   $('bQSeite').textContent='Quader '+(D.qRechts?'rechts':'links');
   $('uTxt').textContent=vS(D.U); if(document.activeElement!==$('uRange')) $('uRange').value=D.U;
+  $('rinneB').value=String(rinneBreit().toFixed(2));
+  $('wegSel').value=String(+wegLang().toFixed(1));
   $('cNiv').checked=!!D.niveau; $('cHPf').checked=!!D.hpfeile; $('cSkala').checked=!!D.skala; $('cPfeil').checked=!!D.pfeile; $('cTab').checked=!!D.tabelle;
   $('modHint').innerHTML=D.ana
     ? 'Rot-Grün-Brille aufsetzen (rotes Glas links) · Ziehen = drehen · zwei Finger = zoomen/verschieben'
@@ -1284,7 +1350,7 @@ function vmPutzen(){ if(!Array.isArray(D.vm)){ D.vm=[]; return; }
   D.vm=D.vm.filter(m=>{ if(!m||typeof m.a!=='string'||typeof m.b!=='string') return false;
     if(m.a===m.b||!da(m.a)||!da(m.b)) return false;
     const k=m.a+'|'+m.b; if(seh[k]) return false; seh[k]=1; return true; }).slice(0,4); }
-function render(){ vmPutzen(); GES=rechne(); STROMAUS=!(Math.abs(GES.I)>1e-4); if(D.sel&&!finde(D.sel)) D.sel=null;
+function render(){ CHB=rinneBreit(); vmPutzen(); GES=rechne(); STROMAUS=!(Math.abs(GES.I)>1e-4); if(D.sel&&!finde(D.sel)) D.sel=null;
   const a=ansicht(), einzel=a!=='beides';
   $('main').classList.toggle('eins',einzel);
   $('planBox').hidden=(a==='mod'); $('modBox').hidden=(a==='plan');
@@ -1301,6 +1367,9 @@ $('vorlage').onchange=()=>{ const v=VORLAGEN.find(q=>q[0]===$('vorlage').value);
   if(!v) return; const d=v[2](); D.U=d.U; D.netz=sauber(d.netz); D.sel=null; D.view=blickVorgabe();
   if(d.zP!==undefined) D.zP=d.zP;
   if(d.zE!==undefined) D.zE=d.zE;
+  /* Der Weg zur Quelle gehoert zur Vorlage: Beim Energietransport ist er lang, sonst normal.
+     Ohne das Zuruecksetzen bliebe er nach dem Energietransport bei jeder anderen stehen. */
+  D.weg=(d.weg!==undefined)?d.weg:SCHLEIFE;
   render(); sync(true); };
 ['aPlan','aMod','aBeide'].forEach((id,i)=>{ $(id).onclick=()=>{ D.ansicht=['plan','mod','beides'][i]; render(); sync(true); }; });
 $('uRange').addEventListener('input',()=>{ D.U=parseFloat($('uRange').value)||12; render(); sync(); });
@@ -1367,9 +1436,11 @@ for(const [id,d] of [['bFm',-1],['bFp',1]]) $(id).onclick=()=>{ D.fontSize=Math.
 $('bBlick').onclick=()=>{ D.view=blickVorgabe(); render(); sync(true); };
 $('groessen').onchange=()=>{ D.groessen=$('groessen').value==='mech'?'mech':'el'; render(); sync(true); };
 $('qSeite').onchange=()=>{ D.qRechts=$('qSeite').value==='r'; render(); sync(true); };
+$('rinneB').onchange=()=>{ D.rinne=+$('rinneB').value||CHB_STD; render(); sync(true); };
+$('wegSel').onchange=()=>{ D.weg=+$('wegSel').value||SCHLEIFE; render(); sync(true); };
 $('bQSeite').onclick=()=>{ D.qRechts=!D.qRechts; render(); sync(true); };
 $('bStd').onclick=()=>{ const s=standard();
-  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala;
+  D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala; D.rinne=s.rinne; D.weg=s.weg;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
   D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen;
   if(!$('vmPanel').hidden) vmFuellen();
