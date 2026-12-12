@@ -432,6 +432,60 @@ const G=[
  ['0,00098765 (2 gültige Ziffern)','9,9 · 10⁻⁴'],
  ['45,678 (1 gültige Ziffer)','5 · 10¹'],
  ['0,04321 (1 gültige Ziffer)','0,04'] ] },
+
+/* ---------- Physik: Staustufenmodell (elektrisch <-> mechanisch) ----------
+   Passt zum Werkzeug staustufen.html. Die Fassung fuer die 9. Jahrgangsstufe enthaelt
+   zusaetzlich die Begriffe zu Spannung, Energie und Leistung. */
+{ f:'Ph', j:8, g:'Staustufenmodell: elektrisch und mechanisch', paare:[
+ ['elektrische Ladung Q','Wassermenge in Litern'],
+ ['elektrischer Strom','fließendes Wasser'],
+ ['Stromstärke I','Durchfluss in Litern je Sekunde'],
+ ['Spannungsquelle (Batterie)','Pumpe'],
+ ['Pluspol','Ende mit dem höchsten Wasserstand'],
+ ['Minuspol','Ende mit dem tiefsten Wasserstand'],
+ ['Widerstand','Engstelle in der Rinne'],
+ ['großer Widerstand','schmaler Spalt an der Engstelle'],
+ ['kleiner Widerstand','breiter Spalt an der Engstelle'],
+ ['Leitung','Rinne'],
+ ['Verbraucher','Wasserrad'],
+ ['geöffneter Schalter','Sperre quer in der Rinne'],
+ ['geschlossener Stromkreis','geschlossener Wasserkreislauf'],
+ ['Kurzschluss','Rinne ohne jede Engstelle'],
+ ['Amperemeter','Wasserzähler in der Rinne'],
+ ['Reihenschaltung','mehrere Engstellen hintereinander'],
+ ['Parallelschaltung','Rinne teilt sich in mehrere Zweige'],
+ ['Die Stromstärke ist überall gleich groß.','Durch jede Stelle fließt gleich viel Wasser je Sekunde.'],
+ ['An der Verzweigung teilt sich der Strom.','An der Verzweigung teilt sich der Durchfluss.'] ] },
+
+{ f:'Ph', j:9, g:'Staustufenmodell: elektrisch und mechanisch', paare:[
+ ['elektrische Ladung Q','Wassermenge in Litern'],
+ ['elektrischer Strom','fließendes Wasser'],
+ ['Stromstärke I','Durchfluss in Litern je Sekunde'],
+ ['Spannungsquelle (Batterie)','Pumpe'],
+ ['Pluspol','Ende mit dem höchsten Wasserstand'],
+ ['Minuspol','Ende mit dem tiefsten Wasserstand'],
+ ['Widerstand','Engstelle in der Rinne'],
+ ['großer Widerstand','schmaler Spalt an der Engstelle'],
+ ['kleiner Widerstand','breiter Spalt an der Engstelle'],
+ ['Leitung','Rinne'],
+ ['Verbraucher','Wasserrad'],
+ ['geöffneter Schalter','Sperre quer in der Rinne'],
+ ['geschlossener Stromkreis','geschlossener Wasserkreislauf'],
+ ['Kurzschluss','Rinne ohne jede Engstelle'],
+ ['Amperemeter','Wasserzähler in der Rinne'],
+ ['Reihenschaltung','mehrere Engstellen hintereinander'],
+ ['Parallelschaltung','Rinne teilt sich in mehrere Zweige'],
+ ['Die Stromstärke ist überall gleich groß.','Durch jede Stelle fließt gleich viel Wasser je Sekunde.'],
+ ['An der Verzweigung teilt sich der Strom.','An der Verzweigung teilt sich der Durchfluss.'],
+ ['Spannung U','Höhenunterschied der Wasserspiegel'],
+ ['Spannung der Quelle U₀','Förderhöhe der Pumpe'],
+ ['Spannung an einem Widerstand','Stufe an der Engstelle'],
+ ['Voltmeter','Höhenmessgerät zwischen zwei Stellen'],
+ ['elektrische Energie','Energie des gehobenen Wassers'],
+ ['Spannung = Energie je Ladung','Höhe = Energie je Liter Wasser'],
+ ['elektrische Leistung P','Energie je Sekunde am Wasserrad'],
+ ['Die Teilspannungen ergeben zusammen U₀.','Die Stufen ergeben zusammen die Förderhöhe.'] ] },
+
 ];
 
 /* ---------- Gruppenaufgaben: ein Feld, mehrere Karten ----------

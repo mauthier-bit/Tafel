@@ -1562,10 +1562,17 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Auswahlfeld) und **Darstellung**: **nur Text · Funktionsgraph · Diagramm · Tortenbild · Figur**.
   Über die Darstellung findet man die Aufgaben **mit Bildern** quer durch alle Themen – etwa alle
   zwölf Bruchaufgaben mit Tortenstücken. Unten wählt man die **Aufgabenart**: paarweise (zwei Karten)
-  oder als Gruppe (alle zugehörigen Karten). Insgesamt stehen rund **1135 Karten** bereit:
+  oder als Gruppe (alle zugehörigen Karten). Insgesamt stehen rund **1181 Karten** bereit:
   (Alle Bibliotheken **fertiger Aufgaben** – Zuordnen, Lückentext, Reihenfolge – tragen dasselbe
   Symbol: **Buchrücken im Regal**. Das **aufgeschlagene Buch** bleibt dem **Glossar** und den
   Lehrplanbegriffen vorbehalten, damit die beiden Quellen auf einen Blick zu unterscheiden sind.)
+  - **Staustufenmodell: elektrisch und mechanisch** (Physik, Jgst. **8** mit 19 Paaren und Jgst. **9**
+    mit 27 Paaren): Zu jedem elektrischen Begriff die Entsprechung im Wasserkreislauf des Werkzeugs
+    `staustufen.html` – Ladung → Wassermenge, Stromstärke → Durchfluss, Widerstand → Engstelle,
+    Batterie → Pumpe, Verbraucher → Wasserrad, Schalter → Sperre, Amperemeter → Wasserzähler,
+    Reihen- und Parallelschaltung, Kurzschluss. Die Fassung für die 9. Jahrgangsstufe enthält dieselben
+    Paare und zusätzlich die acht Begriffe zu **Spannung, Energie und Leistung** (Spannung → Höhen-
+    unterschied, U₀ → Förderhöhe, Voltmeter → Höhenmessgerät, Leistung → Energie je Sekunde am Rad).
   - **Induktion – wann entsteht eine Spannung?** (Physik, Jgst. 10, **15 Bildkarten**): Jede Karte
     zeigt ein **kleines Bild** – Induktionsspule mit Messgerät, Stabmagnet, Leiterschlaufe im
     homogenen Feld – und daneben **eine kurze Zeile**. Damit die Lage eindeutig ist, steht das
