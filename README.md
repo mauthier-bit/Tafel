@@ -5899,9 +5899,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Höhenunterschied nicht, die Farbe zeigt die Stufe trotzdem.
   - **Eine Bodenplatte** unter dem ganzen Modell statt einer je Rinne: Früher zeichnete jede Rinne ihre eigene
     Platte, an den Ecken sah das aus, als lägen sie nicht in derselben Ebene.
-  - **Stirnflächen des Wassers** werden nur noch dort gemalt, wo das Wasser wirklich endet – an den beiden
-    Polen. Vorher standen 4 bis 14 von ihnen je Vorlage mitten im Wasser einer Ecke und zeigten sich als
-    dunkelblaue Wand vor der Strömung; jetzt sind es 0 von 2 in allen acht Vorlagen.
+  - **Senkrechte Wasserflächen** werden gegen die Grundrisse der übrigen Rinnen **beschnitten**
+    (`wasserTeile`): An jeder Ecke schieben sich zwei Rinnen ineinander, damit kein Loch bleibt – die
+    Seitenfläche der einen lief dabei durch das Wasser der anderen und stand dort als dunkelblaue Wand
+    vor der Strömung. Gezählt über alle acht Vorlagen: vorher **10 bis 40** solcher Flächen je Vorlage,
+    jetzt **0**. (Ein erster Versuch hatte nur die Stirnflächen abgeschaltet; die Seitenflächen, die nur
+    mit einem Stück in die Ecke ragen, blieben stehen.)
   - **Die Wertetabelle** unter der Zeichnung lässt sich mit ihrer Kopfzeile auf- und zuklappen.
   - **Breite der Rinne** und **Weg zum Verbraucher** stehen unter ⚙: schmal bis sehr breit (0,70 bis 1,45
     Rinnenbreiten; Spalt am Quader, Wände und Ecken folgen von selbst) und kurz bis sehr weit. Der Weg
