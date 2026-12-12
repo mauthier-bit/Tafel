@@ -5893,6 +5893,12 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   `beides`, alte Objekte und Links ändern sich also nicht.
   Im **Benutzen-Modus** bleibt die ganze Bedienung da (Vorlagen, Bauteilzeile, Messgeräte);
   nur „Bild → Tafel", „Kopieren" und „Teilen" verschwinden.
+  In der Kopfleiste steht alles **dicht beieinander** (kein Dehnabstand mehr vor „Kopieren").
+  Dem Umschalter „Bearbeiten / Benutzen" weicht nur die **erste** Zeile aus: Vor den Knopf, der
+  sonst unter der Pille läge, setzt `leisteUmbrechen()` einen Zeilenumbruch. Ein Innenabstand an
+  der ganzen Leiste (so war es in v987) hätte auch jede weitere Zeile verkürzt – dann brachen
+  Zahnrad und „?" um, obwohl rechts noch Platz war. Im Benutzen-Modus und in der geteilten Fassung
+  braucht es gar keinen Umbruch, die Leiste bleibt einzeilig.
   Eine Auswahlliste wird nie beschrieben, solange sie bedient wird (`setzeAuswahl`): Auf dem iPad
   schiebt sich die Liste als Rad ins Bild, das ändert die Fenstergröße, der `ResizeObserver` löst
   ein Neuzeichnen aus – und setzte die offene Liste auf ihren alten Wert zurück. Deshalb ließ sich
