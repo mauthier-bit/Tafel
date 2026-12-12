@@ -5547,7 +5547,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Gehörknöchelchen, Bogengänge, Schnecke, Hörnerv, Ohrtrompete), **Zahlbereiche als Mengenblasen**
     (ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ, jeder Ring mit Beispielzahlen wie 1 2 3, −12, ¾, √2 und π) und das
     **Fadenstrahlrohr** (Glaskolben, Helmholtzspulen, Glühkathode, Anode, Elektronenstrahl, Magnetfeld B).
-    Die Zeichnungen werden gerechnet, nicht als Bild gespeichert – sie bleiben also in jeder Größe scharf.
+    Dazu kommt das **Staustufenmodell** (Physik 8–9) als Blick in die 3D-Ansicht des gleichnamigen
+    Werkzeugs: Pumpe, Rinne, Engstelle als Quader (R₁) und Wasserrad (R₂), dazu die beiden Wasserstände
+    und die Stufe dazwischen. Beschriftet wird die **elektrische** Bedeutung – Batterie, Leitung,
+    Widerstand, Verbraucher, Pluspol, Minuspol, Spannung, Stromstärke.
+    Die gezeichneten Vorlagen werden gerechnet, nicht als Bild gespeichert – sie bleiben also in jeder
+    Größe scharf; das Staustufenmodell ist ein eingebautes Foto (1000 × 750, rund 37 KB), weil die
+    räumliche Ansicht sich nicht mit ein paar Linien nachbauen lässt. Geteilt wird in beiden Fällen nur
+    der Name der Vorlage, der Link bleibt also kurz.
   - **✏️ Malen** zeichnet mit dem Stift auf das Bild (**↩** nimmt den letzten Strich zurück),
     **🖼 Bild** fügt ein Foto ein (wird auf 1200 px verkleinert), **🗑 Bild** räumt Bild und Zeichnung
     weg und lässt die Beschriftungen stehen.
@@ -5905,6 +5912,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     vor der Strömung. Gezählt über alle acht Vorlagen: vorher **10 bis 40** solcher Flächen je Vorlage,
     jetzt **0**. (Ein erster Versuch hatte nur die Stirnflächen abgeschaltet; die Seitenflächen, die nur
     mit einem Stück in die Ecke ragen, blieben stehen.)
+  - **Abgewandte Wasserflächen werden gar nicht erst gemalt** (`zumBetrachter`): An der Ecke überlappen
+    sich die beiden Rinnenkästen, und die Tiefensortierung kann dort nicht entscheiden, welcher vorn
+    liegt – dann stand die vom Betrachter **abgewandte** Seitenwand des einen Laufs vor dem Wasser des
+    anderen. Eine abgewandte Wand ist aber nie zu sehen (sie steckt hinter dem eigenen Wasser), also
+    entfällt sie. Gemessen über alle acht Vorlagen und 18 Blickrichtungen: vorher **6** solcher Flächen
+    (2221 Bildpunkte), jetzt **0**. Es fehlt dabei nichts: Von den Bildpunkten, die sich dadurch ändern,
+    ist **keiner** grau oder weiß geworden – überall steht weiter Wasser, nur in dem Ton, den die Glaswand
+    davor ergibt.
   - **Die Wertetabelle** unter der Zeichnung lässt sich mit ihrer Kopfzeile auf- und zuklappen.
   - **Breite der Rinne** und **Weg zum Verbraucher** stehen unter ⚙: schmal bis sehr breit (0,70 bis 1,45
     Rinnenbreiten; Spalt am Quader, Wände und Ecken folgen von selbst) und kurz bis sehr weit. Der Weg
