@@ -5910,6 +5910,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   trennt ihn keine Achse, die Reihenfolge wäre beliebig, und der Pfeil verschwand im eigenen
   Wasser. Deshalb nimmt `marke(p,mal,k)` jetzt wie `punkt` einen fertigen Kasten entgegen.
   Standardmäßig sind die Pfeile **aus** (Zahnrad).
+  **Energie als Säulen** (⚙ „Energie zeigen als“, Standard bleibt das Balkendiagramm): eine Säule in
+  der Pumpe, eine in jedem Bauteil, eine über jedem Ball. Jede ist ein **Gefäß mit Füllstand** – heller
+  Umriss = Fassungsvermögen, farbiger Teil = Inhalt; nur gefärbt wäre der Stand auf dem orangen
+  Bauteilquader kaum zu sehen gewesen. Fassungsvermögen: bei Batterie und Bauteilen die ganze Energie
+  des Vorrats (volle Höhe `ESAEULE` = `HW`, eine volle Säule füllt den Quader genau aus), beim Ball
+  seine Ladung Q · U₀. Derselbe Maßstab überall – gemessen 2,813 bis 2,817 Pixel je Joule über alle
+  Säulen und Zeitpunkte. Die Säulen liegen im Kasten ihres Bauteils (`bl.k`, beim Bauen gemerkt),
+  der Pumpe (`T.pumpe.k`) bzw. des Balls, werden also wie alles andere verdeckt. Der Bildausschnitt
+  bekommt einen **festen** Zuschlag für die Ballsäule (ein Ball von n), damit er beim Lauf nicht zoomt.
   **Die Bälle** ebenso: Sie schwimmen im Wasser ihres Abschnitts und liegen in dessen Kasten
   (`o.kw` aus `ballOrt`), die Energiebeschriftung mit ihnen – ist der Ball verdeckt, fehlt auch
   die Zahl. Der Ball, den die Pumpe gerade hebt, gehört in den **Pumpenkasten** (`T.pumpe.k`):
