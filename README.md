@@ -1963,9 +1963,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Werkzeuge aus **Diverses**, Web- und H5P-Objekte) sowie bei **Dokumenten (PDF, PowerPoint-Seiten)
   und Bildern** steht im Kontext-Panel **„⤢ Vollbild"**. Bei einem Dokument erscheint die Seite in
   voller Breite; unten liegt eine Leiste zum **Blättern** (‹ 2/12 ›, auch mit den Pfeiltasten).
-  Das Objekt nimmt dann die **volle Bildschirmbreite** ein, die Leisten verschwinden, und es lässt
-  sich sofort bedienen. Ist das Objekt höher als der Bildschirm, kann man am **rechten Rand**
-  scrollen (Mausrad und Pfeiltasten gehen auch). Oben liegt eine schmale **Griffleiste**: von dort
+  Das Objekt füllt dann **genau den Bildschirm** (abzüglich der Griffleiste), die Leisten
+  verschwinden, und es lässt sich sofort bedienen. Früher behielt der Rahmen das Seitenverhältnis
+  des Objekts: War das Objekt hochformatiger als der Bildschirm, wurde er höher als dieser, und
+  man musste im Vollbild scrollen – obwohl im kleinen Objekt alles zu sehen war. Dabei wanderte
+  auch die Bedienleiste des Werkzeugs aus dem Bild. Jetzt richtet sich das Werkzeug nach dem
+  Rahmen (feste Leiste, scrollender Inhalt darunter): Die Leiste bleibt stehen, und höchstens der
+  Inhalt rollt. Oben liegt eine schmale **Griffleiste**: von dort
   **nach unten wischen** – oder **Esc** bzw. der große Knopf **„⤢ Vollbild beenden"** – bringt die Tafel in den
   vorherigen Zustand zurück, mit Leisten und dem Objekt an seiner alten Stelle. Im Vollbild liegt das
   Objekt **über dem Tafelblatt**, das Seitenmuster (Karo, Linien …) scheint also nicht hindurch. Der **Inhalt bleibt
@@ -5899,6 +5903,18 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   hinter denen sie stecken. Die Anzeige bleibt obenauf (sie steht über allen Wänden, und im
   Rot-Grün-Bild darf Schrift nicht doppelt erscheinen). Dazu merkt sich der Bildausschnitt **beide
   Enden** des Bügels, nicht nur dessen Mitte – ein breites Messgerät ragte sonst aus dem Bild.
+  **Strompfeile** liegen im Wasser ihres Abschnitts und werden mit dessen Kasten einsortiert –
+  der Pfeil einer hinteren Rinne verschwindet also hinter dem Wasser der vorderen. Bis v990 wurden
+  sie erst nach `malFlaechen` gemalt und lagen in jeder Blickrichtung vorn (seit der ersten
+  Fassung). Ein **eigener** Kasten würde nichts nützen: Gegen das Wasser desselben Abschnitts
+  trennt ihn keine Achse, die Reihenfolge wäre beliebig, und der Pfeil verschwand im eigenen
+  Wasser. Deshalb nimmt `marke(p,mal,k)` jetzt wie `punkt` einen fertigen Kasten entgegen.
+  Standardmäßig sind die Pfeile **aus** (Zahnrad).
+  **Auswahlzeile:** Ein `<select>` behält nach der Wahl den Fokus, und ein Tipp auf die
+  Zeichenfläche nimmt ihn ihm nicht ab. `setzeAuswahl` ließ die Liste deshalb unverändert – sie
+  zeigte noch das vorige Bauteil, und wer dieselbe Art noch einmal wählte, löste gar kein `change`
+  aus. Beim **Bauteilwechsel** wird die Zeile jetzt immer nachgeführt (und ein offenes Rad
+  geschlossen); der Schutz gilt nur noch beim Nachzeichnen desselben Bauteils.
   **Schaltzeichen:** Nur Widerstand und Leitung sind ein Kasten. Der **Schalter** hat zwei
   Anschlusspunkte und den Hebel, das **Wasserrad** einen Kreis mit Speichen, der **Wasserzähler**
   einen Kreis mit A wie ein Amperemeter – ein Kasten darum sähe aus wie ein zweiter Widerstand.

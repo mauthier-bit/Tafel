@@ -513,7 +513,7 @@ const artVon=n=>(n&&ARTEN[n.art])?n.art:'q';
 function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
-  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:false, linien:true, zPumpe:true, zBauteil:true, pfeile:true, tabelle:true, rinne:1.15, weg:3.8,
+  zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:false, linien:true, zPumpe:true, zBauteil:true, pfeile:false, tabelle:true, rinne:1.15, weg:3.8,
   ana:false, ballQ:1, vm:[], groessen:'el', eOn:false, eVorrat:10, tabAuf:true,
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
@@ -858,8 +858,8 @@ function punkt(p,r,farbe,k){ const F={k:p,r:r,f:farbe,a:1,t:tiefe(p)};
 /* Eine Marke malt sich selbst (Pfeil, Beschriftung) und wird dabei wie eine Flaeche
    nach Tiefe einsortiert - so verschwindet sie hinter einer Wand, vor der sie liegt.
    Der Punkt p bestimmt nur die Tiefe; gemalt wird, was die Funktion malt. */
-function marke(p,mal){ const F={m:mal,a:1,t:tiefe(p)};
-  FL.push(F); (KAKT||kasten(p[0],p[0],p[1],p[1],p[2],p[2])).fl.push(F); return F; }
+function marke(p,mal,k){ const F={m:mal,a:1,t:tiefe(p)};
+  FL.push(F); (k||KAKT||kasten(p[0],p[0],p[1],p[1],p[2],p[2])).fl.push(F); return F; }
 function flaeche(pts,fill,stroke,lw,alpha){ let t=0; for(const p of pts) t+=tiefe(p);
   const F={p:pts,f:fill,s:stroke,w:lw||0,a:alpha==null?1:alpha,t:t/pts.length};
   FL.push(F); (KAKT||eigenerKasten(pts)).fl.push(F); return F; }
@@ -1512,6 +1512,30 @@ function modellMalen(g,m){
       g2.fillStyle='rgba(255,255,255,.93)'; g2.strokeStyle=C_U; g2.lineWidth=1.8;
       g2.beginPath(); g2.rect(M[0]-bw2/2,M[1]-fs*0.85,bw2,fs*1.7); g2.fill(); g2.stroke(); g2.restore();
       txt(g2,txt2,M[0],M[1],C_U,fs,true); }]); });
+  /* Die Strompfeile liegen im Wasser ihrer Rinne und gehoeren deshalb ebenfalls in die
+     Tiefensortierung: Liegt die Rinne hinten, muss ihr Pfeil hinter der vorderen Wand
+     verschwinden. Bis v990 wurden sie - wie zuvor die Fuehler der Hoehenmessgeraete - erst
+     nach malFlaechen ueber das fertige Bild gemalt und lagen damit in jeder Blickrichtung
+     vorn; das war seit der ersten Fassung so. Die Stromstaerke wandert mit: eine Zahl ohne
+     ihren Pfeil waere irrefuehrend. */
+  if(D.pfeile){ const best={};
+    st.forEach(s=>{ if(s.eng||s.bus||s.L<0.45) return;
+      const k=(s.waag?'w':'s')+s.q.toFixed(2)+'|'+Math.round(s.I*1e4);
+      if(!best[k]||best[k].L<s.L) best[k]=s; });
+    Object.keys(best).forEach(k=>{ const s=best[k];
+      const kurz=s.L<1.1, zm=zv((s.h0+s.h1)/2)+0.03, m0=s.a+(kurz?0.05:0.20), m1=s.b-(kurz?0.05:0.20);
+      const A=s.waag?[m0,Y3(s.q),zm]:[s.q,Y3(m0),zm], Bp=s.waag?[m1,Y3(s.q),zm]:[s.q,Y3(m1),zm];
+      const P0=(s.vor<0)?Bp:A, P1=(s.vor<0)?A:Bp;
+      /* Der Pfeil schwebt ueber dem Wasser SEINES Abschnitts - also gehoert er in dessen
+         Kasten, so wie die Teilchen (s.kw). Ein eigener Kasten waere gegenueber diesem
+         Wasser durch keine Achse zu trennen; die Reihenfolge waere beliebig, und der
+         Pfeil verschwand im eigenen Wasser. Im Kasten liegt er sicher darueber - und der
+         Kasten als Ganzes wird gegen die anderen Rinnen richtig einsortiert. */
+      marke([(P0[0]+P1[0])/2,(P0[1]+P1[1])/2,zm],g2=>{
+        const a=P2(P0), b2=P2(P1);
+        linie(g2,a[0],a[1],b2[0],b2[1],C_I,2);
+        pfeilKopf(g2,b2[0],b2[1],b2[0]-a[0],b2[1]-a[1],fs*0.5,C_I);
+        if(D.zI) halo(g2,iS(s.I),(a[0]+b2[0])/2,(a[1]+b2[1])/2+fs*1.05,C_I,fs*0.9,true); },s.kw); }); }
   if(!D.ana) marken.forEach(([q,mal])=>marke(q,mal));
   if(D.ana){
     [[ASTEREO,'#00d2d2'],[-ASTEREO,'#ff2a2a']].forEach(([versatz,farbe],nr)=>{
@@ -1540,17 +1564,6 @@ function modellMalen(g,m){
     halo(g,bes,nq[0],nq[1],D.sel===r.n.id?'#ea580c':(art==='zae'?C_I:C_R),fs,true);
     if(art==='rad'&&D.zP) halo(g,'P = '+pS(e.U*e.I),nq[0],nq[1]+fs*1.15,C_P,fs*0.95,true);
     });
-  if(D.pfeile){ const best={};
-    st.forEach(s=>{ if(s.eng||s.bus||s.L<0.45) return;
-      const k=(s.waag?'w':'s')+s.q.toFixed(2)+'|'+Math.round(s.I*1e4);
-      if(!best[k]||best[k].L<s.L) best[k]=s; });
-    Object.keys(best).forEach(k=>{ const s=best[k];
-      const kurz=s.L<1.1, zm=zv((s.h0+s.h1)/2)+0.03, m0=s.a+(kurz?0.05:0.20), m1=s.b-(kurz?0.05:0.20);
-      const A=s.waag?[m0,Y3(s.q),zm]:[s.q,Y3(m0),zm], Bp=s.waag?[m1,Y3(s.q),zm]:[s.q,Y3(m1),zm];
-      let a=P2(A), b2=P2(Bp); if(s.vor<0){ const h=a; a=b2; b2=h; }
-      linie(g,a[0],a[1],b2[0],b2[1],C_I,2);
-      pfeilKopf(g,b2[0],b2[1],b2[0]-a[0],b2[1]-a[1],fs*0.5,C_I);
-      if(D.zI) halo(g,iS(s.I),(a[0]+b2[0])/2,(a[1]+b2[1])/2+fs*1.05,C_I,fs*0.9,true); }); }
   /* ---- Die Baelle liegen als Marken ueber dem Bild: sie sollen nie hinter einer Wand
          verschwinden. Wer am Minuspol angekommen ist, faellt aus der Liste. ---- */
   if(BAELLE.length){
@@ -1636,20 +1649,31 @@ function knoepfe(){ const a=ansicht();
    die Liste als Rad von unten ins Bild; das aendert die Fenstergroesse, der ResizeObserver
    loest ein Neuzeichnen aus - und wuerde die offene Liste auf ihren alten Wert zuruecksetzen.
    Genau daran scheiterte oft die erste Wahl ("erst beim zweiten Versuch"). */
-function setzeAuswahl(el,wert){ if(!el||document.activeElement===el) return;
+/* Ein Feld, das gerade bedient wird, nicht unter den Fingern veraendern: Auf dem iPad schiebt
+   sich die Auswahl als Rad ins Bild, das aendert die Fensterhoehe und loest ein Neuzeichnen aus -
+   das setzte die offene Liste auf ihren alten Wert zurueck (v987).
+   Wechselt aber das Bauteil, MUSS die Zeile nachgefuehrt werden: Ein <select> behaelt nach der
+   Wahl den Fokus, und ein Tipp auf die Zeichenflaeche nimmt ihn ihm nicht ab. Die Liste zeigte
+   sonst noch das vorige Bauteil - und wer dieselbe Art noch einmal waehlte, loeste gar kein
+   change aus, sodass die Aenderung ausblieb (gemeldet fuer Wasserrad und Schalter). */
+function setzeAuswahl(el,wert,erzwingen){ if(!el||(!erzwingen&&document.activeElement===el)) return;
   if(el.value!==wert) el.value=wert; }
+let selZuletzt=null;
 function selZeile(){ const n=(D.sel?finde(D.sel):null)||LISTE[0]; $('selrow').hidden=!n; if(!n) return;
   const a=artVon(n);
+  const neuesTeil=(selZuletzt!==n.id); selZuletzt=n.id;
+  /* Beim Wechsel ein noch offenes Rad schliessen - es gehoerte zum vorigen Bauteil. */
+  if(neuesTeil&&document.activeElement===$('selArt')) $('selArt').blur();
   $('selName').textContent=name(n)+':';
-  setzeAuswahl($('selArt'),a);
+  setzeAuswahl($('selArt'),a,neuesTeil);
   $('selLab').textContent=(a==='q')?'Breite':'Widerstand';
   const sch=(a==='sch');
   $('selLab').hidden=sch; $('selRange').hidden=sch; $('selR').hidden=sch; $('selOhm').hidden=sch;
   $('bAuf').hidden=!sch;
   $('bAuf').textContent=n.auf?'offen':'geschlossen';
   $('bAuf').classList.toggle('on',!!n.auf);
-  if(document.activeElement!==$('selRange')) $('selRange').value=Math.max(5,Math.min(200,n.R));
-  if(document.activeElement!==$('selR')) $('selR').value=zahl(n.R,1);
+  if(neuesTeil||document.activeElement!==$('selRange')) $('selRange').value=Math.max(5,Math.min(200,n.R));
+  if(neuesTeil||document.activeElement!==$('selR')) $('selR').value=zahl(n.R,1);
   $('bWeg').disabled=zaehle(D.netz)<2;
   $('bHM').classList.toggle('on',(D.vm||[]).length>0);
   $('selrow').dataset.id=n.id; }
