@@ -5878,6 +5878,13 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   der Rinne die Quader stehen – außen sieht man den Stau an der Glaswand besser; dieselbe Einstellung
   steht auch unter ⚙); darunter die Bauteilzeile, rechts daran **3D**, Bild → Tafel, Kopieren, Teilen,
   ⚙ und „?“. Die eigene dritte Leiste von v994 ist entfallen, das Modell hat dadurch 38 px mehr Höhe.
+  **Im Benutzen-Modus** bleibt die ganze Bedienung aktiv; ausgeblendet werden nur Bild → Tafel,
+  Kopieren und Teilen. Bis v995 trugen auch die drei Knöpfe der Energiebilanz (−, +, „Vorrat füllen“)
+  die Klasse tafelEdit – am iPad, wo die Tafel meist im Benutzen-Modus steht, war der Ballvorrat
+  dadurch gar nicht einstellbar, am Mac im Bearbeiten-Modus schon. Ebenso bleiben jetzt die Hinweise
+  „Widerstand/Quader antippen zum Ändern“ stehen: Antippen geht in beiden Modi (der Handler prüft
+  D.edit nicht). Und der Benutzen-Modus erzwingt nicht mehr das Modell, wenn nur das Schaltbild
+  gewählt ist – ein Relikt aus der Zeit vor v987, als Schaltbild/Modell/beides ein Dreiersegment war.
   Die Bauteilzeile **bricht um** statt waagrecht zu scrollen, sonst lägen die rechten Knöpfe auf einem
   schmalen iPad außerhalb des Sichtbaren; und sie bleibt stehen, auch wenn gerade kein Bauteil gewählt
   ist – dann gehen nur dessen Bedienelemente weg (Liste `SELTEIL`).
