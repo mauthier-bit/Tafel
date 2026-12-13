@@ -5873,10 +5873,17 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
 - **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
   Die Werte lassen sich mit den Schaltern **R**, **U**, **I** und **P** einzeln ein- und ausblenden. In der zweiten Zeile
   wählt eine Liste die **Art des Bauteils**, danach ändert der Regler Wert **und** Quaderbreite.
-  Seit v994 steht die Bedienung in **zwei festen Zeilen**: oben Vorlage, Ansicht, U₀, die Werteschalter,
+  Seit v995 steht die Bedienung in **zwei Zeilen**: oben Vorlage, Ansicht, U₀, die Werteschalter,
   Strömung/Ball/Energie, der **Temporegler** und der Umschalter **Quader rechts/links** (auf welcher Seite
   der Rinne die Quader stehen – außen sieht man den Stau an der Glaswand besser; dieselbe Einstellung
-  steht auch unter ⚙); darunter Rot-Grün, Bild → Tafel, Kopieren, Teilen, ⚙ und „?“.
+  steht auch unter ⚙); darunter die Bauteilzeile, rechts daran **3D**, Bild → Tafel, Kopieren, Teilen,
+  ⚙ und „?“. Die eigene dritte Leiste von v994 ist entfallen, das Modell hat dadurch 38 px mehr Höhe.
+  Die Bauteilzeile **bricht um** statt waagrecht zu scrollen, sonst lägen die rechten Knöpfe auf einem
+  schmalen iPad außerhalb des Sichtbaren; und sie bleibt stehen, auch wenn gerade kein Bauteil gewählt
+  ist – dann gehen nur dessen Bedienelemente weg (Liste `SELTEIL`).
+  Der Knopf fürs räumliche Bild heißt in allen vier Werkzeugen (hier, Figuren & Körper, Raum, Vektoren)
+  nur noch **3D**; was gemeint ist, sagen der Tooltip und der Hinweis unter der Zeichnung
+  („Rot-Grün-Brille aufsetzen, rotes Glas links“). „Rot-Grün-3D“ war 103 px breit und sprengte die Zeile.
   Der **Temporegler** bestimmt Tempo und Richtung der Strömung: Mitte = Pause (Standbild, die Teilchen
   bleiben sichtbar stehen), rechts vorwärts bis 2×, links rückwärts bis −2×, kleine Werte = Zeitlupe.
   Er wirkt auf TZEIT **und** auf ba.t, also auf Teilchen, Räder und Bälle zugleich; ein Ball, dessen
