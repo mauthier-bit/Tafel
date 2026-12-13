@@ -5872,9 +5872,28 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
 
 - **Staustufenmodell** (`staustufen.html`, Physik 8): eine Schaltung aus Widerständen als **Wasserkreislauf**.
   Die Werte lassen sich mit den Schaltern **R**, **U**, **I** und **P** einzeln ein- und ausblenden. In der zweiten Zeile
-  wählt eine Liste die **Art des Bauteils**, danach ändert der Regler Wert **und** Quaderbreite; rechts daneben steht der Umschalter
-  **Quader rechts/links** (auf welcher Seite der Rinne die Quader stehen – außen sieht man den Stau an der
-  Glaswand besser; dieselbe Einstellung steht auch unter ⚙).
+  wählt eine Liste die **Art des Bauteils**, danach ändert der Regler Wert **und** Quaderbreite.
+  Seit v994 steht die Bedienung in **zwei festen Zeilen**: oben Vorlage, Ansicht, U₀, die Werteschalter,
+  Strömung/Ball/Energie, der **Temporegler** und der Umschalter **Quader rechts/links** (auf welcher Seite
+  der Rinne die Quader stehen – außen sieht man den Stau an der Glaswand besser; dieselbe Einstellung
+  steht auch unter ⚙); darunter Rot-Grün, Bild → Tafel, Kopieren, Teilen, ⚙ und „?“.
+  Der **Temporegler** bestimmt Tempo und Richtung der Strömung: Mitte = Pause (Standbild, die Teilchen
+  bleiben sichtbar stehen), rechts vorwärts bis 2×, links rückwärts bis −2×, kleine Werte = Zeitlupe.
+  Er wirkt auf TZEIT **und** auf ba.t, also auf Teilchen, Räder und Bälle zugleich; ein Ball, dessen
+  Zeit unter 0 fällt, geht wieder in den Vorrat (sonst stünde er am Pluspol fest und seine Energie wäre
+  doppelt gezählt). Der Knopf **Strömung** bleibt daneben der Hauptschalter: aus heißt, dass gar keine
+  Teilchen gezeichnet werden. Bei Tempo 0 rechnet die Schleife nichts neu.
+  **Die Ecken** waren bis v993 ein blinder Fleck: Dort schieben sich zwei Rinnen ineinander, ihre
+  Wasserkästen überlappen sich, und die Tiefensortierung kann nicht entscheiden, welcher vorn liegt –
+  wer nur in EINEM von beiden steckte, verschwand, sobald der andere gewann. Gemessen an der
+  Reihenschaltung: Der Ball war an **5 von 19** Eckpositionen völlig unsichtbar. Seit v994 liegt alles,
+  was im Wasser schwimmt, in **jedem** Kasten, der seine Stelle abdeckt (wasserKaesten, für Marken
+  markeMehrfach); Beschriftung und Säule malt nur die zuletzt gemalte, also vorderste Kopie, sonst
+  weichen sie einander aus. Dazu laufen die Teilchen jetzt über die ganze Strecke, auf der Wasser steht
+  (s.ta … s.tb = die Kastengrenzen), nicht nur zwischen den Knoten – die Ecke blieb sonst leer.
+  Gemessen über acht Blickrichtungen: Ball an **1 von 152** Eckpositionen verdeckt (vorher 5 von 19 in
+  einer einzigen Richtung), in den Eckbereichen **67 % mehr** sichtbare Teilchenpunkte (52 850 → 88 413)
+  und keine leere Ecke mehr.
   Die **Strömung** zeigt weiße Teilchen: die Hälfte schwimmt oben auf, die andere steht quer und in der
   Höhe verteilt im Wasser – so zeigt jede sichtbare Wasserfläche die Strömung, von oben der Spiegel und
   von der Seite die große Wasserwand. Ihre Anzahl richtet sich nach Länge **und** Wassertiefe des Stücks,
@@ -5910,13 +5929,20 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   trennt ihn keine Achse, die Reihenfolge wäre beliebig, und der Pfeil verschwand im eigenen
   Wasser. Deshalb nimmt `marke(p,mal,k)` jetzt wie `punkt` einen fertigen Kasten entgegen.
   Standardmäßig sind die Pfeile **aus** (Zahnrad).
-  **Energie als Säulen** (⚙ „Energie zeigen als“, Standard bleibt das Balkendiagramm): eine Säule in
-  der Pumpe, eine in jedem Bauteil, eine über jedem Ball. Jede ist ein **Gefäß mit Füllstand** – heller
-  Umriss = Fassungsvermögen, farbiger Teil = Inhalt; nur gefärbt wäre der Stand auf dem orangen
-  Bauteilquader kaum zu sehen gewesen. Fassungsvermögen: bei Batterie und Bauteilen die ganze Energie
-  des Vorrats (volle Höhe `ESAEULE` = `HW`, eine volle Säule füllt den Quader genau aus), beim Ball
-  seine Ladung Q · U₀. Derselbe Maßstab überall – gemessen 2,813 bis 2,817 Pixel je Joule über alle
-  Säulen und Zeitpunkte. Die Säulen liegen im Kasten ihres Bauteils (`bl.k`, beim Bauen gemerkt),
+  **Energie als Säulen** (⚙ „Energie zeigen als“, Standard bleibt das Balkendiagramm): eine Säule
+  **über** der Pumpe, eine über jedem Bauteil, eine über jedem Ball – jeweils an deren Ort verankert,
+  sie wandern beim Drehen mit. Früher standen sie IM Bauteil, dort war der Füllstand auf dem orangen
+  Quader kaum zu sehen. Jede ist ein **Gefäß mit Füllstand** – heller Umriss = Fassungsvermögen,
+  farbiger Teil = Inhalt. Das Maß ist seit v994 die **Fläche**: Alle Säulen sind voll gleich hoch
+  (`ESAEULE` = `HW`), ihre Breite richtet sich nach dem Fassungsvermögen – Batterie und Bauteile
+  fassen den ganzen Vorrat und sind deshalb n-mal so breit wie die eines Balls (`saeuleBreit(faktor)`).
+  Vorher war die Höhe das Maß; die Ballsäule war dann nur ein n-tel hoch und bei großem Vorrat kaum
+  zu sehen. Gemessen: **54,479 Pixel² je Joule** über alle Säulen und Zeitpunkte, Breiten 6,07 px (Ball)
+  zu 30,37 px (Batterie) bei Vorrat 5 – genau 5 : 1. Die Mindestbreite gilt für **einen** Ball, nicht
+  für die fertige Säule, sonst löge das Verhältnis bei großem Vorrat. Der Füß-Abstand ist `SFUSS`,
+  die Oberkante jedes Bauteils steht in `bl.zo` (Rad: `zc+ra`, Schalter: `HW+0.12`, Leitung: Wasserhöhe).
+  Im Säulenmodus bleibt der **Kopf** der Energiebilanz stehen (dort wird der Vorrat eingestellt, und der
+  bestimmt jetzt die Breite); nur die Balken darunter verschwinden. Die Säulen liegen im Kasten ihres Bauteils (`bl.k`, beim Bauen gemerkt),
   der Pumpe (`T.pumpe.k`) bzw. des Balls, werden also wie alles andere verdeckt. Der Bildausschnitt
   bekommt einen **festen** Zuschlag für die Ballsäule (ein Ball von n), damit er beim Lauf nicht zoomt.
   **Die Bälle** ebenso: Sie schwimmen im Wasser ihres Abschnitts und liegen in dessen Kasten
