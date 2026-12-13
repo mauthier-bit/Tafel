@@ -5908,6 +5908,24 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   Gemessen über acht Blickrichtungen: Ball an **1 von 152** Eckpositionen verdeckt (vorher 5 von 19 in
   einer einzigen Richtung), in den Eckbereichen **67 % mehr** sichtbare Teilchenpunkte (52 850 → 88 413)
   und keine leere Ecke mehr.
+  Seit v997 stoßen die Teilchen dort **auf Gehrung** aneinander wie zwei Holzleisten: Vorher zeichneten
+  in der Ecke beide Rinnen, man sah also beide Strömungsrichtungen übereinander. Jetzt gehört jede
+  Stelle dem Arm des Knotens, in dessen Richtung sie vom Knoten aus am weitesten liegt (`ECKEN`,
+  `armeAn`, `gehrung`) – bei einer rechtwinkligen Ecke ergibt das genau die Diagonale durch die innere
+  und die äußere Ecke. Die Arme kommen aus `LF`, nicht aus den Lauf-Enden: An einer **Verzweigung**
+  hat der abzweigende Lauf auf einer Seite gar kein Wasser, und die schlichte Regel „näher an der
+  eigenen Achse“ ließe dort einen leeren Keil. Gemessen über alle acht Vorlagen und 14 400 bis 36 000
+  Rasterpunkte je Vorlage: **0 Lücken, 0 Doppelungen**, und abseits der Diagonale selbst **0**
+  Abweichungen von der Soll-Gehrung (auf der Diagonale ist die Zuordnung ohnehin beliebig).
+  In den Ecken laufen dadurch etwa halb so viele Teilchen wie vorher – gewollt, es waren die
+  doppelten; gemessen 41 % bzw. 61 % der Pixel, und das Zeichnen wird schneller (p2: 1,92 → 1,14 ms).
+  **Nur die Teilchen** bekommen die Gehrung. Bälle, Strompfeile und Messfühler brauchen ihre Kopie in
+  jedem Kasten weiter, sonst verschwinden sie dort wieder; nachgemessen: Der Ball ist an genau
+  denselben zwei von 60 Positionen verdeckt wie ohne Gehrung (beide Male der Durchgang durch die Pumpe).
+  Die **Wasserfläche** selbst bleibt aus überlappenden Rechtecken gebaut. Eine Gehrung wäre dort nicht
+  zu sehen: In einer Ecke liegt zwangsläufig ein Knoten, also keine Stufe – nachgemessen sind in allen
+  sechs Überlappungen der Standardvorlage beide Wasserstände gleich. Echte Dreiecke hießen, die
+  Sortierregel für achsenparallele Quader anzufassen, und genau die trägt die ganze Tiefensortierung.
   Die **Strömung** zeigt weiße Teilchen: die Hälfte schwimmt oben auf, die andere steht quer und in der
   Höhe verteilt im Wasser – so zeigt jede sichtbare Wasserfläche die Strömung, von oben der Spiegel und
   von der Seite die große Wasserwand. Ihre Anzahl richtet sich nach Länge **und** Wassertiefe des Stücks,

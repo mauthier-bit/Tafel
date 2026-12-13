@@ -1219,6 +1219,46 @@ function wandSpuelen(){ if(!WSAM) return; const liste=[...WSAM.values()]; WSAM=n
       w.glas=true; });
   liste.forEach(w=>wandMal(w.x0,w.x1,w.y0,w.y1,w.glas)); }
 function glasig(px,py,qx,qy){ return tiefe([px,py,HW/2])>tiefe([qx,qy,HW/2]); }
+/* ---- Gehrung in den Ecken -------------------------------------------------
+   Jede Rinne schiebt ihr Wasser eine halbe Rinnenbreite ueber den Knoten hinaus, damit
+   dort kein Loch bleibt. Beide tun das, also zeichnen in der Ecke auch beide ihre
+   Teilchen - und man sieht zwei Stroemungsrichtungen kreuz und quer uebereinander.
+   Wie bei einer Holzleiste stossen die beiden Flaechen jetzt auf Gehrung aneinander:
+   Vom Knoten aus gehoert jede Stelle dem Lauf, dessen Achse naeher liegt. Bei einer
+   rechtwinkligen Ecke ergibt das genau die 45-Grad-Diagonale, bei einer Verzweigung
+   behaelt der durchgehende Lauf sein Band und der Abzweig bekommt einen Keil.
+   Das gilt nur fuer die Teilchen: Baelle, Strompfeile und Messfuehler brauchen ihre
+   Kopie in jedem Kasten weiter, sonst verschwinden sie in der Ecke (siehe v994). */
+let ECKEN=[];
+/* Welche Rinnen gehen von diesem Knoten weg, und in welche Richtung? An einer einfachen
+   Ecke sind das zwei Arme, an einer Verzweigung drei. Der dritte ist der Grund, warum die
+   schlichte Regel "naeher an der eigenen Achse" nicht reicht: Beim T-Stueck hat der
+   abzweigende Lauf auf einer Seite gar kein Wasser, und dort bliebe ein leerer Keil. */
+/* Dieselbe Ecke tragen beide Rinnen ein - sie soll aber nur einmal in der Liste stehen. */
+function eckeMerken(x,y){
+  if(!ECKEN.some(k=>Math.abs(k.x-x)<1e-6&&Math.abs(k.y-y)<1e-6)) ECKEN.push({x:x,y:y,arme:[]}); }
+function armeAn(LF,x,y){ const h=CHB/2+1e-6, A=[];
+  LF.forEach(L=>{
+    if(L.waag){ const yc=Y3(L.q);
+      if(Math.abs(y-yc)>h||x<L.a-1e-6||x>L.b+1e-6) return;
+      if(L.b-x>1e-6) A.push([1,0]);
+      if(x-L.a>1e-6) A.push([-1,0]);
+    } else { const xc=L.q, ya=Y3(L.b), yb=Y3(L.a);
+      if(Math.abs(x-xc)>h||y<ya-1e-6||y>yb+1e-6) return;
+      if(yb-y>1e-6) A.push([0,1]);
+      if(y-ya>1e-6) A.push([0,-1]); } });
+  return A; }
+/* Die Stelle gehoert dem Arm, in dessen Richtung sie vom Knoten aus am weitesten liegt.
+   Bei einer rechtwinkligen Ecke trennt das genau entlang der Diagonale durch die innere
+   und die aeussere Ecke - die Gehrung. Es bleibt nichts frei und nichts doppelt: Bei
+   Gleichstand gewinnt der zuerst eingetragene Arm. */
+function gehrung(p,waag){ const h=CHB/2+1e-6;
+  for(const k of ECKEN){ const u=p[0]-k.x, v=p[1]-k.y;
+    if(Math.abs(u)>h||Math.abs(v)>h) continue;
+    let best=null, bw=-1e9;
+    for(const a of k.arme){ const w=u*a[0]+v*a[1]; if(w>bw){ bw=w; best=a; } }
+    if(best&&(best[0]!==0)!==waag) return false; }
+  return true; }
 function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
   if(L.waag){ const yc=Y3(L.q), y0=yc-CHB/2, y1=yc+CHB/2, xa=L.a-e, xb=L.b+e, xm=(xa+xb)/2;
     /* Die Wand reicht um ihre eigene Dicke ueber den Lauf hinaus - genau das fuellt die Ecke,
@@ -1231,6 +1271,7 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
     wandStuecke(xa-uA,xb+uB,y1,y1+WAND,true,fuss).forEach(t=>{ const mx=klX((t[0]+t[1])/2);
       wandMal(t[0],t[1],y1,y1+WAND,glasig(mx,y1+WAND/2,mx,yc)); });
     const eA=anschluss(fuss,idx,xa+e/2,yc)?e:0, eB=anschluss(fuss,idx,xb-e/2,yc)?e:0;
+    if(eA) eckeMerken(xa+e,yc); if(eB) eckeMerken(xb-e,yc);
     L.st.forEach((s,i)=>{ const vor=L.st[i-1], nach=L.st[i+1];
       const wA=(s.eng&&!s.bp)?y1-s.br:y0;                /* das Wasser liegt neben dem Quader */
       /* Eine Stirnflaeche gehoert nur dorthin, wo das Wasser wirklich aufhoert: nicht
@@ -1251,6 +1292,7 @@ function laufBauen(L,fuss,idx){ const e=CHB/2, n=L.st.length;
     wandStuecke(ya,yb,x1,x1+WAND,false,fuss).forEach(t=>{ const my=klY((t[0]+t[1])/2);
       wandMal(x1,x1+WAND,t[0],t[1],glasig(x1+WAND/2,my,xc,my)); });
     const eA=anschluss(fuss,idx,xc,ya+e/2)?e:0, eB=anschluss(fuss,idx,xc,yb-e/2)?e:0;
+    if(eA) eckeMerken(xc,ya+e); if(eB) eckeMerken(xc,yb-e);
     L.st.forEach((s,i)=>{ s.ta=s.a-(i?0:eB); s.tb=s.b+(i===n-1?eA:0);
       s.kw=wasserBox(x0,x1,Y3(s.tb),Y3(s.ta),zv(s.h0),
       {kA:(i===n-1)?(eA>0):true, kB:(i===0)?(eB>0):true}); }); } }
@@ -1470,8 +1512,9 @@ function modellMalen(g,m){
     bx0=Math.min(bx0,T.pumpe.x0); bx1=Math.max(bx1,T.pumpe.x1);
     by0=Math.min(by0,pyc0-CHB/2); by1=Math.max(by1,pyc0+CHB/2);
     if(bx1>bx0) quader(bx0-WAND,bx1+WAND,by0-WAND,by1+WAND,-0.26,0,'#cfd8e3','#aab8c7',0.8); }
-  WSAM=new Map(); WFUSS=fuss;
+  WSAM=new Map(); WFUSS=fuss; ECKEN=[];
   LF.forEach((L,i)=>{ WSELF=i; laufBauen(L,fuss,i); });
+  ECKEN.forEach(k=>{ k.arme=armeAn(LF,k.x,k.y); });
   WFUSS=null; WSELF=-1; wandSpuelen();
   T.r.forEach(bauteilBauen);
   const p=T.pumpe, pyc=Y3(p.y);
@@ -1548,6 +1591,7 @@ function modellMalen(g,m){
       const z=oben?spiegel+0.03:spiegel*(0.12+0.76*((i*0.3819660113)%1));
       const w=ta+t*Lt;
       const p=s.waag?[w,Y3(s.q)+wa+fq*s.br,z]:[s.q+wa+fq*s.br,Y3(w),z];
+      if(!gehrung(p,s.waag)) continue;          /* die Ecke gehoert hier dem anderen Lauf */
       wasserKaesten(st,p,s.kw).forEach(k=>punkt(p,rad,tFarbe,k)); } });
   /* Die Koerper zweimal - einmal je Auge - und mit "multiply" uebereinander.
      Die Beschriftung kommt danach nur einmal und ohne Versatz: sie liegt damit in der
