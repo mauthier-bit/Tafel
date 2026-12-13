@@ -5910,6 +5910,13 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   trennt ihn keine Achse, die Reihenfolge wäre beliebig, und der Pfeil verschwand im eigenen
   Wasser. Deshalb nimmt `marke(p,mal,k)` jetzt wie `punkt` einen fertigen Kasten entgegen.
   Standardmäßig sind die Pfeile **aus** (Zahnrad).
+  **Die Bälle** ebenso: Sie schwimmen im Wasser ihres Abschnitts und liegen in dessen Kasten
+  (`o.kw` aus `ballOrt`), die Energiebeschriftung mit ihnen – ist der Ball verdeckt, fehlt auch
+  die Zahl. Der Ball, den die Pumpe gerade hebt, gehört in den **Pumpenkasten** (`T.pumpe.k`):
+  Dort gibt es kein Wasser, und ein eigener Punktkasten mitten in der Pumpe wäre von ihr durch
+  keine Achse zu trennen gewesen – der Ball verschwand. Gemessen über 24 Blickrichtungen: in der
+  Rinne überall sichtbar und ohne Sprung, in der Pumpe sichtbar außer in den sechs Richtungen,
+  aus denen das ganze Rinnensystem davor liegt (ein sauberer Übergang, kein Flackern).
   **Auswahlzeile:** Ein `<select>` behält nach der Wahl den Fokus, und ein Tipp auf die
   Zeichenfläche nimmt ihn ihm nicht ab. `setzeAuswahl` ließ die Liste deshalb unverändert – sie
   zeigte noch das vorige Bauteil, und wer dieselbe Art noch einmal wählte, löste gar kein `change`

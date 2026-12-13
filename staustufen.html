@@ -1298,7 +1298,7 @@ function ballOrt(weg,dau,t,T){
     const h=(s.vor>0)?(s.h0+(s.h1-s.h0)*u):(s.h1+(s.h0-s.h1)*u);
     const q0=querMitte(weg[(i-1+weg.length)%weg.length]), q1=querMitte(s), q2=querMitte(weg[(i+1)%weg.length]);
     const quer=(u<0.5)?(q0+(q1-q0)*(u+0.5)):(q1+(q2-q1)*(u-0.5));
-    return {p:s.waag?[w,Y3(s.q)+quer,zv(h)+0.14]:[s.q+quer,Y3(w),zv(h)+0.14], h:h}; }
+    return {p:s.waag?[w,Y3(s.q)+quer,zv(h)+0.14]:[s.q+quer,Y3(w),zv(h)+0.14], h:h, kw:s.kw}; }
   /* Am Minuspol angekommen: leer, und er gleitet in die Pumpe hinein. */
   const u=Math.max(0,Math.min(1,t/SCHLUCK));
   const px=T.pumpe.x1+(T.pumpe.x0-T.pumpe.x1)*0.34*u;
@@ -1382,7 +1382,10 @@ function modellMalen(g,m){
   WFUSS=null; WSELF=-1; wandSpuelen();
   T.r.forEach(bauteilBauen);
   const p=T.pumpe, pyc=Y3(p.y);
-  quader(p.x0,p.x1,pyc-CHB/2,pyc+CHB/2,0,ZMAX+0.35,'#e2e8f0','#94a3b8',1,1);
+  /* Den Kasten merken: Der Ball, den die Pumpe hebt, gehoert hinein - dort gibt es kein
+     Wasser, in dem er schwimmen koennte. Mit einem eigenen Punktkasten mitten in der Pumpe
+     trennte ihn keine Achse von ihr, die Reihenfolge waere beliebig - und er verschwand. */
+  T.pumpe.k=quader(p.x0,p.x1,pyc-CHB/2,pyc+CHB/2,0,ZMAX+0.35,'#e2e8f0','#94a3b8',1,1);
   /* Der Ausschnitt kommt aus den wirklich gezeichneten Flaechen - sonst bleibt viel Rand leer */
   let mnX=1e9,mxX=-1e9,mnY=1e9,mxY=-1e9,tMn=1e9,tMx=-1e9;
   const merk=p2=>{ const X=dot3(Br,p2), Y=dot3(Bu,p2), t=tiefe(p2);
@@ -1512,6 +1515,44 @@ function modellMalen(g,m){
       g2.fillStyle='rgba(255,255,255,.93)'; g2.strokeStyle=C_U; g2.lineWidth=1.8;
       g2.beginPath(); g2.rect(M[0]-bw2/2,M[1]-fs*0.85,bw2,fs*1.7); g2.fill(); g2.stroke(); g2.restore();
       txt(g2,txt2,M[0],M[1],C_U,fs,true); }]); });
+  /* ---- Die Baelle schwimmen im Wasser und gehoeren deshalb ebenfalls in die
+         Tiefensortierung: in den Kasten des Abschnitts, in dem sie gerade sind (o.kw) - so
+         wie die Teilchen und die Strompfeile. Bis v991 wurden sie zum Schluss ueber das
+         fertige Bild gemalt und lagen damit auch vor Waenden, hinter denen sie stecken.
+         In der Pumpe gibt es kein Wasser; dort bekommt der Ball einen eigenen Kasten an
+         seinem Ort. Wer am Minuspol angekommen ist, faellt aus der Liste. ---- */
+  if(BAELLE.length){
+    const rr=Math.max(5,SK*0.115), Q=D.ballQ||1, ZYK=wegZyklus(WEGE);
+    BAELLE.forEach((ba,bi)=>{
+      const nr=((ba.runde%1e9)+1e9)%1e9;
+      const weg=D.eOn ? WEGE[ZYK[nr%ZYK.length]] : WEGE[nr%WEGE.length];
+      const dau=weg.map(w=>Math.max(0.06,w.L/Math.max(0.02,w.v*vs)));
+      ba.ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT+SCHLUCK;
+      const o=ballOrt(weg,dau,Math.min(ba.t,ba.ges),T);
+      const gr=Math.max(0.04,o.gross==null?1:o.gross), rb=rr*gr;
+      ba.h=o.h; ba.imHub=(ba.t<PUMPZEIT);
+      ba.weg=weg; ba.ab=D.eOn?abgegeben(weg,o.h,ba.imHub):null;
+      /* Die Marke auf der Skala steht neben dem Modell - sie gehoert zur Skala, nicht ins Wasser. */
+      if(D.skala&&gr>0.5) marken.push([[xSk,Y3(T.yB)-CHB/2,zv(o.h)],g2=>{
+        const sq=P2([xSk,Y3(T.yB)-CHB/2,zv(o.h)]);
+        g2.save(); g2.beginPath(); g2.arc(sq[0],sq[1],Math.max(3,SK*0.05),0,7);
+        g2.fillStyle=C_BALL; g2.fill(); g2.restore(); }]);
+      /* P2 erst beim Malen: im Rot-Gruen-Bild zeichnet jedes Auge mit eigenem Versatz. */
+      marke(o.p,g2=>{ const q=P2(o.p);
+        g2.save(); g2.beginPath(); g2.arc(q[0],q[1],rb,0,7); g2.fillStyle=C_BALL; g2.fill();
+        g2.lineWidth=Math.max(1.6,rb*0.26); g2.strokeStyle='#fff'; g2.stroke(); g2.restore();
+        /* Beschriftet wird nur der vorderste Ball - bei mehreren laegen die Zahlen sonst
+           uebereinander. Die uebrigen bleiben Punkte und zeigen den Strom als Folge von Ladungen. */
+        if(D.zE && bi===0 && gr>0.5){
+          halo(g2,'E = '+eS(Q*o.h),q[0],q[1]-rb-fs*0.72,C_BALL,fs,true);
+          halo(g2,mech()?(zahl(Q,2)+' l · '+zahl(o.h*10,1)+' cm'):(zahl(Q,2)+' C · '+zahl(o.h,2)+' V'),
+               q[0],q[1]-rb-fs*1.80,C_BALL,fs*0.80,false); } },o.kw||T.pumpe.k); });
+    /* Wer in der Pumpe verschwunden ist, hat seine ganze Energie abgegeben - sie wird den
+       Bauteilen auf seinem Weg endgueltig gutgeschrieben. */
+    BAELLE=BAELLE.filter(ba=>{ if(ba.t<ba.ges) return true;
+      if(D.eOn&&ba.hz&&ba.weg) abgegeben(ba.weg,-1e9,false).forEach((dU,id)=>
+        EKONTO.set(id,(EKONTO.get(id)||0)+Q*dU));
+      return false; }); }
   /* Die Strompfeile liegen im Wasser ihrer Rinne und gehoeren deshalb ebenfalls in die
      Tiefensortierung: Liegt die Rinne hinten, muss ihr Pfeil hinter der vorderen Wand
      verschwinden. Bis v990 wurden sie - wie zuvor die Fuehler der Hoehenmessgeraete - erst
@@ -1564,36 +1605,6 @@ function modellMalen(g,m){
     halo(g,bes,nq[0],nq[1],D.sel===r.n.id?'#ea580c':(art==='zae'?C_I:C_R),fs,true);
     if(art==='rad'&&D.zP) halo(g,'P = '+pS(e.U*e.I),nq[0],nq[1]+fs*1.15,C_P,fs*0.95,true);
     });
-  /* ---- Die Baelle liegen als Marken ueber dem Bild: sie sollen nie hinter einer Wand
-         verschwinden. Wer am Minuspol angekommen ist, faellt aus der Liste. ---- */
-  if(BAELLE.length){
-    const rr=Math.max(5,SK*0.115), Q=D.ballQ||1, ZYK=wegZyklus(WEGE);
-    BAELLE.forEach((ba,bi)=>{
-      const nr=((ba.runde%1e9)+1e9)%1e9;
-      const weg=D.eOn ? WEGE[ZYK[nr%ZYK.length]] : WEGE[nr%WEGE.length];
-      const dau=weg.map(w=>Math.max(0.06,w.L/Math.max(0.02,w.v*vs)));
-      ba.ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT+SCHLUCK;
-      const o=ballOrt(weg,dau,Math.min(ba.t,ba.ges),T), q=P2(o.p);
-      const gr=Math.max(0.04,o.gross==null?1:o.gross), rb=rr*gr;
-      ba.h=o.h; ba.imHub=(ba.t<PUMPZEIT);
-      ba.weg=weg; ba.ab=D.eOn?abgegeben(weg,o.h,ba.imHub):null;
-      if(D.skala&&gr>0.5){ const sq=P2([xSk,Y3(T.yB)-CHB/2,zv(o.h)]);
-        g.save(); g.beginPath(); g.arc(sq[0],sq[1],Math.max(3,SK*0.05),0,7);
-        g.fillStyle=C_BALL; g.fill(); g.restore(); }
-      g.save(); g.beginPath(); g.arc(q[0],q[1],rb,0,7); g.fillStyle=C_BALL; g.fill();
-      g.lineWidth=Math.max(1.6,rb*0.26); g.strokeStyle='#fff'; g.stroke(); g.restore();
-      /* Beschriftet wird nur der vorderste Ball - bei mehreren lägen die Zahlen sonst
-         übereinander. Die übrigen bleiben Punkte und zeigen den Strom als Folge von Ladungen. */
-      if(D.zE && bi===0 && gr>0.5){
-        halo(g,'E = '+eS(Q*o.h),q[0],q[1]-rb-fs*0.72,C_BALL,fs,true);
-        halo(g,mech()?(zahl(Q,2)+' l · '+zahl(o.h*10,1)+' cm'):(zahl(Q,2)+' C · '+zahl(o.h,2)+' V'),
-             q[0],q[1]-rb-fs*1.80,C_BALL,fs*0.80,false); } });
-    /* Wer in der Pumpe verschwunden ist, hat seine ganze Energie abgegeben - sie wird den
-       Bauteilen auf seinem Weg endgueltig gutgeschrieben. */
-    BAELLE=BAELLE.filter(ba=>{ if(ba.t<ba.ges) return true;
-      if(D.eOn&&ba.hz&&ba.weg) abgegeben(ba.weg,-1e9,false).forEach((dU,id)=>
-        EKONTO.set(id,(EKONTO.get(id)||0)+Q*dU));
-      return false; }); }
   if(D.eOn) eBalken();
 }
 
