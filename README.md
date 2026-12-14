@@ -3767,13 +3767,16 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     werden grün unterstrichen**, genauso wie die Dezimalen in der Tafel: drei Dezimalen, drei Nullen.
     Passt ein Bruch nicht genau in die Tafel (1/3), steht ein **≈** davor; die Ziffern werden dabei **abgeschnitten,
     nicht gerundet**, damit jede angezeigte Stelle stimmt (1/6 → 0,166666 statt 0,166667).
-  - **„Weg zum Bruch" (v999):** zeigt, wie aus dem Bruch eine Stufenzahl im Nenner wird. Gesucht ist immer die
+  - **„Weg zum Dezimalbruch" (v999):** zeigt, wie aus dem Bruch eine Stufenzahl im Nenner wird. Gesucht ist immer die
     **kleinste** Stufenzahl – deshalb wird **gekürzt, wo das geht**, und nur erweitert, wo es nicht anders geht
     (500/1000 = 5/10 „: 100 gekürzt", 3/4 = 75/100 „· 25 erweitert"). Geht beides nicht in einem Schritt, führt
     der Weg über den ganz gekürzten Bruch (6/8 = 3/4 = 75/100, weil der direkte Faktor 12,5 wäre).
     **Bricht der Dezimalbruch nicht ab**, steht darunter die **schriftliche Division**, Zeile für Zeile eingerückt
     wie an der Tafel; die **Periode ist grün und überstrichen**, und beim wiederkehrenden Rest steht
     „↑ derselbe Rest – ab hier wiederholt sich alles".
+    Die Division rechnet höchstens **40 Stellen** weit (`DIV_MAX`). Ist die Periode länger – 1/47 hat 46 Stellen –,
+    endet sie mit „…" und dem Hinweis, dass noch kein Rest doppelt aufgetreten ist; sonst sähe sie aus wie ein
+    abbrechender Dezimalbruch (v1001).
   - **Beispiele (v999):** unten neben „＋ Zeile" eine Auswahlliste mit erprobten Beispielen. Sie **richtet sich nach
     der Größe und danach, was eingeschaltet ist**: bei „Zahl" Stellenwerte und Dezimalbrüche, bei den Größen das
     Umwandeln, bei **Runden** Rundungsaufgaben mit passender Stelle (darunter „Knapp daneben": 0,96 – 0,94 – 0,95),
