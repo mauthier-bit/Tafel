@@ -10,9 +10,10 @@
   *{box-sizing:border-box;}
   html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#1f2430;overflow:hidden;-webkit-user-select:none;user-select:none;}
   #wrap{height:100%;display:flex;flex-direction:column;padding:10px;gap:8px;}
-  #types{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+  /* Die Leiste bricht um, statt waagerecht zu scrollen: Bei schmalem Fenster lag das
+     Zahnrad sonst ausserhalb und war nur durch Schieben zu erreichen. */
+  #types{display:flex;gap:6px;align-items:center;flex-wrap:wrap;row-gap:5px;}
   #types>*{flex:0 0 auto;}
-  #types::-webkit-scrollbar{height:4px;} #types::-webkit-scrollbar-thumb{background:#cfd6e0;border-radius:2px;}
   .tbtn{padding:7px 12px;border:1px solid #cfd6e0;border-radius:9px;background:#fff;font-size:14px;font-family:inherit;cursor:pointer;font-weight:600;}
   .tbtn.on{background:#3b82f6;color:#fff;border-color:#3b82f6;}
   /* Die Groessen stecken in einer Liste, damit die Zeile oben kurz bleibt. */
@@ -116,6 +117,7 @@
     background-size:100% 3px;background-repeat:no-repeat;background-position:left calc(100% - 3px);}
   /* verdeckte Tafelzelle: die Ziffern sind hier das Ergebnis */
   .dc.zu{background:#f8fafc;color:#94a3b8;}
+  .gz{font-weight:800;color:#15803d;padding:0 1px 0 3px;}
   /* ---------- Weg zum Bruch ---------- */
   .wegh{font-size:calc(var(--fs,22px)*0.56);font-weight:700;color:#64748b;
     background:#f1f5f9;border-radius:999px;padding:2px 9px;margin-left:5px;white-space:nowrap;}
@@ -602,7 +604,13 @@ function render(){ applyFont();
   const istZahl=data.type==='zahl';
   $('t-zahl').classList.toggle('on',istZahl);
   $('gsel').value=istZahl?'':data.type; $('gsel').classList.toggle('on',!istZahl);
-  $('t-misch').style.display=(data.type==='zahl')?'none':'';
+  /* Bei den Groessen zeigt der Knopf gemischte Einheiten (1 h 30 min), bei „Zahl" die
+     gemischte Zahl zum Bruch (3/2 = 1 1/2) - dort also nur, wenn der Bruch an ist. */
+  $('t-misch').style.display=(data.type==='zahl')?(data.bruch?'':'none'):'';
+  $('t-misch').textContent=(data.type==='zahl')?'gemischte Zahl':'gemischte Einheiten';
+  $('t-misch').title=(data.type==='zahl')
+    ? 'Unechte Br\u00fcche zus\u00e4tzlich als gemischte Zahl zeigen (3/2 = 1 1/2)'
+    : 'Wert zus\u00e4tzlich in gemischten Einheiten zeigen (z. B. 1 h 30 min)';
   $('t-misch').classList.toggle('on',!!data.misch);
   const isZ=data.type==='zahl'; $('t-pct').style.display=(isZ&&PCT_IDX()>=0)?'':'none'; $('t-pct').classList.toggle('on',isZ&&!!data.pct); const showPct=isZ&&!!data.pct&&PCT_IDX()>=0;
   $('t-null').classList.toggle('on',!!data.nullen);
@@ -846,6 +854,7 @@ function feldeBauen(val,rw,ri){
     [zi,ni].forEach(e=>{ e.onfocus=()=>e.select(); e.oninput=()=>{ quelleBruch(rw,zi,ni,ri); }; });
     f.appendChild(zi); f.appendChild(ni); br.appendChild(f); val.appendChild(br);
     /* --- der Weg: auf eine Stufenzahl gebracht, sonst schriftlich geteilt -- */
+    const gm=document.createElement('span'); gm.className='teil gem'; val.appendChild(gm);
     if(data.weg){ const w=document.createElement('span'); w.className='teil weg'; val.appendChild(w); } }
 }
 function gleich(){ const g=document.createElement('span'); g.className='gl'; g.textContent='='; return g; }
@@ -931,6 +940,9 @@ function updateVals(){ zellenMalen(); const units=UNITS[data.type];
          Dezimalen markiert hat. Dieselbe Farbe und Staerke wie dort, damit der
          Zusammenhang ins Auge faellt: drei Dezimalen, drei Nullen. */
       nennerMarke(ni,rw,zuBruch); }
+    /* die gemischte Zahl - nur bei einem unechten Bruch, sonst gaebe es nichts zu zeigen */
+    const gm=el.querySelector('.gem');
+    if(gm) gm.innerHTML=(rw.zu?'':gemischtHtml(rw));
     /* der Weg zum Bruch */
     const w=el.querySelector('.weg');
     if(w) w.innerHTML=(rw.zu?'':wegText(rw)); });
@@ -944,6 +956,18 @@ function bruchVon(rw){
   const f=fracOf(rw.dig); if(!f) return null;
   return {n:parseInt(f.num,10)||0, d:parseInt(f.den,10)||1}; }
 const bruchHtml=(z,n)=>'<span class="frac"><span>'+z+'</span><span>'+n+'</span></span>';
+/* Die gemischte Zahl zu einem unechten Bruch: 7/4 = 1 3/4. Der ganze Teil steht gross
+   davor, der Rest als Bruch dahinter - so wie man es schreibt. Bei einem echten Bruch
+   (Z\u00e4hler kleiner als Nenner) gibt es nichts zu zeigen. */
+function gemischtHtml(rw){
+  if(!data.misch||data.type!=='zahl'||!data.bruch) return '';
+  const b=bruchVon(rw); if(!b||!b.d) return '';
+  const neg=(b.n<0)!==(b.d<0), z=Math.abs(b.n), n=Math.abs(b.d);
+  if(!n||z<n) return '';
+  const ganz=Math.floor(z/n), rest=z-ganz*n;
+  const vor=(neg?'-':'')+ganz;
+  if(!rest) return '<span class="gl">=</span><span class="gz">'+vor+'</span>';
+  return '<span class="gl">=</span><span class="gz">'+vor+'</span>'+bruchHtml(rest,n); }
 /* Der kurze Weg in der Zeile: auf einen Nenner als Stufenzahl gebracht. Gesucht ist immer
    die KLEINSTE Stufenzahl, die geht - dann wird gekuerzt, wo gekuerzt werden kann, und nur
    erweitert, wo es nicht anders geht (aus 500/1000 wird 5/10, nicht 1/2 und zurueck).
@@ -1145,6 +1169,9 @@ const BSP_BRUCH={
     {n:'Bruch \u2192 Dezimalbruch (6)',  z:[{z:'1',n:'2'},{z:'1',n:'4'},{z:'3',n:'4'}]},
     {n:'Erweitern auf Stufenzahl (6)', z:[{z:'3',n:'4'},{z:'1',n:'8'},{z:'2',n:'5'}]},
     {n:'K\u00fcrzen auf Stufenzahl (6)',  z:[{z:'500',n:'1000'},{z:'250',n:'1000'},{z:'60',n:'200'}]},
+    /* Gemischte Zahlen: als unechter Bruch geschrieben, damit die Tafel sie fassen kann -
+       1½ = 3/2 = 1,5. Der Vorkommateil steht links vom Komma, der Rest rechts. */
+    {n:'Gemischte Zahlen (6)',    z:[{z:'3',n:'2'},{z:'7',n:'4'},{z:'11',n:'5'}]},
     {n:'Periodisch (6)',          z:[{z:'1',n:'3'},{z:'1',n:'6'},{z:'1',n:'7'}]},
     {n:'Geht es oder nicht? (6)', z:[{z:'1',n:'8'},{z:'1',n:'12'},{z:'7',n:'20'}]}
   ]

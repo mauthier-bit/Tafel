@@ -3778,7 +3778,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     der Größe und danach, was eingeschaltet ist**: bei „Zahl" Stellenwerte und Dezimalbrüche, bei den Größen das
     Umwandeln, bei **Runden** Rundungsaufgaben mit passender Stelle (darunter „Knapp daneben": 0,96 – 0,94 – 0,95),
     bei **Zehnerpotenz** Millionen, Tausender, Tausendstel und Zehntausendstel, bei **Bruch** das Umwandeln in beide
-    Richtungen, Erweitern, Kürzen und periodische Brüche.
+    Richtungen, Erweitern, Kürzen, **gemischte Zahlen** und periodische Brüche.
+  - **Gemischte Zahlen (v1000):** Ist bei „Zahl" der **Bruch** eingeschaltet, erscheint der Knopf
+    **„gemischte Zahl"** (bei den Größen heißt derselbe Knopf weiter „gemischte Einheiten"). Er zeigt zu einem
+    **unechten Bruch** die gemischte Schreibweise: **1,5 = 3/2 = 1½ = 15/10**. Bei einem echten Bruch steht dort
+    nichts, bei einem ganzzahligen nur die ganze Zahl (4/2 = 2). Dazu das Beispiel **„Gemischte Zahlen"**
+    (3/2, 7/4, 11/5).
+    Die Knopfzeile **bricht jetzt um**, statt waagerecht zu scrollen – bei schmalem Fenster lag das Zahnrad sonst
+    außerhalb; auf dem iPad quer (1180 px) bleibt sie einzeilig.
   - **Zeit** (Spalten **d · h · min · s** mit je zwei Ziffern, dazu **1/10 s** und **1/100 s**)
     rechnet nicht in Zehnern, sondern mit 24 und 60 – deshalb gibt es hier **kein Komma** in der
     Tafel: Ein Tipp auf eine Einheit sagt, **in welcher Einheit** der Wert herauskommen soll
