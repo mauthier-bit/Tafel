@@ -3765,6 +3765,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Markierung nimmt der Bruch so viele Nachkommastellen, wie wirklich belegt sind (0,25 = 25/100). Mit Markierung
     legt die angetippte Stelle den Nenner fest (h → 100, t → 1000 …) – und **die Nullen der Stufenzahl im Nenner
     werden grün unterstrichen**, genauso wie die Dezimalen in der Tafel: drei Dezimalen, drei Nullen.
+    Seit v1002 ist der Dreiklang vollständig: Grün sind **nur die Dezimalen** (die Stellen ab den Einern gehören
+    nicht dazu, sie zählen beim Nenner nicht mit), und **auch im Dezimalbruch** stehen die Dezimalen grün
+    unterstrichen – mit **ergänzten Endnullen**, damit es so viele sind, wie die Markierung verlangt
+    (bei Tausendsteln wird aus 0,5 die Zahl 0,500 = 500/1000). Hat die Zahl mehr Stellen als markiert, ist nur der
+    markierte Teil grün (0,1234 bei Hundertsteln → nur „12").
     Passt ein Bruch nicht genau in die Tafel (1/3), steht ein **≈** davor; die Ziffern werden dabei **abgeschnitten,
     nicht gerundet**, damit jede angezeigte Stelle stimmt (1/6 → 0,166666 statt 0,166667).
   - **„Weg zum Dezimalbruch" (v999):** zeigt, wie aus dem Bruch eine Stufenzahl im Nenner wird. Gesucht ist immer die

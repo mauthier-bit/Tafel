@@ -107,6 +107,14 @@
   .frac.ein .win:focus{border-color:#16a34a;}
   .frac.ein .bzin{border-bottom-left-radius:0;border-bottom-right-radius:0;}
   .frac.ein .bnin{border-top:2px solid #15803d;border-top-left-radius:0;border-top-right-radius:0;margin-top:-1px;}
+  /* Die Dezimalen im Dezimalbruch gruen unterstreichen - von --da bis --db, gerechnet
+     vom Anfang des Textes, der in der Mitte des Feldes steht. */
+  .dezin.mkd{background-image:linear-gradient(to right,
+      transparent calc(50% - (var(--dl) * 0.5ch) + (var(--da) * 1ch)),
+      #16a34a     calc(50% - (var(--dl) * 0.5ch) + (var(--da) * 1ch)),
+      #16a34a     calc(50% - (var(--dl) * 0.5ch) + (var(--db) * 1ch)),
+      transparent calc(50% - (var(--dl) * 0.5ch) + (var(--db) * 1ch)));
+    background-size:100% 3px;background-repeat:no-repeat;background-position:left calc(100% - 3px);}
   /* Die Nullen der Stufenzahl gruen unterstreichen - genau unter ihnen, weil die Ziffern
      gleich breit stehen. --nl = Laenge des Nenners, --nk = wie viele Nullen hinten. */
   .bnin.mkn{background-image:linear-gradient(to right,
@@ -634,7 +642,10 @@ function render(){ applyFont();
      viele Nachkommastellen, wie wirklich belegt sind. */
   $('t-bruch').style.display=isZ?'':'none'; $('t-bruch').classList.toggle('on',isZ&&!!data.bruch);
   $('t-weg').style.display=(isZ&&!!data.bruch&&!fest())?'':'none'; $('t-weg').classList.toggle('on',!!data.weg);
+  /* Markiert werden nur die Dezimalen - die Stellen ab den Einern gehoeren nicht dazu,
+     sie zaehlen beim Nenner nicht mit. Die Untergrenze ist deshalb EIDX(). */
   const mk=(isZ&&data.mark!==null)?data.mark:-1;
+  const mkVon=EIDX();
   bspFuellen();
   const units=UNITS[data.type]; const wrap=$('tafel'); wrap.innerHTML='';
   // Kopfzeile
@@ -647,7 +658,7 @@ function render(){ applyFont();
   augA.title=alleZu?'Alle Ergebnisse wieder zeigen':'Alle Ergebnisse verdecken';
   augA.onclick=()=>{ const zu=!alleZu; data.rows.forEach(r=>r.zu=zu); render(); sync(); };
   lead0.appendChild(augA); head.appendChild(lead0);
-  units.forEach((u,ui)=>{ const g=document.createElement('div'); g.className='ugroup'+(ui===data.unitIndex?' sel':'')+(ui<=mk?' mk':'');
+  units.forEach((u,ui)=>{ const g=document.createElement('div'); g.className='ugroup'+(ui===data.unitIndex?' sel':'')+((ui>mkVon&&ui<=mk)?' mk':'');
     const h=document.createElement('div'); h.className='uhead'; h.style.width=(u[1]*cellW())+'px'; h.innerHTML=u[0]; h.onclick=()=>{ if(data.type==='zahl'){ data.mark=(data.mark===ui)?null:ui; render(); sync(); return; } data.unitIndex=ui; render(); sync(); };
     g.appendChild(h); head.appendChild(g);
     if(ui===data.unitIndex&&data.type!=='zeit'){ const cm=document.createElement('div'); cm.className='comma head'; cm.textContent='▾'; head.appendChild(cm); }
@@ -660,7 +671,7 @@ function render(){ applyFont();
     aug.title=rw.zu?'Ergebnis dieser Zeile wieder zeigen':'Ergebnis dieser Zeile verdecken – so bleibt die Zeile eine Aufgabe';
     aug.onclick=()=>{ rw.zu=!rw.zu; render(); sync(); };
     lead.appendChild(aug); row.appendChild(lead);
-    units.forEach((u,ui)=>{ const g=document.createElement('div'); g.className='ugroup'+(ui===data.unitIndex?' sel':'')+(ui<=mk?' mk':'');
+    units.forEach((u,ui)=>{ const g=document.createElement('div'); g.className='ugroup'+(ui===data.unitIndex?' sel':'')+((ui>mkVon&&ui<=mk)?' mk':'');
       const dg=document.createElement('div'); dg.className='udigits';
       for(let k=0;k<u[1];k++){ const c=col; const inp=document.createElement('input');
         /* Bei Geld steht die ganze Euro-Zahl unter einem Kopf - alle drei Stellen ein Strich. */
@@ -925,8 +936,9 @@ function updateVals(){ zellenMalen(); const units=UNITS[data.type];
       di.placeholder=zuDez?'?':'';
       di.readOnly=zuDez;
       if(zuDez){ if(document.activeElement!==di) di.value=''; weiteSetzen(di,'??'); }
-      else if(rw.q==='dez'){ feldSetzen(di,rw.dez); }
-      else feldSetzen(di,rowValue(rw.dig));
+      else if(rw.q==='dez'){ feldSetzen(di,dezAufMarke(rw.dez)); }
+      else feldSetzen(di,dezAufMarke(rowValue(rw.dig)));
+      dezMarke(di,rw,zuDez);
       const b=el.querySelector('.einheit'); if(b) b.textContent=units[data.unitIndex][0].replace(/<[^>]*>/g,''); }
     /* gemischte Einheiten und Prozent */
     const mi=el.querySelector('.misch');
@@ -1058,6 +1070,41 @@ function divHtml(rw){
       +' Stellen, hier ist also noch kein Rest doppelt aufgetreten.</div>'
     : '';
   return '<div class="divkopf">'+kopf+'</div>'+zeilen+fuss; }
+/* Wie viele Dezimalen gehoeren zur angetippten Stelle? Zehntel = 1, Hundertstel = 2, ...
+   Ohne Markierung oder bei einer Stelle vor dem Komma: keine. */
+function markTiefe(){
+  if(data.type!=='zahl'||data.mark===null||data.mark===undefined) return 0;
+  const t=data.mark-EIDX();
+  return t>0?t:0; }
+/* Endnullen ergaenzen, damit so viele Dezimalen dastehen, wie die Markierung verlangt:
+   bei Tausendsteln wird aus 0,5 die Zahl 0,500 - drei Dezimalen, drei Nullen im Nenner.
+   Hat die Zahl schon mehr Stellen, bleibt sie, wie sie ist. */
+function dezAufMarke(txt){
+  const tiefe=markTiefe(); if(!tiefe) return txt;
+  let t=String(txt==null?'':txt);
+  if(!t||t==='?') return t;
+  if(!/^-?\d*(,\d*)?$/.test(t)) return t;        /* nichts anfassen, was keine Zahl ist */
+  if(t.indexOf(',')<0) t+=',';
+  const nach=t.length-t.indexOf(',')-1;
+  if(nach>=tiefe) return t.replace(/,$/,'');
+  return t+'0'.repeat(tiefe-nach); }
+/* Die gruene Unterstreichung im Dezimalbruch - unter denselben Stellen, die in der Tafel
+   gruen sind. Gerechnet wird vom Komma aus, nicht vom Ende: Steht die Markierung auf
+   Hundertsteln und die Zahl hat vier Dezimalen, sind nur die ersten beiden gruen.
+   Die Ziffern stehen gleich breit (tabular-nums), eine ist also genau 1ch. */
+function dezMarke(di,rw,zu){
+  const tiefe=markTiefe();
+  const txt=di.value||'';
+  const k=txt.indexOf(',');
+  const an=tiefe>0&&!zu&&k>=0;
+  /* Beim Tippen im Feld selbst stoert ein Strich, der der Eingabe hinterherlaeuft -
+     aber nur dann: Wer den Dezimalbruch geschrieben hat, soll den Vergleich sehen. */
+  di.classList.toggle('mkd',an&&document.activeElement!==di);
+  if(!an) return;
+  const von=k+1, bis=Math.min(txt.length,von+tiefe);
+  di.style.setProperty('--dl',String(txt.length));
+  di.style.setProperty('--da',String(von));
+  di.style.setProperty('--db',String(bis)); }
 /* Die gruene Unterstreichung unter den Nullen des Nenners. Sie sitzt genau unter den
    Nullen, weil im Bruch Ziffern gleich breit stehen (tabular-nums = 1ch je Ziffer). */
 function nennerMarke(ni,rw,zu){

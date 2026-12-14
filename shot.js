@@ -35,9 +35,41 @@ function verlauf(g,cs,r,rad,rrect){
       if(u==='px') return v; if(u==='mm') return v*96/25.4; if(u==='cm') return v*96/2.54;
       if(u==='in') return v*96; if(u==='pt') return v*96/72; if(u==='pc') return v*16;
       if(u==='q') return v*96/101.6; if(u==='%') return v/100*laenge; return v; };
+    /* Ein calc() ist EINE Position, auch wenn mehrere Zahlen darin stehen: aus
+       „calc(50% + 15px)" wurden sonst zwei Stopps bei 50% und bei 15px, und der Verlauf
+       sass an der falschen Stelle. Der Browser hat var() und ch hier schon ausgerechnet,
+       uebrig bleiben Summen aus % und px. */
+    const calcWert=(txt)=>{
+      const innen=txt.replace(/^calc\(/i,'').replace(/\)\s*$/,'');
+      if(/[*/]/.test(innen)) return null;   /* nicht ausgerechnet - lieber nichts behaupten */
+      let summe=0, vz=1, hat=false;
+      const re=/([+-])(?=\s)|(-?[\d.]+)(px|mm|cm|in|pt|pc|q|%)/gi;
+      let m;
+      while((m=re.exec(innen))){
+        if(m[1]){ vz=(m[1]==='-')?-1:1; }
+        else { summe+=vz*inPx(m[2],m[3]); vz=1; hat=true; } }
+      return hat?summe:null; };
+    /* Die Positionen eines Stopps trennen - calc(...) bleibt dabei ein Stueck. */
+    const posStuecke=(rest)=>{
+      const out=[]; let i=0;
+      while(i<rest.length){
+        while(i<rest.length&&/[\s,]/.test(rest[i])) i++;
+        if(i>=rest.length) break;
+        if(/^calc\(/i.test(rest.slice(i))){
+          let tiefe=0, j=i;
+          for(; j<rest.length; j++){ if(rest[j]==='(') tiefe++;
+            else if(rest[j]===')'){ tiefe--; if(!tiefe){ j++; break; } } }
+          out.push(rest.slice(i,j)); i=j; }
+        else { let j=i; while(j<rest.length&&!/[\s,]/.test(rest[j])) j++;
+          out.push(rest.slice(i,j)); i=j; } }
+      return out; };
     const stops=[];
     teile.forEach(t=>{ const c=/^(rgba?\([^)]*\)|#[0-9a-f]{3,8}|[a-z]+)/i.exec(t); if(!c) return;
-      const pos=[...t.slice(c[0].length).matchAll(/(-?[\d.]+)(px|mm|cm|in|pt|pc|q|%)/gi)].map(x=>inPx(x[1],x[2]));
+      const pos=[];
+      posStuecke(t.slice(c[0].length)).forEach(st=>{
+        if(/^calc\(/i.test(st)){ const v=calcWert(st); if(v!=null) pos.push(v); return; }
+        const e=/^(-?[\d.]+)(px|mm|cm|in|pt|pc|q|%)$/i.exec(st);
+        if(e) pos.push(inPx(e[1],e[2])); });
       if(pos.length) pos.forEach(pp=>stops.push({c:c[0],p:pp})); else stops.push({c:c[0],p:null}); });
     if(stops.length<2) return false;
     const letzte=stops[stops.length-1].p;
