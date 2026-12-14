@@ -3755,7 +3755,30 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Browser und wird mit dem Projekt gespeichert. Ändert man den Bereich der Größe, die gerade in
     der Tafel steht, **fangen ihre Zeilen leer an** – die Ziffern würden sonst plötzlich etwas
     anderes bedeuten. Ist eine Einheit die **größte** der Tafel, bleibt sie frei eintippbar (ohne
-    Stunden-Spalte sind auch **70 min** möglich). Im Zahl-Modus schaltet der Button **„%-Komma"** ein zweites (blaues) Komma an der Hundertstel-Stelle ein – dann erscheinen nach dem = beide Darstellungen, z. B. **1,025 = 102,5 %**. Bei „Zahl" reichen die Nachkommastellen jetzt bis **ht** und **m**. Tippt man auf eine Stelle (z. B. h), werden **die Zellen dieser und aller Stellen links davon grün unterstrichen** (die Kopfzeile bleibt unverändert); erst dann erscheint der Button **„Bruch"**, der die Zahl als Bruch mit der markierten Stelle als Nenner zeigt (h → Nenner 100, t → 1000 …; der Bruchstrich ist so lang wie die längere der beiden Zahlen). Erneutes Tippen hebt die Markierung auf.
+    Stunden-Spalte sind auch **70 min** möglich). Im Zahl-Modus schaltet der Button **„%-Komma"** ein zweites (blaues) Komma an der Hundertstel-Stelle ein – dann erscheinen nach dem = beide Darstellungen, z. B. **1,025 = 102,5 %**. Bei „Zahl" reichen die Nachkommastellen jetzt bis **ht** und **m**. Tippt man auf eine Stelle (z. B. h), werden **die Zellen dieser und aller Stellen links davon grün unterstrichen** (die Kopfzeile bleibt unverändert). Erneutes Tippen hebt die Markierung auf.
+  - **Drei Eingabewege (v999):** Nicht mehr nur Ziffern in die Tafel – **rechts lässt sich auch der Dezimalbruch
+    schreiben**, und bei eingeschaltetem **„Bruch"** zusätzlich **Zähler und Nenner**. Was geschrieben wird, ist die
+    Quelle; die beiden anderen Darstellungen rechnen sich daraus aus. Das **Auge** verdeckt genau die beiden
+    anderen – damit wird jede Richtung zur Aufgabe: „0,375 – trage es in die Tafel ein", „3/8 – wie heißt der
+    Dezimalbruch?" oder umgekehrt. Ein Tipp in die Tafel macht sie wieder zur Quelle.
+    Der Knopf **„Bruch"** steht jetzt **immer** zur Verfügung (vorher erst nach dem Antippen einer Stelle); ohne
+    Markierung nimmt der Bruch so viele Nachkommastellen, wie wirklich belegt sind (0,25 = 25/100). Mit Markierung
+    legt die angetippte Stelle den Nenner fest (h → 100, t → 1000 …) – und **die Nullen der Stufenzahl im Nenner
+    werden grün unterstrichen**, genauso wie die Dezimalen in der Tafel: drei Dezimalen, drei Nullen.
+    Passt ein Bruch nicht genau in die Tafel (1/3), steht ein **≈** davor; die Ziffern werden dabei **abgeschnitten,
+    nicht gerundet**, damit jede angezeigte Stelle stimmt (1/6 → 0,166666 statt 0,166667).
+  - **„Weg zum Bruch" (v999):** zeigt, wie aus dem Bruch eine Stufenzahl im Nenner wird. Gesucht ist immer die
+    **kleinste** Stufenzahl – deshalb wird **gekürzt, wo das geht**, und nur erweitert, wo es nicht anders geht
+    (500/1000 = 5/10 „: 100 gekürzt", 3/4 = 75/100 „· 25 erweitert"). Geht beides nicht in einem Schritt, führt
+    der Weg über den ganz gekürzten Bruch (6/8 = 3/4 = 75/100, weil der direkte Faktor 12,5 wäre).
+    **Bricht der Dezimalbruch nicht ab**, steht darunter die **schriftliche Division**, Zeile für Zeile eingerückt
+    wie an der Tafel; die **Periode ist grün und überstrichen**, und beim wiederkehrenden Rest steht
+    „↑ derselbe Rest – ab hier wiederholt sich alles".
+  - **Beispiele (v999):** unten neben „＋ Zeile" eine Auswahlliste mit erprobten Beispielen. Sie **richtet sich nach
+    der Größe und danach, was eingeschaltet ist**: bei „Zahl" Stellenwerte und Dezimalbrüche, bei den Größen das
+    Umwandeln, bei **Runden** Rundungsaufgaben mit passender Stelle (darunter „Knapp daneben": 0,96 – 0,94 – 0,95),
+    bei **Zehnerpotenz** Millionen, Tausender, Tausendstel und Zehntausendstel, bei **Bruch** das Umwandeln in beide
+    Richtungen, Erweitern, Kürzen und periodische Brüche.
   - **Zeit** (Spalten **d · h · min · s** mit je zwei Ziffern, dazu **1/10 s** und **1/100 s**)
     rechnet nicht in Zehnern, sondern mit 24 und 60 – deshalb gibt es hier **kein Komma** in der
     Tafel: Ein Tipp auf eine Einheit sagt, **in welcher Einheit** der Wert herauskommen soll
