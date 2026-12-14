@@ -334,7 +334,9 @@
       ><button class="btn" id="bBall"
         title="Schickt eine abgezählte Portion Wasser los - eine Ladung, die eine Runde mitschwimmt und dabei ihre Energie zeigt. Jeder Druck schickt einen weiteren.">+ Ball</button
       ><button class="btn" id="bEnergie"
-        title="Energietransport: einen Vorrat an Bällen festlegen und zusehen, wie die Energie die Batterie verlässt und in den Verbrauchern ankommt">Energie</button></span>
+        title="Energietransport: einen Vorrat an Bällen festlegen und zusehen, wie die Energie die Batterie verlässt und in den Verbrauchern ankommt">Energie</button
+      ><button class="btn" id="bStrom"
+        title="Stromstärke messen: Ein Vorrat an Bällen läuft im festen Takt los, an jedem Bauteil zählt eine Stoppuhr die durchgehenden Bälle - Ladung je Zeit">Strom</button></span>
     <label class="treg" id="tempoWrap" title="Tempo der Strömung: Mitte = Pause (Standbild), links rückwärts, rechts vorwärts. Kleine Werte zeigen die Vorgänge in Zeitlupe.">&#9201;
       <input type="range" id="tempo" min="-200" max="200" step="5" value="100">
       <b id="tempoTxt">1,0&#215;</b></label>
@@ -368,13 +370,14 @@
 
   <div id="eBox" hidden>
     <div id="eKopf">
-      <b>Energiebilanz</b>
+      <b id="eTitel">Energiebilanz</b>
       <span>Vorrat:</span>
       <button class="btn" id="eMin" title="ein Ball weniger im Vorrat">&#8722;</button>
       <b id="eZahl">10</b>
       <button class="btn" id="ePlus" title="ein Ball mehr im Vorrat">+</button>
       <span id="eRest"></span>
       <button class="btn" id="eNeu" title="Vorrat wieder auffüllen und die Bilanz von vorn beginnen">Vorrat füllen</button>
+      <button class="btn pri" id="sStart" title="Die Bälle im festen Takt losschicken und die Stoppuhren laufen lassen" hidden>Messung starten</button>
       <span class="sp"></span>
       <b id="eGes"></b>
     </div>
@@ -539,7 +542,7 @@ function standard(){ return { v:1, U:12,
   netz:{t:'reihe',k:[W(20),W(40)]},
   ansicht:'beides', sel:null,
   zR:true, zU:true, zI:true, zP:false, zE:true, qRechts:true, fliessen:true, niveau:true, hpfeile:true, skala:false, linien:true, zPumpe:true, zBauteil:true, pfeile:false, tabelle:true, rinne:1.15, weg:3.8,
-  ana:false, ballQ:1, vm:[], groessen:'el', eOn:false, eVorrat:10, eArt:'balken', tabAuf:true, tempo:1,
+  ana:false, ballQ:1, vm:[], groessen:'el', eOn:false, sOn:false, eVorrat:10, eArt:'balken', tabAuf:true, tempo:1,
   view:{az:-58,el:36,zoom:1,px:0,py:0},
   fontSize:15, edit:true }; }
 let D=standard();
@@ -553,6 +556,10 @@ const VORLAGEN=[
   ['p3','Parallel: 3 Widerstände', ()=>({U:12,netz:{t:'par',k:[W(20),W(30),W(60)]}})],
   ['g1','Gemischt: R₁ + (R₂ ∥ R₃)', ()=>({U:12,netz:{t:'reihe',k:[W(20),{t:'par',k:[W(30),W(60)]}]}})],
   ['g2','Gemischt: (R₁ ∥ R₂) + R₃', ()=>({U:12,netz:{t:'reihe',k:[{t:'par',k:[W(20),W(30)]},W(18)]}})],
+  /* 20 + 40 = 60 parallel zu 30 ergibt 20 Ohm: 0,6 A gesamt, davon 0,2 A durch den
+     Reihenzweig und 0,4 A durch R3 - ein Verhaeltnis von 1 zu 2, das sich gut messen laesst. */
+  ['g3','Gemischt: (R₁ + R₂) ∥ R₃',
+    ()=>({U:12,netz:{t:'par',k:[{t:'reihe',k:[W(20),W(40)]},W(30)]}})],
   ['et','Energietransport',
     ()=>({U:12,netz:{t:'reihe',k:[W(60,'rad')]},weg:11,zP:true})]
 ];
@@ -1440,6 +1447,101 @@ function ballOrt(weg,dau,t,T){
    Damit das stimmt, beginnt die Bilanz von vorn, sobald sich Spannung, Ladung, Vorrat
    oder die Schaltung aendern - die Baelle, die dann unterwegs sind, verschwinden dabei. */
 let EREST=0, EKONTO=new Map(), ESIG='', EDOM=null;
+/* ---- Stromstaerke messen: eine Stoppuhr je Bauteil ----
+   Die Baelle laufen im festen Takt los - nur dann misst die Uhr den Strom und nicht das
+   Tempo des Fingers. Der Takt ist dt = Q / I: Bei 1 C je Ball und 200 mA kommt alle 5 s
+   einer. An jedem Bauteil zaehlt eine Uhr, wie viele durchgehen; aus der Zeit zwischen dem
+   ersten und dem letzten ergibt sich wieder die Stromstaerke.
+   Wichtig: n Baelle haben n-1 Abstaende. Die Rate ist deshalb (n-1)/t, nicht n/t -
+   sonst kaeme bei 5 Baellen in 20 s 0,25/s heraus statt der richtigen 0,20/s. */
+let SZEIT=0, SNEXT=[], SUHR=new Map(), SSIG='', SLAEUFT=false, SWEGE=[];
+function sSig(){ return JSON.stringify([D.U,D.ballQ,D.eVorrat,
+  LISTE.map(n=>[n.id,artVon(n),n.R,n.auf]),JSON.stringify(D.netz)]); }
+function sPruef(){ const k=sSig(); if(k===SSIG) return; SSIG=k;
+  /* Wer waehrend der Messung an der Schaltung dreht, misst sonst zwei Zustaende
+     durcheinander. Dass die Messung dabei verfaellt, darf nicht stumm geschehen. */
+  const lief=SLAEUFT&&SUHR.size>0;
+  sNeu();
+  if(lief) meldung('Die Schaltung hat sich ge\u00e4ndert \u2013 die Messung beginnt von vorn.'); }
+function sNeu(){ SZEIT=0; SNEXT=[]; SUHR=new Map(); SLAEUFT=false;
+  EREST=D.eVorrat||0; if(D.sOn) BAELLE=[]; }
+/* Der Gesamttakt: Q / I durch die Batterie. Ohne Strom laeuft nichts.
+   Bei offenem Schalter rechnet das Modell mit einem riesigen Widerstand statt mit
+   unendlich - der Strom ist dann winzig, aber nicht null, und der Takt waere
+   1 666 666,7 s. Deshalb hier dieselbe Grenze wie bei rGesTxt. */
+function sTakt(){ if(!GES||GES.R>=1e6) return null;
+  const I=Math.abs(GES.I||0);
+  if(!(I>1e-9)) return null;
+  return (D.ballQ||1)/I; }
+/* ---- Warum JEDER Zweig seinen eigenen Takt braucht ----
+   Mit einem gemeinsamen Takt und gewichteter Verteilung liegen die Baelle eines Zweiges
+   nicht in gleichen Abstaenden: Bei 600 mA zu 400 mA und zehn Baellen mass die Uhr an R1
+   556 mA statt 600 mA. Gibt dagegen jeder Zweig alle Q / I_Zweig einen Ball ab, sind die
+   Abstaende dort exakt gleich - und die Uhr misst genau den Strom dieses Zweiges.
+   Der Strom eines Weges ist sein engster Abschnitt: Ein Weg durch die Parallelschaltung
+   fuehrt auch ueber die gemeinsame Leitung, dort traegt er aber nicht den ganzen Strom. */
+function sTakte(){ const Q=D.ballQ||1;
+  return SWEGE.map(p=>{ let m=1e9; p.forEach(q=>{ m=Math.min(m,Math.abs(q.I||0)); });
+    return (isFinite(m)&&m>1e-9)?(Q/m):null; }); }
+/* Welche Bauteile liegen auf dem Weg, und wann verlaesst der Ball jedes davon?
+   Gerechnet wird aus den Teilstrecken: Das Bauteil ist durchlaufen, sobald sein letzter
+   Abschnitt zu Ende ist. */
+function sDurchgaenge(weg,dau){
+  const aus=[]; let t=PUMPZEIT;
+  weg.forEach((q,i)=>{ t+=dau[i];
+    if(q.rid==null) return;
+    const vor=aus.find(o=>o.id===q.rid);
+    if(vor) vor.t=t; else aus.push({id:q.rid,t:t}); });
+  return aus; }
+/* Gebucht wird je Bauteil UND Weg. Ein Bauteil, durch das mehrere Zweige laufen - der
+   Reihenteil einer gemischten Schaltung, die Pumpe -, fuehrt die Summe der Zweigstroeme;
+   die liest man als Summe der Zweigraten ab, nicht als eine gemeinsame Spanne. Genau das
+   ist die Knotenregel. */
+function sBuchen(id,wi,zeit){
+  const k=id+'|'+wi, o=SUHR.get(k);
+  if(!o){ SUHR.set(k,{n:1,t0:zeit,t1:zeit}); return; }
+  o.n++; o.t1=zeit; }
+/* Ist die Messung zu Ende? Dann steht die Uhr still. */
+function sFertig(){ return D.sOn&&SLAEUFT&&EREST<=0&&!BAELLE.length; }
+/* Der Taktgeber: Solange der Vorrat reicht, geht alle dt Modellsekunden ein Ball los.
+   Nur so misst die Uhr den Strom - beim Loslassen von Hand maesse sie das Fingertempo.
+   Laeuft die Zeit rueckwaerts, beginnt die Messung von vorn: Baelle gingen dann in den
+   Vorrat zurueck und ihre Durchgaenge wuerden beim naechsten Lauf doppelt gezaehlt. */
+function sSchritt(dtf){
+  if(!D.sOn||!SLAEUFT) return;
+  if(dtf<0){ sNeu(); return; }
+  if(!(dtf>0)) return;
+  SZEIT+=dtf;
+  const takte=sTakte(); if(!takte.length) return;
+  /* Alle Zweige starten gemeinsam bei 0 und geben danach jeder in seinem Takt ab.
+     Der Vorrat ist gemeinsam: Der Zweig mit dem groesseren Strom verbraucht von selbst
+     mehr - das Verhaeltnis der Ballzahlen ist also das der Stroeme. */
+  if(!SNEXT.length) SNEXT=takte.map(()=>0);
+  let schutz=0;
+  while(EREST>0&&schutz++<400){
+    let i=-1, fr=1e18;
+    takte.forEach((dt,k)=>{ if(dt==null) return;
+      if(SNEXT[k]<=SZEIT&&SNEXT[k]<fr){ fr=SNEXT[k]; i=k; } });
+    if(i<0) break;
+    /* Der Ball ist schon unterwegs, wenn sein Takt vor diesem Bild lag. */
+    BAELLE.push({t:Math.max(0,SZEIT-fr),ges:1e9,runde:BALLRUNDE++,sz:true,wi:i,start:fr});
+    EREST--; SNEXT[i]=fr+takte[i]; } }
+/* Was eine Uhr anzeigt: Zahl der B\u00e4lle und Zeit, nach dem Stopp dazu die Rate.
+   Laufen mehrere Zweige durch dieses Bauteil, addieren sich ihre Raten. */
+function sText(id){
+  const teile=[]; SUHR.forEach((o,k)=>{ if(k.slice(0,id.length+1)===id+'|') teile.push(o); });
+  if(!teile.length) return null;
+  const fertig=sFertig(), Q=D.ballQ||1;
+  let n=0, von=1e18, bis=-1e18, rate=0, voll=true;
+  teile.forEach(o=>{ n+=o.n; von=Math.min(von,o.t0); bis=Math.max(bis,o.t1);
+    if(o.n>1) rate+=(o.n-1)/(o.t1-o.t0); else voll=false; });
+  const t=fertig?(bis-von):Math.max(0,SZEIT-von);
+  const zeile1=n+(n===1?' Ball':' B\u00e4lle')+' \u00b7 '+zahl(t,1)+' s';
+  if(!fertig||!voll||!(rate>1e-9)) return {z1:zeile1,z2:null};
+  /* Auf 0,1 mA gerundet: Das Addieren der Zweigraten laesst aus 1,0 A sonst 0,9999999
+     werden, und iS schreibt darunter in mA - aus 1 A wuerden 1000 mA. */
+  const I=Math.round(Q*rate*1e4)/1e4;
+  return {z1:zeile1,z2:'alle '+zahl(Q/I,1)+' s = '+iS(I)}; }
 const eGesamt=()=>(D.eVorrat||0)*(D.ballQ||1)*D.U;
 /* Tempo der Strömung: 1 = wie bisher, 0 = Standbild, negativ = rückwärts.
    Ein alter Zustand kennt das Feld nicht und läuft deshalb mit 1 weiter. */
@@ -1490,6 +1592,18 @@ function eBalken(){ const box=$('eBox'); if(box.hidden) return;
   $('eZahl').textContent=String(D.eVorrat||0);
   $('eRest').textContent='noch '+EREST+' im Vorrat';
   $('eGes').textContent='zusammen '+eS(summe)+' – die Summe bleibt gleich'; }
+/* Dieselbe Leiste im Strom-Modus: Vorrat, Startknopf und der Takt, in dem die Baelle
+   loslaufen. Die Balken bleiben hier leer - gemessen wird oben an den Bauteilen. */
+function sLeiste(){ const box=$('eBox'); if(box.hidden||!D.sOn) return;
+  $('eZahl').textContent=String(D.eVorrat||0);
+  const dt=sTakt();
+  $('eRest').textContent=SLAEUFT
+    ? (sFertig()?'Messung fertig':('noch '+EREST+' im Vorrat'))
+    : 'noch nicht gestartet';
+  $('eGes').textContent=(dt==null)
+    ? 'Es fließt kein Strom – die Bälle bleiben stehen.'
+    : ('Takt: alle '+zahl(dt,1)+' s ein Ball mit '+zahl(D.ballQ||1,2)+(mech()?' l':' C')
+       +' – das sind '+iS(Math.abs(GES.I||0))); }
 
 /* ---- Modell zeichnen ---- */
 let BLOCK3=[], TZEIT=0;
@@ -1562,6 +1676,7 @@ function modellMalen(g,m){
      Damit das Bild nicht hektisch wird, darf das Tempo hoechstens das Dreifache des frueheren
      betragen und nicht unter vier Fuenftel fallen. */
   const WEGE=alleWege(st,T), BWEG=WEGE[0];
+  SWEGE=WEGE;        /* der Taktgeber laeuft vor dem Zeichnen und braucht die Zweige */
   let troh=0; BWEG.forEach(q=>{ troh+=q.L/Math.max(1e-4,q.v); });
   /* Obergrenze: Das schnellste Wasser legt hoechstens 14 Einheiten je Sekunde zurueck -
      sonst flimmert es bei einem sehr engen Spalt. */
@@ -1676,13 +1791,23 @@ function modellMalen(g,m){
     const rr=Math.max(5,SK*0.115), Q=D.ballQ||1, ZYK=wegZyklus(WEGE);
     BAELLE.forEach((ba,bi)=>{
       const nr=((ba.runde%1e9)+1e9)%1e9;
-      const weg=D.eOn ? WEGE[ZYK[nr%ZYK.length]] : WEGE[nr%WEGE.length];
+      /* Im Strom-Modus hat der Taktgeber den Zweig schon bestimmt - jeder gibt in seinem
+         eigenen Takt ab. Bei der Energiebilanz verteilt der gewichtete Zyklus: Reihum
+         gingen durch 10 Ohm und 20 Ohm gleich viele Baelle, obwohl durch den kleineren
+         Widerstand der doppelte Strom fliesst. */
+      const weg=(D.sOn&&ba.wi!=null) ? (WEGE[ba.wi]||WEGE[0])
+              : D.eOn ? WEGE[ZYK[nr%ZYK.length]] : WEGE[nr%WEGE.length];
       const dau=weg.map(w=>Math.max(0.06,w.L/Math.max(0.02,w.v*vs)));
       ba.ges=dau.reduce((x,y)=>x+y,0)+PUMPZEIT+SCHLUCK;
       const o=ballOrt(weg,dau,Math.min(ba.t,ba.ges),T);
       const gr=Math.max(0.04,o.gross==null?1:o.gross), rb=rr*gr;
       ba.h=o.h; ba.imHub=(ba.t<PUMPZEIT);
       ba.weg=weg; ba.ab=D.eOn?abgegeben(weg,o.h,ba.imHub):null;
+      /* Jeder Durchgang wird genau einmal gebucht, mit der Modellzeit, zu der er
+         stattfand (ba.start + Zeit auf dem Weg) - nicht mit der Zeit des Bildes. */
+      if(D.sOn&&ba.sz){ if(!ba.dg) ba.dg=sDurchgaenge(weg,dau);
+        ba.dg.forEach(g=>{ if(g.ab||ba.t<g.t) return; g.ab=true;
+          sBuchen(g.id,ba.wi||0,(ba.start||0)+g.t); }); }
       /* Die Marke auf der Skala steht neben dem Modell - sie gehoert zur Skala, nicht ins Wasser. */
       if(D.skala&&gr>0.5) marken.push([[xSk,Y3(T.yB)-CHB/2,zv(o.h)],g2=>{
         const sq=P2([xSk,Y3(T.yB)-CHB/2,zv(o.h)]);
@@ -1715,10 +1840,15 @@ function modellMalen(g,m){
     BAELLE=BAELLE.filter(ba=>{
       /* Läuft die Zeit rückwärts, geht ein Ball vor dem Pluspol wieder in den Vorrat -
          sonst stünde er dort fest und seine Energie wäre doppelt gezählt. */
-      if(ba.t<0){ if(D.eOn&&ba.hz) EREST=Math.min(D.eVorrat||0,EREST+1); return false; }
+      if(ba.t<0){ if(D.eOn&&ba.hz) EREST=Math.min(D.eVorrat||0,EREST+1);
+        if(D.sOn&&ba.sz) EREST=Math.min(D.eVorrat||0,EREST+1);
+        return false; }
       if(ba.t<ba.ges) return true;
       if(D.eOn&&ba.hz&&ba.weg) abgegeben(ba.weg,-1e9,false).forEach((dU,id)=>
         EKONTO.set(id,(EKONTO.get(id)||0)+Q*dU));
+      /* Eine volle Runde ist zu Ende: Das zaehlt die Uhr an der Pumpe - der Gesamtstrom
+         als Summe der Zweige. */
+      if(D.sOn&&ba.sz) sBuchen('*',ba.wi||0,(ba.start||0)+ba.ges);
       return false; }); }
   /* ---- Säulen über der Pumpe und über den Bauteilen ----
      Sie stehen auf der Oberkante des Bauteils, an dessen Ort verankert: Sie wandern beim
@@ -1733,6 +1863,24 @@ function modellMalen(g,m){
       const bl=r.bl, xm=(bl.a+bl.b)/2, p0=[xm,Y3(bl.q),(bl.zo==null?HW:bl.zo)+SFUSS];
       const kk=bl.k||(st.find(q=>q.rid===r.n.id&&q.kw)||{}).kw||null;
       marke(p0,g2=>saeuleMal(g2,p0,o.w,eGesamt(),brG,o.f,fs,D.zE),kk); }); }
+
+  /* ---- Die Stoppuhren ueber den Bauteilen ----
+     Sie stehen wie die Energiesaeulen auf der Oberkante, am Ort des Bauteils verankert.
+     Eine Uhr erscheint erst, wenn der erste Ball durch ist. ---- */
+  if(D.sOn){
+    /* Gelesen wird von oben nach unten: erst, was gezaehlt wurde, darunter das Ergebnis.
+       Der Abstand ab laesst Platz fuer eine Beschriftung, die schon dort steht. */
+    const uhr=(p0,kk,o,ab)=>{ if(!o) return;
+      marke(p0,g2=>{ const q=P2(p0), y=q[1]-fs*(ab||0);
+        if(o.z2) halo(g2,o.z2,q[0],y-fs*0.95,'#0f766e',fs*0.88,true);
+        halo(g2,o.z1,q[0],y-fs*(o.z2?2.00:0.95),'#0f766e',fs*0.88,true); },kk); };
+    T.r.forEach(r=>{ const bl=r.bl, xm=(bl.a+bl.b)/2;
+      const kk=bl.k||(st.find(q=>q.rid===r.n.id&&q.kw)||{}).kw||null;
+      uhr([xm,Y3(bl.q),(bl.zo==null?HW:bl.zo)+SFUSS],kk,sText(r.n.id),0); });
+    /* Die Pumpe zeigt den Gesamtstrom - die Summe der Zweige. Ihr Schild steht schon
+       eine Zeile ueber dem Anker, die Uhr rueckt deshalb darueber. */
+    uhr([(T.pumpe.x0+T.pumpe.x1)/2,Y3(T.pumpe.y),ZMAX+0.35],T.pumpe.k,sText('*'),
+        (D.zPumpe!==false)?1.15:0); }
 
   /* Die Strompfeile liegen im Wasser ihrer Rinne und gehoeren deshalb ebenfalls in die
      Tiefensortierung: Liegt die Rinne hinten, muss ihr Pfeil hinter der vorderen Wand
@@ -1787,6 +1935,7 @@ function modellMalen(g,m){
     if(art==='rad'&&D.zP) halo(g,'P = '+pS(e.U*e.I),nq[0],nq[1]+fs*1.15,C_P,fs*0.95,true);
     });
   if(D.eOn) eBalken();
+  if(D.sOn){ sPruef(); sLeiste(); }
 }
 
 /* ================= Tabelle ================= */
@@ -1823,10 +1972,17 @@ function knoepfe(){ const a=ansicht();
   $('bFluss').classList.toggle('on',!!D.fliessen);
   $('bAna').classList.toggle('on',!!D.ana); $('bBall').classList.toggle('on',BAELLE.length>0);
   $('bEnergie').classList.toggle('on',!!D.eOn);
+  $('bStrom').classList.toggle('on',!!D.sOn);
+  $('eTitel').textContent=D.sOn?'Stromstärke messen':'Energiebilanz';
+  $('sStart').hidden=!D.sOn;
+  $('sStart').textContent=SLAEUFT?'Neu messen':'Messung starten';
+  $('eNeu').hidden=!!D.sOn;
   /* Im Saeulenmodus bleibt der Kopf stehen - dort stellt man den Vorrat ein, und der
      bestimmt jetzt die Breite der Saeulen. Nur die Balken darunter verschwinden. */
-  $('eBox').hidden=!(D.eOn&&a!=='plan');
-  $('eBars').hidden=(D.eArt==='saeulen');
+  $('eBox').hidden=!((D.eOn||D.sOn)&&a!=='plan');
+  /* Im Strom-Modus wird oben an den Bauteilen gemessen - die Energiebalken
+     gehoeren dort nicht hin, der Kopf mit Vorrat und Takt aber schon. */
+  $('eBars').hidden=(D.eArt==='saeulen')||D.sOn;
   setzeAuswahl($('eArt'),(D.eArt==='saeulen')?'saeulen':'balken');
   $('eHinweis').hidden=(D.eArt!=='saeulen');
   $('eZahl').textContent=String(D.eVorrat||0);
@@ -1976,9 +2132,20 @@ $('bBall').onclick=()=>{
   if(!D.eOn&&BAELLE.length>12) BAELLE.shift();   /* mehr als ein Dutzend wird unuebersichtlich */
   render(); };
 $('tabKopf').onclick=()=>{ D.tabAuf=!tabAuf(); render(); sync(true); };
+/* Energie und Strom teilen sich den Vorrat und den Platz ueber den Bauteilen -
+   es kann deshalb immer nur eines von beiden an sein. */
+$('bStrom').onclick=()=>{ D.sOn=!D.sOn;
+  if(D.sOn){ D.eOn=false; if(!(D.eVorrat>0)) D.eVorrat=10; }
+  sNeu(); SSIG=sSig(); render(); sync(); };
 $('bEnergie').onclick=()=>{ D.eOn=!D.eOn;
+  if(D.eOn) D.sOn=false;
   if(D.eOn&&!(D.eVorrat>0)) D.eVorrat=10;
   ESIG=''; BAELLE=[]; render(); sync(true); };
+$('sStart').onclick=()=>{
+  if(sTakt()==null){ meldung('Es flie\u00dft kein Strom \u2013 der Stromkreis ist offen.'); return; }
+  sNeu(); SSIG=sSig(); SLAEUFT=true;
+  if(!D.fliessen) $('bFluss').click();     /* ohne Strömung bewegt sich nichts */
+  render(); sync(); };
 function eVorratSetzen(n){ D.eVorrat=Math.max(1,Math.min(99,Math.round(n)));
   ESIG=''; BAELLE=[]; render(); sync(true); }
 $('eMin').onclick=()=>eVorratSetzen((D.eVorrat||10)-1);
@@ -2063,7 +2230,8 @@ $('bStd').onclick=()=>{ const s=standard();
   D.tempo=s.tempo; D.ansicht=s.ansicht; D.zR=s.zR; D.zU=s.zU; D.zI=s.zI; D.zP=s.zP; D.qRechts=s.qRechts; D.fliessen=s.fliessen; D.niveau=s.niveau; D.hpfeile=s.hpfeile; D.skala=s.skala; D.linien=s.linien;
   D.zPumpe=s.zPumpe; D.zBauteil=s.zBauteil; D.rinne=s.rinne; D.weg=s.weg;
   D.pfeile=s.pfeile; D.tabelle=s.tabelle; D.tabAuf=s.tabAuf; D.view=s.view; D.fontSize=s.fontSize; D.ana=s.ana;
-  D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen; D.eOn=s.eOn; D.eVorrat=s.eVorrat;
+  D.zE=s.zE; D.ballQ=s.ballQ; D.vm=[]; D.groessen=s.groessen; D.eOn=s.eOn; D.sOn=s.sOn; D.eVorrat=s.eVorrat;
+  sNeu(); SSIG=sSig();
   D.eArt=s.eArt;
   if(!$('vmPanel').hidden) vmFuellen();
   render(); sync(true); };
@@ -2175,6 +2343,28 @@ $('helpText').innerHTML=
 +'<p>Ändert man Spannung, Ladung, Vorrat oder die Schaltung, beginnt die Bilanz von vorn – die Bälle, die gerade '
 +'unterwegs sind, verschwinden dabei. Nur so stimmt die Summe in jedem Augenblick. '
 +'<b>Vorrat füllen</b> beginnt ebenfalls von vorn. Mehr als zwölf Bälle sind nicht gleichzeitig unterwegs.</p>'
++'<h4>Strom: die Stromstärke messen</h4>'
++'<p>Der Knopf <b>Strom</b> gibt der Batterie ebenfalls einen abgezählten Vorrat an Bällen. '
++'Nach <b>Messung starten</b> laufen sie <b>von selbst im festen Takt</b> los – das ist wichtig: '
++'Schickt man sie mit der Hand los, misst die Uhr das Tempo des Fingers und nicht den Strom. '
++'Der Takt ist <b>Q : I</b>; bei 1 C je Ball und 200 mA kommt also alle 5 s einer. Er steht in der '
++'Zeile über der Zeichnung.</p>'
++'<p>Über jedem Bauteil läuft dann eine <b>Stoppuhr</b>: Sie startet, wenn der erste Ball durchgeht, '
++'und bleibt beim letzten stehen. Angezeigt werden die Zahl der Bälle und die Zeit, nach dem Stopp dazu '
++'das Ergebnis – zum Beispiel <i>6 Bälle · 8,3 s</i> und darunter <i>alle 1,7 s = 600 mA</i>. '
++'Die Uhr an der Pumpe zeigt den Gesamtstrom.</p>'
++'<p><b>Beim Rechnen aufpassen:</b> Zwischen fünf Bällen liegen nur <b>vier</b> Abstände. '
++'Fünf Bälle in 20 s heißt deshalb „ein Ball alle 5 s“ und damit 0,2 A – nicht 0,25 A. '
++'Darum nennt die Anzeige den Abstand und nicht die Zahl geteilt durch die Zeit.</p>'
++'<p>In einer <b>Reihenschaltung</b> zeigen alle Uhren denselben Wert: Der Strom ist überall gleich. '
++'In einer <b>Parallelschaltung</b> geht durch den kleineren Widerstand entsprechend mehr – bei 20 Ω und '
++'30 Ω kommen auf sechs Bälle im einen Zweig vier im anderen, und die Uhren zeigen 600 mA und 400 mA. '
++'Zusammen ergibt das wieder den Gesamtstrom, den die Pumpe anzeigt: die <b>Knotenregel</b>. '
++'Jeder Zweig gibt dafür in seinem eigenen Takt ab; durch ein Bauteil, das mehrere Zweige führt, '
++'addieren sich ihre Raten.</p>'
++'<p>Ändert man während der Messung etwas an der Schaltung, beginnt sie von vorn – sonst würden zwei '
++'Zustände durcheinander gemessen. Dasselbe gilt, wenn man den Temporegler nach links (rückwärts) '
++'stellt. In <b>Zeitlupe</b> läuft alles langsamer ab, die gemessenen Werte bleiben aber gleich.</p>'
 +'<h4>Grenzen des Modells</h4><p>Gerechnet wird nach dem ohmschen Gesetz: Der Höhenunterschied ist dem Widerstandswert und '
 +'der Stromstärke proportional (U = R · I). Eine echte Wasserrinne verhielte sich nicht genau so – die Zeichnung zeigt die '
 +'Zusammenhänge der Schaltung, nicht die Strömungsmechanik. Die Punkte auf dem Wasser zeigen, wo es schnell und wo es '
@@ -2252,6 +2442,9 @@ function uebernimm(d){ const s=standard();
   vmPutzen();
   /* Geraete aus einer Fassung vor v975 nachtragen - eins ueber jedes markierte Bauteil */
   ALT_HM.forEach(id=>{ if(D.vm.length<4) D.vm.push({a:'v'+id,b:'n'+id}); });
+  /* Eine laufende Messung gehoert zum Augenblick, nicht zum Zustand: Mit einer neuen
+     Schaltung faengt sie von vorn an. */
+  sNeu(); SSIG=sSig();
   if($('vmPanel')&&!$('vmPanel').hidden) vmFuellen();
   if(window.TafelModus) TafelModus.refresh(); }
 function post(){ syncT=null; if(window.parent===window||!ready) return;
@@ -2273,6 +2466,7 @@ function schleife(ts){ requestAnimationFrame(schleife);
   const f=tempo(); if(!f) return;      /* Regler in der Mitte: Standbild, es wird nichts neu gerechnet */
   if(D.fliessen) TZEIT+=dt*f;
   BAELLE.forEach(ba=>{ ba.t+=dt*f; });
+  sSchritt(dt*f);
   zeichneModell(); }
 
 /* ================= Start ================= */

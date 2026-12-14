@@ -5986,6 +5986,25 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   `beides`, alte Objekte und Links ändern sich also nicht.
   Im **Benutzen-Modus** bleibt die ganze Bedienung da (Vorlagen, Bauteilzeile, Messgeräte);
   nur „Bild → Tafel", „Kopieren" und „Teilen" verschwinden.
+  **Strom** (v1003) misst die Stromstärke als Ladung je Zeit. Wie bei „Energie" wird ein Vorrat
+  an Bällen festgelegt; nach „Messung starten" laufen sie **von selbst im festen Takt** los –
+  von Hand losgeschickt mäße die Uhr das Tempo des Fingers. Über jedem Bauteil läuft eine
+  Stoppuhr: Sie startet beim ersten durchgehenden Ball und bleibt beim letzten stehen, danach steht
+  dort „6 Bälle · 8,3 s" und darunter „alle 1,7 s = 600 mA". Gerechnet wird mit **(n−1)** Abständen,
+  nicht mit n – fünf Bälle in 20 s sind 0,2 A, nicht 0,25 A.
+  **Jeder Zweig hat seinen eigenen Takt** (Q : I des Zweiges). Mit einem gemeinsamen Takt und
+  gewichteter Verteilung liegen die Bälle eines Zweiges nicht in gleichen Abständen – gemessen:
+  bei 600 mA zu 400 mA und zehn Bällen zeigte R₁ 556 mA statt 600 mA und die Pumpe 870 mA statt
+  1000 mA. Mit eigenen Takten stimmen alle Uhren exakt. Gebucht wird je **Bauteil und Weg**: Durch
+  ein Bauteil, das mehrere Zweige führt (der Reihenteil einer gemischten Schaltung, die Pumpe),
+  addieren sich deren Raten – das ist die Knotenregel. Bei offenem Schalter rechnet das Modell mit
+  1 MΩ statt unendlich, der Takt wäre 1 666 666,7 s; `sTakt` prüft deshalb dieselbe Grenze wie
+  `rGesTxt`. Ändert sich die Schaltung oder läuft die Zeit rückwärts, beginnt die Messung von vorn
+  (mit Hinweis) – sonst würden zwei Zustände durcheinander gemessen oder Durchgänge doppelt gezählt.
+  Geprüft an allen acht Vorlagen: jede Uhr auf 0,0 % genau, auch in Zeitlupe (0,5×: vierfache
+  Laufzeit, identische Werte).
+  Neue Vorlage **(R₁ + R₂) ∥ R₃** (20 + 40 parallel zu 30): 20 Ω gesamt, 0,2 A durch den Reihenzweig
+  und 0,4 A durch R₃.
   **Fühler und Bügel** der Höhenmessgeräte gehören in die Tiefensortierung: Jede Strecke wird in
   kurze Stücke zerlegt, jedes mit eigenem Kasten – so wird ein Fühler unten von der Rinnenwand
   verdeckt und ragt oben heraus. Vorher lagen sie über dem fertigen Bild und damit auch vor Wänden,
