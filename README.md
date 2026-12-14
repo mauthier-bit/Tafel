@@ -6019,7 +6019,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Auf den Leitungswiderstand geht die Vorlage bewusst nicht ein – wer ihn zeigen will, setzt mit
     **+ Reihe** ein Bauteil „Leitung“ davor.
   - **Energietransport** (Knopf in der Leiste, unabhängig von der Vorlage gleichen Namens): Die Batterie
-    bekommt einen **abgezählten Vorrat** an Bällen (−/+, Standard 10), darunter erscheint eine **Energiebilanz**
+    bekommt einen **abgezählten Vorrat** an Bällen (−/+, Standard 10), und **über den beiden Ansichten**
+    (seit v998; vorher darunter, zwischen Ansichten und Wertetabelle) erscheint eine **Energiebilanz**
     mit einem Balken je Posten – Batterie, unterwegs in den Bällen, und einer je Bauteil. Jeder Ball nimmt beim
     Heben Q·U₀ aus dem Vorrat und gibt es Stufe für Stufe an die Bauteile ab; **die Summe bleibt in jedem
     Augenblick gleich** und steht über den Balken. Geprüft gegen Handrechnung: Reihe 20/40 Ω an 12 V mit zehn
