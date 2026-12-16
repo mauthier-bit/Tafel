@@ -2684,20 +2684,30 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **Zwei Reiter.** „Term → Graph“: Term eingeben, jeder Buchstabe außer x wird zum Parameter mit
   Regler, darunter Graph und Eigenschaften. „Eigenschaften → Term“: vorgeben, was der Graph tun
   soll, und den Term dazu bekommen – bei der **Geraden** aus **zwei Punkten A und B**, bei der
-  **Parabel** je nach Termform aus **drei Punkten**, aus **zwei Nullstellen und a** oder aus
-  **Scheitel und a**. Die vorgegebenen Punkte sind im Koordinatensystem **ziehbar** (wahlweise auf
-  halbe Einheiten einrastend), und der Rechenweg steht darunter: Steigungsdreieck, Mitte zwischen
-  den Nullstellen, Scheitelform.
+  **Parabel** je nach Termform aus **drei Punkten**, aus **zwei Nullstellen** oder aus dem
+  **Scheitel**. Die Streckung a lässt sich dabei eintippen **oder aus einem weiteren Punkt**
+  des Graphen bestimmen; bei der Nullstellenform genügt auch die **Wertemenge**, weil die
+  Nullstellen die Symmetrieachse schon festlegen. Bei der Scheitelform kann statt des Scheitels
+  die **Symmetrieachse zusammen mit der Wertemenge** vorgegeben werden – ihr Randwert ist die
+  Höhe des Scheitels, ihre Richtung sagt, wohin die Parabel geöffnet ist. Die vorgegebenen
+  Punkte sind im Koordinatensystem **ziehbar** (wahlweise auf halbe Einheiten einrastend), und
+  der Rechenweg steht darunter: Steigungsdreieck, Mitte zwischen den Nullstellen, Scheitelform.
   **Drei Termformen der Parabel** – allgemein a x² + b x + c, Nullstellenform a(x − x₁)(x − x₂)
-  und Scheitelform a(x − x_S)² + y_S – gelten in **beiden** Reitern; die Ausgabe lässt sich
-  zwischen faktorisiert, ausmultipliziert und Scheitelform umschalten.
+  und Scheitelform a(x − x_S)² + y_S – gelten in **beiden** Reitern und werden oben über den
+  Vorgaben gewählt; jede bringt ihren eigenen Startterm mit. Die Ausgabe lässt sich zwischen
+  faktorisiert, ausmultipliziert und Scheitelform umschalten.
   **Ohne Ableitungen.** Im Zahnrad lassen sich 1. und 2. Ableitung zuschalten (mit Extrem- und
   Wendepunkten, Monotonie, Krümmung und wahlweise den Graphen von f′ und f″). Sind sie aus – und
   das ist der Standard –, kommen **Scheitel, Scheitelform, Symmetrieachse und Monotonie der
   Parabel** aus der Scheitelform und die **Steigung der Geraden** aus dem Steigungsdreieck, so wie
   es vor der Differentialrechnung behandelt wird. Jede Funktionsart behält dabei ihre **eigenen
   Parameterwerte**: Das a der Parabel und das a der Hyperbel sind zwei verschiedene Regler.
-  **Definitionsmenge und Wertemenge** stehen bei allen Arten oben in der Liste, dazu Symmetrie,
+  **Im Koordinatensystem** zoomen zwei Finger wie im Funktionsplotter: waagrecht nur die
+  x-Achse, senkrecht nur die y-Achse, schräg beide zugleich – entschieden wird nach dem Winkel
+  beim Aufsetzen, damit die Achse während der Geste bleibt.
+  **Definitionsmenge und Wertemenge** stehen bei allen Arten oben in der Liste – bei
+  ganzrationalen Funktionen geraden Grades wird die Wertemenge mit der 1. Ableitung aus dem
+  tiefsten Tiefpunkt (bzw. höchsten Hochpunkt) berechnet –, dazu Symmetrie,
   Nullstellen, Polstellen, hebbare Lücken, Asymptoten, Schnittpunkte mit der Asymptote,
   Grenzwerte und der y-Achsenabschnitt.
 

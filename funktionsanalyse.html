@@ -322,6 +322,12 @@
 
 <div id="main">
   <section id="ctl">
+      <div class="grp" id="formWahl" hidden>
+        <h3>Form des Terms</h3>
+        <div class="seg" id="formSeg"></div>
+        <p class="hint" id="formHint"></p>
+      </div>
+
     <!-- Reiter 1: Term -> Graph -->
     <div id="m1">
       <div class="grp">
@@ -329,11 +335,6 @@
         <input id="term" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off">
         <p class="hint" id="h1"></p>
         <p class="err" id="err1"></p>
-      </div>
-      <div class="grp" id="formWahl" hidden>
-        <h3>Form des Terms</h3>
-        <div class="seg" id="formSeg"></div>
-        <p class="hint" id="formHint"></p>
       </div>
       <div class="grp"><h3><label for="bsp">Beispiele</label></h3><select id="bsp"></select></div>
       <div class="grp" id="params" hidden></div>
@@ -576,9 +577,9 @@ const ARTEN={
  quad:{name:'quadratische Funktion', kurz:'quadratisch',
   hint:'Zum Beispiel a x\u00b2 + b x + c. Potenzen mit ^ oder \u00b2.',
   std:'a x^2 + b x + c', par:{a:1,b:-2,c:-3},
-  formen:[['allg','allgemein','a x\u00b2 + b x + c'],
-          ['null','Nullstellenform','a(x \u2212 x\u2081)(x \u2212 x\u2082)'],
-          ['scheitel','Scheitelform','a(x \u2212 x_S)\u00b2 + y_S']],
+  formen:[['allg','allgemein','a x\u00b2 + b x + c','a x^2 + b x + c',{a:1,b:-2,c:-3}],
+          ['null','Nullstellenform','a(x \u2212 x\u2081)(x \u2212 x\u2082)','a(x - p)(x - q)',{a:1,p:-1,q:3}],
+          ['scheitel','Scheitelform','a(x \u2212 x_S)\u00b2 + y_S','a(x - d)^2 + e',{a:1,d:1,e:-4}]],
   bsp:[['a x^2 + b x + c',{a:1,b:-2,c:-3},'allgemeine Form'],
        ['a(x - p)(x - q)',{a:1,p:-1,q:3},'Nullstellenform'],
        ['a(x - d)^2 + e',{a:1,d:1,e:-4},'Scheitelform'],
@@ -728,6 +729,17 @@ function loese(M,b){const n=b.length,A=M.map((r,i)=>[...r,b[i]]),m=A[0].length-1
  for(let i=m;i<n;i++)if(Math.abs(A[i][m])>1e-7*(1+Math.max(...A[i].map(Math.abs))))return null;
  return Array.from({length:m},(_,i)=>snapV(A[i][m]/A[i][i]))}
 
+/* Kommt die Streckung aus einem Punkt statt aus a? Gilt nur fuer Nullstellen-
+   und Scheitelform; die allgemeine Form braucht ohnehin drei Punkte. */
+function viaPunkt(){return D.vorg.via==='p'&&(D.form==='null'||D.form==='scheitel')}
+/* Wird der Scheitel ueber Symmetrieachse und Wertemenge angegeben? */
+function viaWerte(){return D.vorg.wm==='w'&&D.form==='scheitel'}
+/* Kommt die Streckung bei der Nullstellenform aus der Wertemenge? */
+function viaWeite(){return D.vorg.via==='w'&&D.form==='null'}
+/* Die Namen der Punktfelder - je Termform eigene, damit der Punkt der
+   Nullstellenform nicht ploetzlich senkrecht ueber dem Scheitel steht. */
+const pfeld=()=>D.form==='scheitel'?['qx','qy']:['px','py'];
+
 /* (x \u2212 3), (x + 1), x - nie "x \u2212 \u22121". */
 const lf=x=>Math.abs(x)<1e-12?'x':'(x '+(x<0?'+':MI)+' '+fmt(Math.abs(x),1)+')';
 /* " \u2212 3", " + 3", nichts bei 0. */
@@ -762,17 +774,43 @@ const VORG={
  /* ---- Parabel: drei Formen ------------------------------------------- */
  quad:{
   titel:'Vorgaben',
-  bedien(){const f=D.form;
-   if(f==='null')return '<div class="grp"><h3>Nullstellen und Streckfaktor</h3>'+
-     '<div class="zeile"><label><i>x</i><sub>1</sub> = <input id="v_z1" type="number" step="0.5"></label>'+
-     '<label><i>x</i><sub>2</sub> = <input id="v_z2" type="number" step="0.5"></label></div>'+
-     '<div class="zeile"><label><i>a</i> = <input id="v_a" type="number" step="0.25"></label></div>'+
-     '<p class="hint">F\u00fcr x\u2081 = x\u2082 ber\u00fchrt die Parabel die x-Achse.</p></div>';
-   if(f==='scheitel')return '<div class="grp"><h3>Scheitel und Streckfaktor</h3>'+
-     '<div class="zeile"><label><i>S</i>(<input id="v_sx" type="number" step="0.5"> | '+
-     '<input id="v_sy" type="number" step="0.5">)</label></div>'+
-     '<div class="zeile"><label><i>a</i> = <input id="v_a" type="number" step="0.25"></label></div>'+
-     '<p class="hint">Der Scheitel ist im Koordinatensystem ziehbar.</p></div>';
+  bedien(){const f=D.form, p=viaPunkt();
+   /* Die Streckung kommt wahlweise aus a oder aus einem Punkt des Graphen. */
+   const wq=viaWeite();
+   const wahl='<div class="zeile" style="margin-top:8px"><div class="seg" id="vSeg">'+
+     '<button type="button" data-v="a"'+(!p&&!wq?' class="on"':'')+'>Streckfaktor <i>a</i></button>'+
+     '<button type="button" data-v="p"'+(p?' class="on"':'')+'>weiterer Punkt</button>'+
+     (f==='null'?'<button type="button" data-v="w"'+(wq?' class="on"':'')+'>Wertemenge</button>':'')+
+     '</div></div>'+
+     (p?'<div class="zeile"><label><i>P</i>(<input id="v_'+pfeld()[0]+'" type="number" step="0.5"> | '+
+        '<input id="v_'+pfeld()[1]+'" type="number" step="0.5">)</label></div>'
+      :wq?'<div class="zeile"><label><i>W</i> = <input id="v_wrand" type="number" step="0.5"></label>'+
+        '<span class="hint" id="wRichtung"></span></div>'
+       :'<div class="zeile"><label><i>a</i> = <input id="v_a" type="number" step="0.25"></label></div>');
+   if(f==='null')return '<div class="grp"><h3>Nullstellen</h3>'+
+     '<div class="zeile"><label><span><i>x</i><sub>1</sub></span> = <input id="v_z1" type="number" step="0.5"></label>'+
+     '<label><span><i>x</i><sub>2</sub></span> = <input id="v_z2" type="number" step="0.5"></label></div>'+
+     wahl+
+     '<p class="hint">F\u00fcr x\u2081 = x\u2082 ber\u00fchrt die Parabel die x-Achse. '+
+     (wq?'Der Randwert der Wertemenge ist die H\u00f6he des Scheitels; sein Vorzeichen sagt, wohin die Parabel ge\u00f6ffnet ist.'
+        :'Nullstellen'+(p?' und Punkt sind':' sind')+' im Koordinatensystem ziehbar.')+'</p></div>';
+   if(f==='scheitel'){const w=viaWerte();
+    const kopf='<div class="zeile"><div class="seg" id="wSeg">'+
+      '<button type="button" data-w="s"'+(w?'':' class="on"')+'>Scheitel</button>'+
+      '<button type="button" data-w="w"'+(w?' class="on"':'')+'>Achse und Wertemenge</button></div></div>';
+    const eing=w
+     ? '<div class="zeile"><label>Symmetrieachse <i>x</i> = <input id="v_sx" type="number" step="0.5"></label></div>'+
+       '<div class="zeile"><label><i>W</i> = <input id="v_sy" type="number" step="0.5"></label>'+
+       '<div class="seg" id="rSeg">'+
+       '<button type="button" data-r="auf"'+(vg('wab')?'':' class="on"')+'>[<i>m</i>; +\u221e[</button>'+
+       '<button type="button" data-r="ab"'+(vg('wab')?' class="on"':'')+'>]'+MI+'\u221e; <i>m</i>]</button>'+
+       '</div></div>'
+     : '<div class="zeile"><label><i>S</i>(<input id="v_sx" type="number" step="0.5"> | '+
+       '<input id="v_sy" type="number" step="0.5">)</label></div>';
+    return '<div class="grp"><h3>'+(w?'Achse und Wertemenge':'Scheitel')+'</h3>'+kopf+eing+wahl+
+     '<p class="hint">'+(w
+       ? 'Der Randwert der Wertemenge ist der y-Wert des Scheitels; die Richtung sagt, ob die Parabel nach oben oder nach unten ge\u00f6ffnet ist.'
+       : 'Scheitel und Punkt sind im Koordinatensystem ziehbar.')+'</p></div>'}
    return '<div class="grp"><h3>Drei Punkte</h3>'+
      '<div class="zeile"><label><i>A</i>(<input id="v_ax" type="number" step="0.5"> | '+
      '<input id="v_ay" type="number" step="0.5">)</label></div>'+
@@ -780,17 +818,53 @@ const VORG={
      '<input id="v_by" type="number" step="0.5">)</label></div>'+
      '<div class="zeile"><label><i>C</i>(<input id="v_cx" type="number" step="0.5"> | '+
      '<input id="v_cy" type="number" step="0.5">)</label></div></div>'},
-  bau(){const f=D.form,notes=[];
-   if(f==='null'){const z1=vg('z1'),z2=vg('z2'),a=vg('a');
-    if(Math.abs(a)<1e-12)return{err:'Mit a = 0 ist der Graph eine Gerade, keine Parabel.'};
+  bau(){const f=D.form,notes=[],p=viaPunkt();
+   if(f==='null'){const z1=vg('z1'),z2=vg('z2');
+    let a=vg('a');
+    if(p){const[kx,ky]=pfeld(),px=vg(kx),py=vg(ky),n=(px-z1)*(px-z2);
+     if(Math.abs(n)<1e-12)return{err:Math.abs(py)<1e-12
+       ?'P liegt auf einer Nullstelle \u2013 dort geht jede Parabel durch, a bleibt unbestimmt. Verschiebe P.'
+       :'P liegt senkrecht \u00fcber einer Nullstelle \u2013 dort muss der Graph aber durch die x-Achse. Verschiebe P.'};
+     a=snapV(py/n);
+     notes.push('P einsetzen und nach a aufl\u00f6sen: a = y<sub>P</sub> / ((x<sub>P</sub> \u2212 x\u2081)(x<sub>P</sub> \u2212 x\u2082)) = '+
+       fmt(py,1)+' / '+fmt(n,1)+' = '+fmt(a,1)+'.');}
+    if(viaWeite()){const m=vg('wrand'),xs=(z1+z2)/2,doppelt=Math.abs(z1-z2)<1e-12;
+     if(doppelt&&Math.abs(m)>1e-12)return{err:'Bei einer doppelten Nullstelle liegt der Scheitel auf der x-Achse \u2013 der Randwert der Wertemenge muss dann 0 sein.'};
+     if(!doppelt&&Math.abs(m)<1e-12)return{err:'Mit zwei verschiedenen Nullstellen liegt der Scheitel nicht auf der x-Achse \u2013 der Randwert kann nicht 0 sein.'};
+     if(doppelt)return{err:'Bei einer doppelten Nullstelle legt die Wertemenge a nicht fest: Jede Parabel mit diesem Scheitel hat die Wertemenge [0; +\u221e[ oder ]'+MI+'\u221e; 0]. Gib a oder einen Punkt vor.'};
+     const n=(xs-z1)*(xs-z2);
+     a=snapV(m/n);
+     notes.push('Der Scheitel liegt in der Mitte der Nullstellen: x<sub>S</sub> = ('+fmt(z1,1)+' + '+fmt(z2,1)+') : 2 = '+fmt(xs,1)+'.');
+     notes.push('Der Randwert der Wertemenge ist seine H\u00f6he: y<sub>S</sub> = '+fmt(m,1)+
+       ' \u2013 er liegt '+(m<0?'unter':'\u00fcber')+' der x-Achse, die Parabel ist also nach '+(m<0?'oben':'unten')+' ge\u00f6ffnet.');
+     notes.push('Scheitel einsetzen und nach a aufl\u00f6sen: a = y<sub>S</sub> / ((x<sub>S</sub> \u2212 x\u2081)(x<sub>S</sub> \u2212 x\u2082)) = '+
+       fmt(m,1)+' / '+fmt(n,1)+' = '+fmt(a,1)+'.');}
+    if(Math.abs(a)<1e-12)return{err:p
+      ?'Mit P auf der x-Achse w\u00e4re a = 0 und der Graph eine Gerade. Verschiebe P von der Achse weg.'
+      :'Mit a = 0 ist der Graph eine Gerade, keine Parabel.'};
     const n=pscale(pmul([-z1,1],[-z2,1]),a);
     notes.push('Nullstellenform: f(x) = '+(Math.abs(a-1)<1e-12?'':Math.abs(a+1)<1e-12?MI:fmt(a,1))+
       lf(z1)+lf(z2)+'.');
     const xs=(z1+z2)/2;
-    notes.push('Der Scheitel liegt in der Mitte zwischen den Nullstellen: x<sub>S</sub> = (x\u2081 + x\u2082)/2 = '+fmt(xs,1)+'.');
+    if(!viaWeite())notes.push('Der Scheitel liegt in der Mitte zwischen den Nullstellen: x<sub>S</sub> = (x\u2081 + x\u2082)/2 = '+fmt(xs,1)+'.');
     return{n,d:[1],notes}}
-   if(f==='scheitel'){const sx=vg('sx'),sy=vg('sy'),a=vg('a');
-    if(Math.abs(a)<1e-12)return{err:'Mit a = 0 ist der Graph eine waagrechte Gerade, keine Parabel.'};
+   if(f==='scheitel'){const sx=vg('sx'),sy=vg('sy'),w=viaWerte(),ab=!!vg('wab');
+    let a=vg('a');
+    if(w)notes.push('Die Wertemenge '+(ab?']'+MI+'\u221e; '+fmt(sy,1)+']':'['+fmt(sy,1)+'; +\u221e[')+
+      ' sagt: Der Scheitel liegt auf der H\u00f6he '+fmt(sy,1)+', und die Parabel ist nach '+
+      (ab?'unten':'oben')+' ge\u00f6ffnet \u2013 also '+(ab?'a < 0':'a > 0')+'.');
+    if(p){const[kx,ky]=pfeld(),px=vg(kx),py=vg(ky),n=(px-sx)**2;
+     if(Math.abs(n)<1e-12)return{err:'P liegt senkrecht \u00fcber dem Scheitel \u2013 daraus l\u00e4sst sich a nicht bestimmen. Verschiebe P zur Seite.'};
+     a=snapV((py-sy)/n);
+     notes.push('P einsetzen und nach a aufl\u00f6sen: a = (y<sub>P</sub> \u2212 y<sub>S</sub>) / (x<sub>P</sub> \u2212 x<sub>S</sub>)\u00b2 = '+
+       fmt(py-sy,1)+' / '+fmt(n,1)+' = '+fmt(a,1)+'.');
+     if(w&&a&&(a<0)!==ab)return{err:'P passt nicht zur Wertemenge: Die Parabel m\u00fcsste nach '+
+       (ab?'unten':'oben')+' ge\u00f6ffnet sein, aber P liegt '+(ab?'\u00fcber':'unter')+
+       ' der H\u00f6he des Scheitels. Verschiebe P.'};}
+    else if(w){const b=Math.abs(a)||1;a=ab?-b:b;}
+    if(Math.abs(a)<1e-12)return{err:p
+      ?'P liegt auf H\u00f6he des Scheitels \u2013 damit w\u00e4re a = 0 und der Graph eine waagrechte Gerade. Verschiebe P.'
+      :'Mit a = 0 ist der Graph eine waagrechte Gerade, keine Parabel.'};
     const n=padd(pscale(pmul([-sx,1],[-sx,1]),a),[sy]);
     notes.push('Scheitelform: f(x) = '+scheitelStr(a,sx,sy,1).replace(/<[^>]+>/g,'')+'.');
     notes.push('Die Parabel ist symmetrisch zur Geraden x = '+fmt(sx,1)+'.');
@@ -806,21 +880,23 @@ const VORG={
      ', b = '+fmt(L[1],1)+', c = '+fmt(L[0],1)+'.');
    return{n:[L[0],L[1],L[2]],d:[1],notes}},
   griffe(){const f=D.form;
+   const pk=pfeld();
+   const pg=viaPunkt()?[{id:'P',x:vg(pk[0]),y:vg(pk[1]),k:'p',dr:1,xy:pk}]:[];
    if(f==='null')return[{id:'z1',x:vg('z1'),y:0,k:'z',dr:1,xy:['z1',null]},
-                        {id:'z2',x:vg('z2'),y:0,k:'z',dr:1,xy:['z2',null]}];
-   if(f==='scheitel')return[{id:'S',x:vg('sx'),y:vg('sy'),k:'e',dr:1,xy:['sx','sy']}];
+                        {id:'z2',x:vg('z2'),y:0,k:'z',dr:1,xy:['z2',null]}].concat(pg);
+   if(f==='scheitel')return[{id:'S',x:vg('sx'),y:vg('sy'),k:'e',dr:1,xy:['sx','sy']}].concat(pg);
    return[{id:'A',x:vg('ax'),y:vg('ay'),k:'z',dr:1,xy:['ax','ay']},
           {id:'B',x:vg('bx'),y:vg('by'),k:'z',dr:1,xy:['bx','by']},
           {id:'C',x:vg('cx'),y:vg('cy'),k:'z',dr:1,xy:['cx','cy']}]},
-  hilfe:'Die Form w\u00e4hlst du oben im Reiter. Die vorgegebenen Punkte sind im Koordinatensystem ziehbar.'}
+  hilfe:'Die Termform steht oben \u00fcber den Vorgaben. Die vorgegebenen Punkte sind im Koordinatensystem ziehbar.'}
 };
 
 /* Standardwerte der Vorgaben je Art und Form. */
 const VSTD={
  lin:{ax:-2,ay:-1,bx:2,by:3},
  quad:{allg:{ax:-1,ay:0,bx:1,by:-4,cx:3,cy:0},
-       null:{z1:-1,z2:3,a:1},
-       scheitel:{sx:1,sy:-4,a:1}}
+       null:{z1:-1,z2:3,a:1,via:'a',px:1,py:-4,wrand:-4},
+       scheitel:{sx:1,sy:-4,a:1,via:'a',qx:3,qy:0,wm:'s',wab:0}}
 };
 function vorgStd(){const s=VSTD[D.art];if(!s)return{};
  return (ARTEN[D.art].formen&&s[D.form])?s[D.form]:(s.ax!==undefined||s.z1!==undefined?s:{})}
@@ -966,7 +1042,15 @@ function werteMenge(A){
   if(g===2){const a=A.n[2],ys=snapV((A.n[0]||0)-(A.n[1]||0)**2/(4*a));
    return a>0?'<i>W</i> = ['+fmt(ys,1)+'; +\u221e[':'<i>W</i> = ]'+MI+'\u221e; '+fmt(ys,1)+']'}
   if(g%2===1)return '<i>W</i> = \u211d';
-  return '<small>aus dem Graphen ablesen</small>'}
+  /* Gerader Grad ab 4: stetig, geht beidseitig gegen dasselbe Unendlich.
+     Der kleinste (bzw. groesste) Extremwert ist deshalb die Grenze. */
+  if(SET().d1){const hoch=lc(A.n)>0;
+   const werte=A.ext.filter(e=>e.t!=='S').map(e=>e.y);
+   if(werte.length){const g2=hoch?Math.min(...werte):Math.max(...werte);
+    return hoch?'<i>W</i> = ['+fmt(snapV(g2),1)+'; +\u221e[ <small>vom tiefsten Tiefpunkt an</small>'
+              :'<i>W</i> = ]'+MI+'\u221e; '+fmt(snapV(g2),1)+'] <small>bis zum h\u00f6chsten Hochpunkt</small>'}}
+  return '<small>aus dem Graphen ablesen'+
+    (SET().d1?'':' \u2013 mit der 1. Ableitung wird sie berechnet')+'</small>'}
  if(A.dd===1&&A.dn<=1&&A.as.type==='h'){const c=A.as.q[0]||0;
   return '<i>W</i> = \u211d \\ {'+fmt(c,1)+'} <small>die waagrechte Asymptote wird nicht erreicht</small>'}
  return '<small>aus dem Graphen ablesen</small>'}
@@ -1109,12 +1193,44 @@ function groesse(){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
  ctx.setTransform(dpr,0,0,dpr,0,0);malen()}
 new ResizeObserver(groesse).observe(cv);
 const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+/* ---------- Zwei Finger: zoomen ----------
+   Wie die Finger zueinander stehen, so wird gezoomt: waagrecht nur die x-Achse,
+   senkrecht nur die y-Achse, schraeg beides. Der Winkel wird beim Aufsetzen
+   bestimmt und bleibt die ganze Geste ueber gleich. */
+const pts=new Map();
+let gest=null;
+function zoomArt(a0,b0,a1,b1){
+ const dx0=Math.abs(a0.x-b0.x), dy0=Math.abs(a0.y-b0.y);
+ const dx1=Math.abs(a1.x-b1.x), dy1=Math.abs(a1.y-b1.y);
+ const d0=Math.hypot(dx0,dy0)||1, d1=Math.hypot(dx1,dy1)||1, beide=d1/d0;
+ const grad=Math.atan2(dy0,dx0)*180/Math.PI;
+ if(grad<28)return[dx0>8?dx1/dx0:beide,1];
+ if(grad>62)return[1,dy0>8?dy1/dy0:beide];
+ return[beide,beide]}
+function gestStart(){const[a,b]=[...pts.values()];
+ gest={a0:{...a},b0:{...b},w:{...W},
+       ax:IX((a.x+b.x)/2), ay:IY((a.y+b.y)/2)};
+ drag=null;cv.style.cursor='crosshair'}
+function gestZoom(){if(!gest||pts.size<2)return;
+ const[a,b]=[...pts.values()];
+ let[kx,ky]=zoomArt(gest.a0,gest.b0,a,b);
+ const w0=gest.w;
+ const bx=(w0.x1-w0.x0)/Math.max(1e-6,kx), by=(w0.y1-w0.y0)/Math.max(1e-6,ky);
+ if(bx<1e-4||bx>1e7||by<1e-4||by>1e7)return;
+ W.x0=gest.ax-(gest.ax-w0.x0)/kx; W.x1=W.x0+bx;
+ W.y0=gest.ay-(gest.ay-w0.y0)/ky; W.y1=W.y0+by;
+ D.fenster={...W};fensterZeigen();malen();sync()}
+
 cv.addEventListener('pointerdown',e=>{const[px,py]=pos(e);
  try{cv.setPointerCapture(e.pointerId)}catch(err){}
+ pts.set(e.pointerId,{x:px,y:py});
+ if(pts.size>=2){gestStart();return}
  let best=null,bd=e.pointerType==='touch'?26:14;
  for(const h of griffe())if(h.dr){const d=Math.hypot(X(h.x)-px,Y(h.y)-py);if(d<bd){bd=d;best=h}}
  drag=best?{h:best}:{px,py,w:{...W}};cv.style.cursor=best?'grabbing':'move'});
 cv.addEventListener('pointermove',e=>{const[px,py]=pos(e);hov={px,py};
+ if(pts.has(e.pointerId))pts.set(e.pointerId,{x:px,y:py});
+ if(pts.size>=2){gestZoom();return}
  if(!drag){let ueber=false;
   for(const h of griffe())if(h.dr&&Math.hypot(X(h.x)-px,Y(h.y)-py)<14)ueber=true;
   cv.style.cursor=ueber?'grab':'crosshair';malen();return}
@@ -1124,7 +1240,10 @@ cv.addEventListener('pointermove',e=>{const[px,py]=pos(e);hov={px,py};
  const q=v=>D.snap?Math.round(v*2)/2:Math.round(v*100)/100;
  const h=drag.h;if(h.xy){if(h.xy[0])D.vorg[h.xy[0]]=q(IX(px));if(h.xy[1])D.vorg[h.xy[1]]=q(IY(py))}
  neu()});
-const schluss=()=>{drag=null;cv.style.cursor='crosshair'};
+const schluss=e=>{if(e&&e.pointerId!==undefined)pts.delete(e.pointerId);
+ if(pts.size<2)gest=null;
+ if(pts.size===0)drag=null;
+ cv.style.cursor='crosshair'};
 cv.addEventListener('pointerup',schluss);cv.addEventListener('pointercancel',schluss);
 cv.addEventListener('pointerleave',()=>{if(!drag){hov=null;malen()}});
 function zoomAn(x,y,k){W.x0=x+(W.x0-x)*k;W.x1=x+(W.x1-x)*k;W.y0=y+(W.y0-y)*k;W.y1=y+(W.y1-y)*k;
@@ -1163,7 +1282,8 @@ function formBau(){const A=art();
    if(D.reiter===2)vorgBau();
    darZeigen();sync()});
  const f=A.formen.find(f=>f[0]===D.form);
- $('formHint').innerHTML='Schreibweise: <i>f</i>(<i>x</i>) = '+f[2]}
+ $('formHint').innerHTML=(D.reiter===2?'Vorgegeben wird: ':'Schreibweise: ')+
+   '<i>f</i>(<i>x</i>) = '+f[2]}
 
 /* Die Vorgaben des zweiten Reiters aufbauen und verdrahten. */
 let vKey='';
@@ -1178,20 +1298,39 @@ function vorgBau(){const V=VORG[D.art],host=$('vorgaben');
  host.querySelectorAll('input[type=number]').forEach(e=>{
   const id=e.id.slice(2);
   e.addEventListener('input',()=>{const v=e.valueAsNumber;if(!isNaN(v)){D.vorg[id]=v;neu()}})});
+ const seg=host.querySelector('#vSeg');
+ if(seg)seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+   D.vorg.via=b.dataset.v;vKey='';vorgBau();sync()});
+ const wseg=host.querySelector('#wSeg');
+ if(wseg)wseg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+   D.vorg.wm=b.dataset.w;vKey='';vorgBau();sync()});
+ const wr=host.querySelector('#wRichtung');
+ if(wr){const m=vg('wrand');
+  wr.innerHTML=Math.abs(m)<1e-12?'':(m<0?'[ '+fmt(m,1)+'; +\u221e[':']'+MI+'\u221e; '+fmt(m,1)+' ]');
+  const f=host.querySelector('#v_wrand');
+  if(f)f.addEventListener('input',()=>{const m2=f.valueAsNumber;
+   if(!isNaN(m2))wr.innerHTML=Math.abs(m2)<1e-12?'':(m2<0?'[ '+fmt(m2,1)+'; +\u221e[':']'+MI+'\u221e; '+fmt(m2,1)+' ]')});}
+ const rseg=host.querySelector('#rSeg');
+ if(rseg)rseg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+   D.vorg.wab=b.dataset.r==='ab'?1:0;vKey='';vorgBau();sync()});
  $('h2').innerHTML=V.hilfe||'';
  vorgZeigen();
  if(D.reiter===2)neu()}
 function vorgZeigen(){const V=VORG[D.art];if(!V)return;
- for(const[k,v]of Object.entries(D.vorg)){const e=$('v_'+k);
-  if(e&&document.activeElement!==e)e.value=+(+v).toFixed(4)}}
+ for(const[k,v]of Object.entries(D.vorg)){if(typeof v!=='number')continue;
+  const e=$('v_'+k);
+  if(e&&document.activeElement!==e)e.value=+v.toFixed(4)}}
 
 /* Wechsel der Funktionsart: Term und Vorgaben dieser Art holen. */
 function artSetzen(){const A=art();
  $('art').value=D.art;
  formBau();
  const k=termKey();
- if(!D.terme[k]){D.terme[k]=A.std;const Q=parAlle();
-  for(const[p,v]of Object.entries(A.par||{}))Q[p]={v,min:-10,max:10}}
+ if(!D.terme[k]){
+  const fo=A.formen&&A.formen.find(f=>f[0]===D.form);
+  D.terme[k]=(fo&&fo[3])||A.std;
+  const Q=parAlle();
+  for(const[p,v]of Object.entries((fo&&fo[4])||A.par||{}))Q[p]={v,min:-10,max:10}}
  bspBau();pKey='';vKey='';
  $('term').value=D.terme[k];
  onTerm()}
@@ -1199,6 +1338,7 @@ function artSetzen(){const A=art();
 function reiterSetzen(r){D.reiter=r;
  $('rT').classList.toggle('on',r===1);$('rE').classList.toggle('on',r===2);
  $('m1').hidden=r!==1;$('m2').hidden=r!==2;$('bUeber').hidden=r!==2;
+ artSetzen();
  if(r===2)vorgBau();
  neu();sync()}
 $('rT').onclick=()=>reiterSetzen(1);
@@ -1256,8 +1396,17 @@ function hilfeBau(){$('hilfeText').innerHTML=
  '<p>Im Zahnrad lassen sich 1. und 2. Ableitung zuschalten. Sind sie aus, kommen Scheitel und '+
  'Monotonie einer Parabel aus der Scheitelform und die Steigung einer Geraden aus dem '+
  'Steigungsdreieck \u2013 so, wie es vor der Differentialrechnung behandelt wird.</p>'+
+ '<h4>Bei der Parabel</h4>'+
+ '<p>Die drei Termformen \u2013 allgemein, Nullstellenform, Scheitelform \u2013 gelten in beiden '+
+ 'Reitern; oben \u00fcber den Vorgaben wird gew\u00e4hlt. Im zweiten Reiter l\u00e4sst sich die '+
+ 'Streckung a entweder eintippen oder aus einem weiteren Punkt des Graphen bestimmen; bei der '+
+ 'Nullstellenform gen\u00fcgt daf\u00fcr auch die Wertemenge. Bei der Scheitelform kann statt des '+
+ 'Scheitels die Symmetrieachse zusammen mit der Wertemenge vorgegeben werden \u2013 ihr Randwert '+
+ 'ist die H\u00f6he des Scheitels, ihre Richtung sagt, wohin die Parabel ge\u00f6ffnet ist.</p>'+
  '<h4>Im Koordinatensystem</h4>'+
- '<p>Ziehen verschiebt den Ausschnitt, zwei Finger oder das Mausrad zoomen. Im zweiten Reiter '+
+ '<p>Ziehen verschiebt den Ausschnitt, das Mausrad zoomt. <b>Zwei Finger</b> zoomen je nach '+
+ 'Richtung: waagrecht nur die x-Achse, senkrecht nur die y-Achse, schr\u00e4g beide zugleich. '+
+ 'Im zweiten Reiter '+
  'sind die vorgegebenen Punkte ziehbar; mit dem H\u00e4kchen rasten sie auf halbe Einheiten ein.</p>'}
 
 /* ============================================================================
