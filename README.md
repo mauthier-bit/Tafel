@@ -1164,7 +1164,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **👥 Stammgruppen** (je Name das Thema, bei eingeschalteten Rollen auch das Rollenzeichen
     davor) umschaltet – so findet die Klasse nach der Expertenphase wieder zusammen und sieht,
     wer worüber berichtet. Beim **Speeddating** steht dort die laufende **Runde** mit den Paaren
-    und der Knopf für die nächste. Beim Silent Zoo
+    und der Knopf für die nächste. Die Gruppenzeile entfällt beim Puzzle wie beim Speeddating:
+    Die Einteilung steckt schon in den Karten darunter, zweimal gezeigt schöbe sie die eigentliche
+    Antwort aus dem Bild. **Passt die Anzeige einmal nicht auf den Bildschirm** – viele Paare,
+    flaches Fenster –, **lässt sie sich scrollen**, und Symbol und Zeit bleiben oben erreichbar
+    (`justify-content:safe center`; mit einfachem `center` schöbe ein zu hoher Inhalt den Kopf
+    nach oben aus dem Bild, und dorthin käme man auch mit Scrollen nicht mehr). Beim Silent Zoo
     füllt die **Landschaft fast das ganze Fenster**; **Symbol, Beschriftung und Zeit liegen oben
     darauf** – ohne Kasten, nur mit einem weichen hellen Schein, damit sie auf jedem Hintergrund
     lesbar bleiben (im kleinen Fenster rücken sie nach rechts, damit sie nicht auf dem Pegelkasten
