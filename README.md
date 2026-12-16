@@ -2675,6 +2675,32 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   reagiert dann nicht. Das kleine **⚙ im Zifferblatt** (zwischen Mitte und 12) öffnet ihr Menü mit
   **Größe**, **Schulstunden**, **Digitalanzeige**, **„Wieder als Objekt auf die Seite"** (legt sie mit
   gleicher Größe und Position zurück auf die aktuelle Seite) und **„Uhr ausblenden"**.
+- **Funktionsanalyse** (Werkzeug, Symbol „f(x)“) – **eine Funktionsart auswählen, zwei Richtungen untersuchen.**
+  Oben links steht die Funktionsart: **lineare**, **quadratische**, **Potenz-**, **ganzrationale**
+  (Grad ≥ 3), **elementar gebrochen rationale** (a/(x + b) + c) und **einfach gebrochen rationale
+  Funktion**. Jede bringt ihre eigenen Beispiele mit und sagt in einer Zeile über den
+  Eigenschaften, ob der eingetippte Term zu ihr passt – gerechnet wird trotzdem, wer eine Gerade
+  in die quadratischen Funktionen tippt, bekommt also die Gerade samt Hinweis.
+  **Zwei Reiter.** „Term → Graph“: Term eingeben, jeder Buchstabe außer x wird zum Parameter mit
+  Regler, darunter Graph und Eigenschaften. „Eigenschaften → Term“: vorgeben, was der Graph tun
+  soll, und den Term dazu bekommen – bei der **Geraden** aus **zwei Punkten A und B**, bei der
+  **Parabel** je nach Termform aus **drei Punkten**, aus **zwei Nullstellen und a** oder aus
+  **Scheitel und a**. Die vorgegebenen Punkte sind im Koordinatensystem **ziehbar** (wahlweise auf
+  halbe Einheiten einrastend), und der Rechenweg steht darunter: Steigungsdreieck, Mitte zwischen
+  den Nullstellen, Scheitelform.
+  **Drei Termformen der Parabel** – allgemein a x² + b x + c, Nullstellenform a(x − x₁)(x − x₂)
+  und Scheitelform a(x − x_S)² + y_S – gelten in **beiden** Reitern; die Ausgabe lässt sich
+  zwischen faktorisiert, ausmultipliziert und Scheitelform umschalten.
+  **Ohne Ableitungen.** Im Zahnrad lassen sich 1. und 2. Ableitung zuschalten (mit Extrem- und
+  Wendepunkten, Monotonie, Krümmung und wahlweise den Graphen von f′ und f″). Sind sie aus – und
+  das ist der Standard –, kommen **Scheitel, Scheitelform, Symmetrieachse und Monotonie der
+  Parabel** aus der Scheitelform und die **Steigung der Geraden** aus dem Steigungsdreieck, so wie
+  es vor der Differentialrechnung behandelt wird. Jede Funktionsart behält dabei ihre **eigenen
+  Parameterwerte**: Das a der Parabel und das a der Hyperbel sind zwei verschiedene Regler.
+  **Definitionsmenge und Wertemenge** stehen bei allen Arten oben in der Liste, dazu Symmetrie,
+  Nullstellen, Polstellen, hebbare Lücken, Asymptoten, Schnittpunkte mit der Asymptote,
+  Grenzwerte und der y-Achsenabschnitt.
+
 - **Funktionsplotter** (Werkzeug) – **sechs Reiter: Graph, Maschine, Transformationen, lim, f⁻¹, Modellieren.**
   Der Funktionsterm lässt sich im **Graph** und an der **Maschine** eingeben und gilt sofort überall; „＋“ legt eine
   weitere Funktion an (im Graph eine Eingabezeile, sonst eine weitere Maschine).
