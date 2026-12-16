@@ -2700,7 +2700,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Vorgaben gewählt; jede bringt ihren eigenen Startterm mit. Die Ausgabe lässt sich zwischen
   faktorisiert, ausmultipliziert und Scheitelform umschalten.
   **Ohne Ableitungen.** Im Zahnrad lassen sich 1. und 2. Ableitung zuschalten (mit Extrem- und
-  Wendepunkten, Monotonie, Krümmung und wahlweise den Graphen von f′ und f″). Sind sie aus – und
+  Wendepunkten, Monotonie, Krümmung und wahlweise den Graphen von f′ und f″). Das **Zahnrad
+  bleibt auch im Benutzen-Modus und in der geteilten Fassung stehen** – die Ableitungen werden
+  während der Stunde zugeschaltet, nicht beim Einrichten (wie im Staustufenmodell). Sind sie aus – und
   das ist der Standard –, kommen **Scheitel, Scheitelform, Symmetrieachse und Monotonie der
   Parabel** aus der Scheitelform und die **Steigung der Geraden** aus dem Steigungsdreieck, so wie
   es vor der Differentialrechnung behandelt wird. Jede Funktionsart behält dabei ihre **eigenen
