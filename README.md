@@ -1099,6 +1099,24 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       niemand verliert seine ohne Ersatz. Das geht auch noch in der **laufenden Anzeige**.
     - Eine Einteilung, die älter ist als die Klassenliste, wird vor dem Verteilen bereinigt:
       Wer nicht mehr in der Liste steht, fällt heraus.
+  - **🧩 Expertengruppen (Gruppenpuzzle)** (nur bei Gruppenarbeit, braucht eine Einteilung):
+    Die eingeteilten Gruppen sind die **Stammgruppen**; jedes Kind bekommt ein **Thema** und
+    trifft sich mit allen, die dasselbe haben, in der **Expertengruppe**. Die **Zahl der Themen**
+    steht mit −/+ daneben, die **Namen** im Feld darunter (mit `;` trennen – wer nichts einträgt,
+    bekommt „Thema 1, Thema 2 …"). Verteilt wird reihum, mit einem Versatz je Stammgruppe:
+    So sitzt in **jeder Expertengruppe mindestens eines aus jeder Stammgruppe**, und jede
+    Stammgruppe hat hinterher zu **jedem** Thema jemanden. Gehen Themen und Gruppengröße nicht
+    auf, unterscheiden sich die Expertengruppen um höchstens ein Kind. Hat eine Stammgruppe
+    **weniger Kinder als es Themen gibt**, sagt ein Hinweis, dass dort hinterher ein Thema fehlt.
+    **🎲 neu verteilen** würfelt neu; neue Gruppen ziehen die Experten automatisch nach.
+  - **🔁 Speeddating** (nur bei Partnerarbeit): Nach jeder Runde wechselt der Partner.
+    Gepaart wird nach dem **Rundenturnier**, also so, dass **jede/r jede/n genau einmal** trifft –
+    möglich sind bei *n* Kindern *n*−1 Runden (bei ungerader Zahl *n*, dann ist in jeder Runde
+    ein **Trio** dabei, das wandert, damit niemand aussetzt). Mit −/+ wird gewählt, **wie viele
+    Runden** gespielt werden. Gewechselt wird mit **▶ weiter** oder, wenn der Timer läuft,
+    **sobald die Zeit um ist** – die Uhr stellt sich dann selbst wieder auf die volle Zeit.
+    Dazu läutet auf Wunsch eine **🔔 Glocke**; ▶ daneben spielt sie einmal zur Probe
+    (das gibt sie auf dem iPad zugleich für später frei).
   - **Timer**: an oder aus. In **einer Zeile** stehen die Vorgaben 5 · 10 · 15 · 20 · 45 Minuten und
     daneben das Feld mit −/+ für jede andere Zeit; in der zweiten Zeile die **Erinnerung** vor
     Schluss und die **Schriftgröße** der Zeitanzeige.
@@ -1116,7 +1134,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Dazu der **⭐ Sticker**: bei der Ampel, *wenn sie bis zum Timer-Ende nicht rot wird*, beim Zoo,
     *wenn bis zum Timer-Ende kein Tier wieder weggeht*.
   - **▶ Starten** schaltet um auf die **Anzeige**: großes Symbol der Sozialform, die **Zeit** groß,
-    darunter die gewählte Ruhe-Anzeige und – falls eingeteilt – die **Gruppen** samt **Rollen**. Beim Silent Zoo
+    darunter die gewählte Ruhe-Anzeige und – falls eingeteilt – die **Gruppen** samt **Rollen**.
+    Beim **Gruppenpuzzle** steht dort stattdessen eine Leiste, die zwischen
+    **🧩 Expertenarbeit** (die Expertengruppen, je Name die Stammgruppe dahinter) und
+    **👥 Stammgruppen** (je Name das Thema, bei eingeschalteten Rollen auch das Rollenzeichen
+    davor) umschaltet – so findet die Klasse nach der Expertenphase wieder zusammen und sieht,
+    wer worüber berichtet. Beim **Speeddating** steht dort die laufende **Runde** mit den Paaren
+    und der Knopf für die nächste. Beim Silent Zoo
     füllt die **Landschaft fast das ganze Fenster**; **Symbol, Beschriftung und Zeit liegen oben
     darauf** – ohne Kasten, nur mit einem weichen hellen Schein, damit sie auf jedem Hintergrund
     lesbar bleiben (im kleinen Fenster rücken sie nach rechts, damit sie nicht auf dem Pegelkasten
