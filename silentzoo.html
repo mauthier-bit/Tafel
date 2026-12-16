@@ -544,8 +544,15 @@ async function micStart(){
   try{ if(ac&&ac.state!=='closed') ac.close(); }catch(e){}
   try{ ac=new AC(); }catch(e){ ac=null; micFehler='Tonauswertung nicht möglich ('+((e&&e.name)||'Fehler')+').'; return false; }
   wachkuessen();
+  /* Steht die Audio-Sitzung auf "nur abspielen", lehnt WebKit die Anfrage mit
+     InvalidStateError ab. Vorher also auf Aufnahme stellen. */
+  try{ if(navigator.audioSession) navigator.audioSession.type='play-and-record'; }catch(e){}
+  const tonFrage=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   try{
-    strom=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    try{ strom=await tonFrage(); }
+    catch(e1){ if((e1&&e1.name)!=='InvalidStateError') throw e1;
+      try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e2){}
+      strom=await tonFrage(); }
   }catch(e){
     const n=(e&&e.name)||'Fehler';
     micFehler = n==='NotAllowedError' ? 'Das Mikrofon ist für diese Seite nicht erlaubt.'
@@ -580,6 +587,8 @@ function micAus(){
   micAn=false; pegel=0; schlafSeit=0;
   eigenesAus(); }
 function eigenesAus(){
+  /* Zurück auf 'auto', sonst bleibt die Seite im Aufnahmemodus. */
+  try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){}
   try{ if(quelle) quelle.disconnect(); }catch(e){}
   try{ if(stumm) stumm.disconnect(); }catch(e){}
   try{ if(ac&&ac.state!=='closed') ac.close(); }catch(e){}

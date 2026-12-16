@@ -9039,17 +9039,36 @@ $('w-record').onclick=()=>toggleWin('win-record');
 let mediaRec=null, recChunks=[], recStream=null, recTimer=null, recStart=0, recUrl=null, recCanvas=null, recCtx=null, recRAF=null, recMic=null;
 /* Ein einziger Mikrofon-Stream für Aufnahme, Kamera-Ton und Lärmampel – ein zweiter Zugriff bricht auf iOS den ersten ab */
 let sharedMic=null;
+/* iPadOS und macOS fuehren je Seite eine "Audio-Sitzung". Steht sie auf
+   'playback' - und dahin kommt sie, sobald die Seite einmal Ton ausgegeben hat -,
+   lehnt WebKit jede Mikrofonanfrage ab: InvalidStateError, in der Konsole
+   "AudioSession category is not compatible with audio capture". Vor dem Fragen
+   also auf Aufnahme stellen. Die Eigenschaft gibt es nicht ueberall, darum in
+   try/catch. */
+function tonSitzung(art){
+ try{ if(navigator.audioSession && navigator.audioSession.type!==art)
+   navigator.audioSession.type=art; }catch(e){} }
 /* Taugt der gespeicherte Strom noch? "live" allein genuegt nicht: Nimmt die
    Kamera das Mikrofon an sich, bleibt die alte Spur live, liefert aber nichts
    mehr (muted) oder ist abgeschaltet. */
 const micTaugt=st=>!!st&&st.getAudioTracks().some(t=>t.readyState==='live'&&t.enabled&&!t.muted);
 function micWeg(){ if(sharedMic){ try{ sharedMic.getTracks().forEach(t=>t.stop()); }catch(e){} }
-  sharedMic=null; }
+  sharedMic=null;
+  /* Zurueck auf 'auto': sonst bliebe die Seite im Aufnahmemodus, und iPadOS
+     daempft dann die Tonausgabe. */
+  tonSitzung('auto'); }
 async function getMic(){
   if(micTaugt(sharedMic)) return sharedMic;
   micWeg();                      /* erst aufraeumen, dann neu fragen */
+  tonSitzung('play-and-record'); /* sonst lehnt WebKit die Anfrage ab */
   try{ sharedMic=await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch(e){ sharedMic=null; throw e; }
+  catch(e){ sharedMic=null;
+   /* Zweiter Anlauf mit 'auto': manche Fassungen kennen play-and-record nicht. */
+   if((e&&e.name)==='InvalidStateError'){
+    tonSitzung('auto');
+    try{ sharedMic=await navigator.mediaDevices.getUserMedia({audio:true}); return sharedMic; }
+    catch(e2){ sharedMic=null; throw e2; } }
+   throw e; }
   return sharedMic; }
 /* Hat die fertige Aufnahme wirklich eine Tonspur? (Safari: webkitAudioDecodedByteCount, sonst captureStream) */
 function blobHasAudio(url){ return new Promise(res=>{ const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=url;

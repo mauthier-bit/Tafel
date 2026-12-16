@@ -990,6 +990,18 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Werkzeuge, die wirklich eine Tonspur anfordern (Audio-Physik, Motion-Tracker mit
   Start/Stopp-Klatschen, Messwert-Analyse, Versuchsprotokoll), melden das schon **beim
   Einfügen**, statt stumm nichts anzuzeigen.
+- **Die eigentliche Ursache: die Audio-Sitzung stand auf „nur abspielen“.** iPadOS und macOS
+  führen je Seite eine **Audio-Sitzung**. Steht die auf `playback`, lehnt WebKit **jede**
+  Mikrofonanfrage ab – mit `InvalidStateError` und der Konsolenmeldung „AudioSession category is
+  not compatible with audio capture“. Auf `playback` kommt die Sitzung, **sobald die Seite einmal
+  Ton ausgegeben hat**: das Timer-Signal, die Glocke beim Speeddating, der stumme Ausgang der
+  Tonauswertung selbst. Das erklärt das „bisher ging es doch“: Solange die Tafel in einer
+  Sitzung noch keinen Ton gespielt hatte, ging das Mikrofon; danach nicht mehr – und zwar in
+  **allen** Werkzeugen auf einmal, auf iPad **und** Mac. Jetzt wird die Sitzung vor jeder
+  Mikrofonanfrage auf `play-and-record` gestellt und beim Freigeben auf `auto` zurück; schlägt es
+  trotzdem mit `InvalidStateError` fehl, folgt ein zweiter Anlauf mit `auto`. Gemessen an einer
+  nachgebauten Sitzung, die wie WebKit ablehnt: vorher abgelehnt, jetzt eine Anfrage und sie
+  gelingt; nach dem Ausschalten steht die Sitzung wieder auf `auto`.
 - **Jeder Fehlversuch ließ eine Tonmaschine offen zurück – bis gar keine mehr entstand.**
   Die Tafel baut für die Tonauswertung einen `AudioContext` und merkt sich ihn erst am **Ende**
   des Aufbaus. Scheitert etwas davor, zeigte die gemerkte Stelle noch auf die alte Maschine (oder
