@@ -927,6 +927,16 @@ const VORG={
           {id:'C',x:vg('cx'),y:vg('cy'),k:'z',dr:1,xy:['cx','cy']}]},
   hilfe:'Die Termform steht oben \u00fcber den Vorgaben. Die vorgegebenen Punkte sind im Koordinatensystem ziehbar.'},
 
+ /* ---- Ganzrational: Steckbriefaufgabe ---------------------------------
+    Grad und Symmetrie, dann Nullstellen, Punkte, Extrem- und Wendepunkt. */
+ ganz:{
+  titel:'Vorgaben',
+  bedien(){return ganzBedien()},
+  bau(){return ganzBau()},
+  griffe(){return ganzGriffe()},
+  hilfe:'Nullstellen und Punkte sind im Koordinatensystem ziehbar, ebenso Extrem- und '+
+        'Wendepunkt. Was die Vorgaben offen lassen, stellen die Regler unten ein.'},
+
  /* ---- Gebrochen rational: Polstellen, Nullstellen, Asymptote ----------
     Der Nenner steht durch die Polstellen fest. Der Zaehler a2x\u00b2 + a1x + a0
     wird aus den Vorgaben als Gleichungssystem bestimmt; was dabei nicht
@@ -1136,6 +1146,155 @@ function gratGriffe(){const b=letzteVorg;const cp=(b&&b.comp)||{};const g=[];
   g.push({id:'W',x,y,k:'w',dr:!f,xy:['wx1',vg('wm')==='p'?'wy1':null]})}
  return g}
 
+
+/* ============================================================================
+   Eigenschaften -> Term bei ganzrationalen Funktionen (Steckbriefaufgaben)
+   ----------------------------------------------------------------------------
+   Jede Bedingung wird eine Zeile des Gleichungssystems ueber a0 ... an:
+     f(x0) = y0        ->  r[i] = x0^i,            rhs = y0
+     f'(xE) = 0        ->  r[i] = i*xE^(i-1),      rhs = 0
+     f''(xW) = 0       ->  r[i] = i*(i-1)*xW^(i-2),rhs = 0
+     Symmetrie y-Achse ->  a_i = 0 fuer ungerade i
+     Symmetrie Ursprung->  a_i = 0 fuer gerade i
+   Was danach noch offen ist, bleibt als Regler frei; was schon festliegt, wird
+   berechnet statt abgefragt. Dasselbe Vorgehen wie bei den gebrochen
+   rationalen Funktionen, damit sich beide Reiter gleich bedienen.
+   ============================================================================ */
+function solveN(rows,n){
+ /* Gauss mit Spaltenpivot; rows muss n Zeilen mit je n Spalten haben. */
+ const M=rows.map(c=>[...c.r,c.rhs]);
+ for(let c=0;c<n;c++){let p=c;
+  for(let i=c+1;i<n;i++)if(Math.abs(M[i][c])>Math.abs(M[p][c]))p=i;
+  [M[c],M[p]]=[M[p],M[c]];
+  if(Math.abs(M[c][c])<1e-12)continue;
+  for(let i=0;i<n;i++)if(i!==c){const f=M[i][c]/M[c][c];
+   for(let j=c;j<=n;j++)M[i][j]-=f*M[c][j]}}
+ return M.map((r,i)=>Math.abs(r[i])<1e-12?0:r[n]/r[i])}
+
+const NGRAD=[['3','Grad 3 (kubisch)'],['4','Grad 4'],['5','Grad 5']];
+const NSYM=[['0','keine'],['y','zur y-Achse (nur gerade Hochzahlen)'],
+            ['u','zum Ursprung (nur ungerade Hochzahlen)']];
+const NZAHL=[['0','keine vorgeben'],['1','eine Nullstelle'],['2','zwei Nullstellen'],
+             ['3','drei Nullstellen']];
+const NVIEL=[['1','alle einfach'],['2','die erste doppelt'],['3','die erste dreifach']];
+const NPKT=[['0','keinen vorgeben'],['1','einen Punkt'],['2','zwei Punkte']];
+const NEXT=[['0','nicht vorgeben'],['x','Extremstelle vorgeben (nur x)'],
+            ['p','Extrempunkt vorgeben (x und y)']];
+const NWEN=[['0','nicht vorgeben'],['x','Wendestelle vorgeben (nur x)'],
+            ['p','Wendepunkt vorgeben (x und y)']];
+const nsel=(id,wahl)=>'<select id="g_'+id+'" data-vg="'+id+'">'+
+  wahl.map(o=>'<option value="'+o[0]+'"'+(String(vg(id))===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+
+  '</select>';
+
+function ganzBedien(){
+ const grd=+vg('grad'), nz=+vg('nz');
+ const grp=(t,inner)=>'<div class="grp"><h3>'+t+'</h3>'+inner+'</div>';
+ return grp('Grad und Symmetrie',nsel('grad',NGRAD)+' '+nsel('sym',NSYM))+
+  grp('Nullstellen',nsel('nz',NZAHL)+(nz>0?' '+nsel('viel',NVIEL):'')+
+    '<div class="zeile">'+gz('n1','<i>x</i><sub>1</sub>')+gz('n2','<i>x</i><sub>2</sub>')+
+    gz('n3','<i>x</i><sub>3</sub>')+'</div>')+
+  grp('Punkte des Graphen',nsel('np',NPKT)+
+    '<div class="zeile"><label id="l_q1"><i>P</i>(<input id="v_q1x" type="number" step="0.5">'+
+    ' | <input id="v_q1y" type="number" step="0.5">)</label>'+
+    '<label id="l_q2"><i>Q</i>(<input id="v_q2x" type="number" step="0.5">'+
+    ' | <input id="v_q2y" type="number" step="0.5">)</label></div>')+
+  (SET().d1?grp('Extrempunkt',nsel('nem',NEXT)+'<div class="zeile">'+
+    gz('nex','<i>x</i><sub>E</sub>')+gz('ney','<i>y</i><sub>E</sub>')+'</div>'):'')+
+  (SET().d2?grp('Wendepunkt',nsel('nwm',NWEN)+'<div class="zeile">'+
+    gz('nwx','<i>x</i><sub>W</sub>')+gz('nwy','<i>y</i><sub>W</sub>')+'</div>'):'')+
+  '<p class="hint">Jede Vorgabe wird eine Gleichung f\u00fcr die Koeffizienten. Ist eine '+
+  'Vorgabe durch die vorherigen schon erf\u00fcllt, z\u00e4hlt sie nicht noch einmal; bleibt '+
+  'etwas offen, erscheinen Regler.</p>'+
+  '<div id="frei"></div>'; }
+
+function ganzBau(){
+ const notes=[],warn=[],comp={},drop={},free=[];
+ const out=o=>Object.assign({notes,warn,comp,drop,free},o), fail=e=>out({err:e});
+ const n=+vg('grad'), K=n+1;            /* a0 ... an */
+ const sym=vg('sym'), nz=+vg('nz'), viel=+vg('viel'), np=+vg('np');
+ const acc=[];
+ const add=(r,rhs)=>{const k={r,rhs},r0=rankOf(acc),r1=rankOf([...acc,k]);
+  if(r1>r0){acc.push(k);return true}
+  return rankOf([...acc,k],true)===r1};      /* false = widerspruechlich */
+ const wid=[];
+ const nimm=(r,rhs,was)=>{if(!add(r,rhs))wid.push(was)};
+ const zeile=()=>new Array(K).fill(0);
+ const fW=x=>{const r=zeile();for(let i=0;i<K;i++)r[i]=Math.pow(x,i);return r};
+ const f1=x=>{const r=zeile();for(let i=1;i<K;i++)r[i]=i*Math.pow(x,i-1);return r};
+ const f2=x=>{const r=zeile();for(let i=2;i<K;i++)r[i]=i*(i-1)*Math.pow(x,i-2);return r};
+ /* 1. Symmetrie */
+ if(sym==='y'||sym==='u'){const weg=sym==='y'?1:0;
+  for(let i=0;i<K;i++)if(i%2===weg){const r=zeile();r[i]=1;add(r,0)}
+  notes.push(sym==='y'?'Symmetrie zur y-Achse: alle ungeraden Hochzahlen fallen weg.'
+                      :'Symmetrie zum Ursprung: alle geraden Hochzahlen fallen weg.')}
+ /* 2. Nullstellen, mit Vielfachheit bei der ersten */
+ const NS=['n1','n2','n3'].slice(0,nz).map(k=>vg(k));
+ if(nz>1&&NS.some((x,i)=>NS.findIndex(y=>near6(x,y))!==i))
+  return fail('Zwei Nullstellen fallen zusammen \u2013 w\u00e4hle weniger Nullstellen oder '+
+    'eine h\u00f6here Vielfachheit.');
+ NS.forEach((x,i)=>nimm(fW(x),0,'die Nullstelle x = '+fmt(x,1)));
+ if(nz>0&&viel>1){nimm(f1(NS[0]),0,'die doppelte Nullstelle');
+  if(viel>2)nimm(f2(NS[0]),0,'die dreifache Nullstelle');
+  notes.push(viel>2?'Eine dreifache Nullstelle hei\u00dft f(x\u2081) = 0, f\u2032(x\u2081) = 0 und f\u2033(x\u2081) = 0.'
+                   :'Eine doppelte Nullstelle hei\u00dft f(x\u2081) = 0 und f\u2032(x\u2081) = 0.')}
+ /* 3. Punkte */
+ for(let i=1;i<=np;i++){const x=vg('q'+i+'x'),y=vg('q'+i+'y');
+  if(nz>0&&NS.some(z=>near6(z,x))&&Math.abs(y)>1e-12)
+   return fail('Der Punkt '+(i===1?'P':'Q')+' liegt senkrecht \u00fcber einer Nullstelle \u2013 '+
+     'das widerspricht sich. Verschiebe ihn.');
+  nimm(fW(x),y,'den Punkt '+(i===1?'P':'Q'))}
+ /* 4. Extrem- und Wendepunkt */
+ const em=SET().d1?vg('nem'):'0', wm=SET().d2?vg('nwm'):'0';
+ if(em!=='0'){const x=vg('nex');nimm(f1(x),0,'die Extremstelle x = '+fmt(x,1));
+  if(em==='p')nimm(fW(x),vg('ney'),'die H\u00f6he des Extrempunkts')}
+ if(wm!=='0'){const x=vg('nwx');nimm(f2(x),0,'die Wendestelle x = '+fmt(x,1));
+  if(wm==='p')nimm(fW(x),vg('nwy'),'die H\u00f6he des Wendepunkts')}
+ if(wid.length)warn.push('Mit den \u00fcbrigen Vorgaben l\u00e4sst sich '+wid.join(' und ')+
+   ' nicht zus\u00e4tzlich erf\u00fcllen \u2013 die Vorgabe wird \u00fcbergangen.');
+ /* 5. Was offen bleibt, kommt aus den Reglern - oben beginnend, damit der
+       Leitkoeffizient zuerst frei wird. */
+ for(let i=K-1;i>=0;i--){const r=zeile();r[i]=1;const k={r,rhs:vg('k'+i)};
+  if(rankOf([...acc,k])>rankOf(acc)){acc.push(k);free.push('k'+i)}}
+ if(free.length)notes.push('Nicht alles ist festgelegt: Die Regler unten setzen die noch '+
+   'freien Koeffizienten.');
+ const roh=solveN(acc,K), Z=trim(roh.map(snapV));
+ if(deg(Z)<0)return fail('Alle Koeffizienten w\u00e4ren 0 \u2013 das ist keine Funktion vom Grad '+n+'.');
+ if(deg(Z)<n)warn.push('Der h\u00f6chste Koeffizient ist 0: Der Graph geh\u00f6rt zu einer Funktion '+
+   'vom Grad '+deg(Z)+', nicht '+n+'.');
+ const A=analyze(Z,[1]);
+ /* 6. Nachkontrolle: Ist die vorgegebene Stelle wirklich Extrem- bzw. Wendepunkt? */
+ if(em!=='0'){const x=vg('nex'), o=A.ext.find(r=>near6(r.x,x));
+  if(!o)warn.push('Bei x = '+fmt(x,1)+' hat der Graph keine waagrechte Tangente mehr.');
+  else if(o.t==='S')warn.push('Bei x = '+fmt(x,1)+' liegt ein Terrassenpunkt, kein Extrempunkt \u2013 '+
+    'f\u2032 wechselt dort nicht das Vorzeichen.')}
+ if(wm!=='0'){const x=vg('nwx'), o=A.wp.find(r=>near6(r.x,x));
+  if(!o)warn.push('Bei x = '+fmt(x,1)+' ist f\u2033 = 0, wechselt dort aber nicht das Vorzeichen \u2013 '+
+    'kein Wendepunkt.')}
+ return out({n:Z,d:[1],A})}
+
+/* Griffe: Nullstellen, Punkte, Extrem- und Wendepunkt. */
+function ganzGriffe(){const g=[], nz=+vg('nz'), np=+vg('np');
+ for(let i=1;i<=nz;i++)g.push({id:'n'+i,x:vg('n'+i),y:0,k:'z',dr:1,xy:['n'+i,null]});
+ for(let i=1;i<=np;i++)g.push({id:i===1?'P':'Q',x:vg('q'+i+'x'),y:vg('q'+i+'y'),k:'p',dr:1,
+   xy:['q'+i+'x','q'+i+'y']});
+ if(SET().d1&&vg('nem')!=='0'){const x=vg('nex');
+  const y=vg('nem')==='p'?vg('ney'):(letzteVorg&&letzteVorg.A?letzteVorg.A.f(x):0);
+  g.push({id:'E',x,y,k:'e',dr:1,xy:['nex',vg('nem')==='p'?'ney':null]})}
+ if(SET().d2&&vg('nwm')!=='0'){const x=vg('nwx');
+  const y=vg('nwm')==='p'?vg('nwy'):(letzteVorg&&letzteVorg.A?letzteVorg.A.f(x):0);
+  g.push({id:'W',x,y,k:'w',dr:1,xy:['nwx',vg('nwm')==='p'?'nwy':null]})}
+ return g}
+
+/* Was bei den ganzrationalen Funktionen sichtbar ist. */
+function ganzZeigen(){
+ const nz=+vg('nz'), np=+vg('np');
+ const zeig=(id,an)=>{const e=$('l_'+id);if(e)e.hidden=!an};
+ zeig('n1',nz>0); zeig('n2',nz>1); zeig('n3',nz>2);
+ zeig('q1',np>0); zeig('q2',np>1);
+ zeig('nex',SET().d1&&vg('nem')!=='0'); zeig('ney',SET().d1&&vg('nem')==='p');
+ zeig('nwx',SET().d2&&vg('nwm')!=='0'); zeig('nwy',SET().d2&&vg('nwm')==='p');
+ freiZeigen((letzteVorg&&letzteVorg.free)||[])}
+
 /* Standardwerte der Vorgaben je Art und Form. */
 const VSTD={
  lin:{ax:-2,ay:-1,bx:2,by:3},
@@ -1145,6 +1304,10 @@ const VSTD={
  /* Gebrochen rational: Polstellen, Nullstellen, Asymptote, dazu wahlweise
     Extrem- und Wendepunkt. a2/a1/a0 sind die Zaehlerkoeffizienten, die uebrig
     bleiben, wenn die Vorgaben den Zaehler noch nicht festlegen. */
+ /* Ganzrational: Grad 3 mit drei Nullstellen - die Aufgabe, mit der man anfaengt. */
+ ganz:{grad:'3',sym:'0',nz:'3',viel:'1',n1:-2,n2:0,n3:2,np:'0',
+       q1x:1,q1y:-1,q2x:3,q2y:2,nem:'0',nex:1,ney:-2,nwm:'0',nwx:0,nwy:0,
+       k0:0,k1:0,k2:0,k3:1,k4:1,k5:1},
  grat:{pm:'2',p1:-2,p2:2,zm:'2',z1:-1,z2:3,at:'h',c:1,m:1,t:0,
        em:'0',ex1:0,ey1:-1,wm:'0',wx1:0,wy1:0,a0:1,a1:1,a2:1},
  elem:{pm:'1',p1:-1,zm:'1',z1:1,at:'h',c:1,m:1,t:0,
@@ -1152,7 +1315,7 @@ const VSTD={
 };
 function vorgStd(){const s=VSTD[D.art];if(!s)return{};
  return (ARTEN[D.art].formen&&s[D.form])?s[D.form]:
-   ((s.ax!==undefined||s.z1!==undefined||s.pm!==undefined)?s:{})}
+   ((s.ax!==undefined||s.z1!==undefined||s.pm!==undefined||s.grad!==undefined)?s:{})}
 function vorgSetzen(){const s=vorgStd();for(const[k,v]of Object.entries(s))if(D.vorg[k]===undefined)D.vorg[k]=v}
 
 /* ============================================================================
@@ -1553,7 +1716,12 @@ function vorgBau(){const V=VORG[D.art],host=$('vorgaben');
   e.addEventListener('input',()=>{const v=e.valueAsNumber;if(!isNaN(v)){D.vorg[id]=v;neu()}})});
  /* Auswahllisten der Vorgaben (Polstellen, Nullstellen, Asymptote, ...) */
  host.querySelectorAll('select[data-vg]').forEach(e=>{
-  e.addEventListener('change',()=>{D.vorg[e.dataset.vg]=e.value;vKey='';vorgBau();sync()})});
+  e.addEventListener('change',()=>{D.vorg[e.dataset.vg]=e.value;
+   /* Mit dem Grad waechst die Zahl der Koeffizienten - der hoechste darf nicht
+      0 bleiben, sonst waere der Grad kleiner als gewaehlt. */
+   if(e.dataset.vg==='grad'){const n=+e.value;
+    if(!D.vorg['k'+n])D.vorg['k'+n]=1}
+   vKey='';vorgBau();sync()})});
  const seg=host.querySelector('#vSeg');
  if(seg)seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
    D.vorg.via=b.dataset.v;vKey='';vorgBau();sync()});
@@ -1581,7 +1749,8 @@ function vorgZeigen(){const V=VORG[D.art];if(!V)return;
  for(const[k,v]of Object.entries(D.vorg)){if(typeof v!=='number')continue;
   const e=$('v_'+k);
   if(e&&document.activeElement!==e)e.value=+v.toFixed(4)}
- if(D.art==='grat'||D.art==='elem')gratZeigen()}
+ if(D.art==='grat'||D.art==='elem')gratZeigen();
+ else if(D.art==='ganz')ganzZeigen()}
 
 /* ---- Was bei den gebrochen rationalen Funktionen sichtbar ist -------------
    Die Zahlenfelder haengen an der jeweiligen Auswahl; Werte, die sich aus den
@@ -1609,12 +1778,16 @@ function gratZeigen(){
  freiZeigen(b.free||[])}
 
 const FREI={a2:'a\u2082 (Koeffizient von x\u00b2)',a1:'a\u2081 (Koeffizient von x)',
-            a0:'a\u2080 (konstantes Glied)'};
+            a0:'a\u2080 (konstantes Glied)',
+            k0:'a\u2080 (konstantes Glied)',k1:'a\u2081 (Koeffizient von x)',
+            k2:'a\u2082 (Koeffizient von x\u00b2)',k3:'a\u2083 (Koeffizient von x\u00b3)',
+            k4:'a\u2084 (Koeffizient von x\u2074)',k5:'a\u2085 (Koeffizient von x\u2075)'};
 function freiZeigen(liste){const el=$('frei');if(!el)return;
  const key=liste.join();
  if(key!==freiKey){freiKey=key;
-  el.innerHTML=liste.length?'<div class="grp"><h3>Noch frei im Z\u00e4hler '+
-    'a\u2082x\u00b2 + a\u2081x + a\u2080</h3>'+liste.map(k=>
+  const kopf=liste.length&&liste[0][0]==='k'?'Noch frei: die \u00fcbrigen Koeffizienten'
+    :'Noch frei im Z\u00e4hler a\u2082x\u00b2 + a\u2081x + a\u2080';
+  el.innerHTML=liste.length?'<div class="grp"><h3>'+kopf+'</h3>'+liste.map(k=>
     '<div class="zeile"><label>'+FREI[k]+' <input type="range" id="f_'+k+
     '" min="-10" max="10" step="0.1"><output id="o_'+k+'"></output></label></div>').join('')+
     '</div>':'';
@@ -1709,6 +1882,19 @@ function hilfeBau(){$('hilfeText').innerHTML=
  'Nullstellenform gen\u00fcgt daf\u00fcr auch die Wertemenge. Bei der Scheitelform kann statt des '+
  'Scheitels die Symmetrieachse zusammen mit der Wertemenge vorgegeben werden \u2013 ihr Randwert '+
  'ist die H\u00f6he des Scheitels, ihre Richtung sagt, wohin die Parabel ge\u00f6ffnet ist.</p>'+
+ '<h4>Bei den ganzrationalen Funktionen</h4>'+
+ '<p>Das ist die <b>Steckbriefaufgabe</b>: Du gibst <b>Grad</b> und <b>Symmetrie</b> vor, dazu '+
+ '<b>Nullstellen</b> (die erste wahlweise doppelt oder dreifach), <b>Punkte des Graphen</b> und '+
+ '\u2013 mit zugeschalteten Ableitungen \u2013 einen <b>Extrempunkt</b> und einen '+
+ '<b>Wendepunkt</b>. Daraus entsteht der Term.</p>'+
+ '<p>Jede Vorgabe wird eine Gleichung f\u00fcr die Koeffizienten: Eine Nullstelle hei\u00dft '+
+ 'f(x\u2081) = 0, eine doppelte zus\u00e4tzlich f\u2032(x\u2081) = 0, eine Extremstelle '+
+ 'f\u2032(x<sub>E</sub>) = 0, eine Wendestelle f\u2033(x<sub>W</sub>) = 0, und Symmetrie '+
+ 'l\u00e4sst die geraden oder ungeraden Hochzahlen wegfallen. Sagt eine Vorgabe nichts Neues '+
+ 'mehr, wird sie \u00fcbergangen und gemeldet; bleibt etwas offen, erscheinen <b>Regler</b> '+
+ 'f\u00fcr die freien Koeffizienten \u2013 der h\u00f6chste zuerst, damit der Grad erhalten '+
+ 'bleibt. Nach dem Rechnen wird nachgesehen, ob an der vorgegebenen Stelle wirklich ein '+
+ 'Extrem- oder Wendepunkt liegt und nicht nur eine waagrechte Tangente.</p>'+
  '<h4>Bei den gebrochen rationalen Funktionen</h4>'+
  '<p>Im zweiten Reiter gibst du vor, was der Graph tun soll: <b>Polstellen</b> (einfach, '+
  'doppelt oder zwei), <b>Nullstellen</b> und die <b>Asymptote</b> (waagrecht y = c oder '+

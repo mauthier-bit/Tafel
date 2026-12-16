@@ -2695,6 +2695,17 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Wertemenge, wie sie auch in der Lösung steht. Ein leeres Feld lässt den letzten Wert stehen. Die vorgegebenen
   Punkte sind im Koordinatensystem **ziehbar** (wahlweise auf halbe Einheiten einrastend), und
   der Rechenweg steht darunter: Steigungsdreieck, Mitte zwischen den Nullstellen, Scheitelform.
+  **Bei den ganzrationalen Funktionen** ist der zweite Reiter die Steckbriefaufgabe: Vorgegeben
+  werden Grad (3 bis 5) und Symmetrie (keine, zur y-Achse, zum Ursprung), dazu bis zu drei
+  Nullstellen (die erste wahlweise doppelt oder dreifach), bis zu zwei Punkte des Graphen und --
+  mit zugeschalteten Ableitungen -- ein Extrempunkt und ein Wendepunkt, jeweils nur als Stelle
+  oder mit Hoehe. Jede Vorgabe wird eine Gleichung fuer die Koeffizienten; sagt eine nichts Neues
+  mehr, wird sie uebergangen und gemeldet, und was offen bleibt, stellen Regler ein -- der
+  hoechste Koeffizient zuerst, damit der Grad erhalten bleibt. Nach dem Rechnen wird geprueft, ob
+  an der vorgegebenen Stelle wirklich ein Extrem- bzw. Wendepunkt liegt und nicht nur eine
+  waagrechte Tangente oder ein Terrassenpunkt. Nullstellen, Punkte sowie Extrem- und Wendepunkt
+  sind im Koordinatensystem ziehbar.
+
   **Bei den gebrochen rationalen Funktionen** gibt es den zweiten Reiter ebenfalls: Vorgegeben
   werden **Polstellen** (einfach, doppelt oder zwei), **Nullstellen** (keine, eine, doppelt, zwei
   oder „nicht vorgeben“) und die **Asymptote** (waagrecht y = c oder schräg y = m·x + t);
