@@ -2689,7 +2689,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   des Graphen bestimmen; bei der Nullstellenform genügt auch die **Wertemenge**, weil die
   Nullstellen die Symmetrieachse schon festlegen. Bei der Scheitelform kann statt des Scheitels
   die **Symmetrieachse zusammen mit der Wertemenge** vorgegeben werden – ihr Randwert ist die
-  Höhe des Scheitels, ihre Richtung sagt, wohin die Parabel geöffnet ist. Die vorgegebenen
+  Höhe des Scheitels, ihre Richtung sagt, wohin die Parabel geöffnet ist. Im Umschalter daneben
+  steht **der eingetippte Randwert statt eines Platzhalters** und folgt der Eingabe sofort:
+  aus „[m; +∞[“ wird „[−3; +∞[“, bei 1,5 als Bruch „[3/2; +∞[“. So liest man dort die
+  Wertemenge, wie sie auch in der Lösung steht. Ein leeres Feld lässt den letzten Wert stehen. Die vorgegebenen
   Punkte sind im Koordinatensystem **ziehbar** (wahlweise auf halbe Einheiten einrastend), und
   der Rechenweg steht darunter: Steigungsdreieck, Mitte zwischen den Nullstellen, Scheitelform.
   **Drei Termformen der Parabel** – allgemein a x² + b x + c, Nullstellenform a(x − x₁)(x − x₂)
