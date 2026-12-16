@@ -632,9 +632,26 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **8 Lieblingswerkzeuge** ablegen; sie sind in jedem Modus sichtbar. Einen beliebigen Knopf (aus jeder
   Leiste, auch aus den Untermenüs) **eine Sekunde gedrückt halten** → „★ Zu den Favoriten". Auf einem
   Favoriten liefert dasselbe lange Drücken „▲ Nach oben / ▼ Nach unten / ☆ Entfernen". In den
-  Einstellungen (Reiter **Favoriten & Menüs**) gibt es zusätzlich eine Liste aller Knöpfe zum An- und
+  Einstellungen (Reiter **Werkzeuge**, unterer Bereich) gibt es zusätzlich eine Liste aller Knöpfe zum An- und
   Abwählen sowie **„Favoriten zurücksetzen"**. Die Auswahl gilt geräteweit, projektübergreifend.
-- **Werkzeuge in den Menüs ausblenden** (Einstellungen → **Favoriten & Menüs**): Neben der Stern-Spalte
+- **Eigene Werkzeuge einhängen** (Einstellungen → **Werkzeuge**, oberer Bereich): Eine eigenständige
+  HTML-Datei (Lernumgebung, Arbeitsblatt …) lässt sich als Werkzeug einhängen -- mit „＋ Werkzeug“
+  Datei wählen, Name und Emoji festlegen, Gruppe zuordnen. Sie bekommt einen echten Knopf in den
+  Leisten und ist damit auch über Favoriten, Suche, Kontextmenü und Ausblenden erreichbar -- die
+  lesen alle aus den Knöpfen selbst, eine zweite Liste wäre eine zweite Wahrheit. „＋ Gruppe“ legt eine
+  eigene Werkzeuggruppe mit eigenem Knopf in der Werkzeugleiste an, wie „Mathe & Physik“; Seiten ohne
+  Gruppe sammeln sich hinter einem gemeinsamen Knopf. Eingehängte Seiten gehören zum **Gerät**, nicht
+  zum Projekt, stehen also in jeder Klasse bereit: die Liste (Name, Emoji, Gruppe, Zugriff) im
+  localStorage, der HTML-Text in einer eigenen IndexedDB `tafel-tools` -- localStorage fasst für alle
+  Klassen zusammen nur ca. 5 MB, eine Lernumgebung allein kann ein Megabyte groß sein.
+  Je Werkzeug gibt es den Haken **„darf auf Tafeldaten zugreifen“**, standardmäßig **aus**: Ohne ihn
+  läuft die Seite mit `sandbox="allow-scripts"` ohne `allow-same-origin`, hat also ein eigenes,
+  undurchsichtiges Origin und kommt an Projekte, Klassenliste und Lehrerplan nicht heran -- dafür
+  aber auch nicht an einen eigenen Speicher für Eingaben. Nicht möglich sind **Teilen per QR-Code**
+  (eine `srcdoc`-Seite hat keine Adresse) und ein **gespeicherter Zustand** im Projekt; die Seite
+  fängt bei jedem Einfügen von vorn an. Wird ein Werkzeug entfernt, verschwindet nur der Knopf --
+  schon eingefügte Objekte bleiben, denn ihr Inhalt liegt im Projekt.
+- **Werkzeuge in den Menüs ausblenden** (Einstellungen → **Werkzeuge**): Neben der Stern-Spalte
   steht in derselben Liste eine zweite Spalte mit einem **Auge 👁**. Damit verschwindet ein Werkzeug
   aus den Menüs – nützlich, wenn man in einem Schuljahr bestimmte Werkzeuge nie braucht und die
   Menüs übersichtlicher werden sollen. Dasselbe geht unterwegs, indem man den Knopf **eine Sekunde
@@ -661,7 +678,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   also wie eine **endlose Rolle Papier**, und man kann sich beim Schreiben nicht seitlich „verlaufen".
   Beim Hineinzoomen bleibt der Bereich, der durch den Zoom entsteht, weiterhin seitlich erreichbar.
 - **Das Einstellungsfenster** ist in fünf **Reiter** gegliedert – **Tafelblatt**, **Werkzeugleisten**,
-  **Favoriten & Menüs**, **Bedienung** und **Projekt & Klasse** –, sodass kaum noch gescrollt werden muss. Die Reiter stehen
+  **Werkzeuge**, **Bedienung** und **Projekt & Klasse** –, sodass kaum noch gescrollt werden muss. Die Reiter stehen
   als **echte Reiterleiste** auf einer durchgehenden Linie; der geöffnete ist **farbig unterstrichen**
   statt als Knopf hervorgehoben – so ist auf den ersten Blick klar, dass es Reiter sind.
   Im Reiter **Werkzeugleisten** stehen **Dunkel** und **Hell** als zwei **gleich breite** Knöpfe
