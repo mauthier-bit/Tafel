@@ -6871,6 +6871,10 @@ function micSatz(){
     'Diese zuerst schlie\u00dfen.';
   case 'AbortError':
    return 'Der Zugriff auf das Mikrofon wurde abgebrochen. Bitte noch einmal versuchen.';
+  case 'InvalidStateError':
+   return 'Die Tonauswertung l\u00e4sst sich nicht mehr starten. Das passiert, wenn die App lange '+
+    'l\u00e4uft und viele Versuche hinter sich hat. Die Seite einmal neu laden \u2013 in der '+
+    'Homebildschirm-App diese ganz schlie\u00dfen und wieder \u00f6ffnen.';
   default:
    return 'Mikrofon nicht verf\u00fcgbar'+(micGrund?' ('+micGrund+')':'')+'.'} }
 function messWecken(ac){ ac=ac||micAC; if(!ac||ac.state==='closed'||ac.state==='running') return;
@@ -6898,7 +6902,15 @@ async function messStart(){
     /* Fließkomma statt 8 Bit: die Byte-Werte haben eine eigene Rauschschwelle */
     micData=analyser.getFloatTimeDomainData?new Float32Array(analyser.fftSize):new Uint8Array(analyser.fftSize);
     micAC=ac; }
-  catch(e){ messEnde(); return 'ton'; }
+  catch(e){
+   /* micAC zeigt hier noch nicht auf ac - messEnde() allein schlösse die
+      falsche Tonmaschine, und diese bliebe offen. Safari lässt nur wenige
+      gleichzeitig zu; jede Leiche bringt das nächste Mal näher an den Punkt,
+      an dem gar keine mehr entsteht. */
+   messEnde();
+   try{ if(ac && ac.state!=='closed') ac.close(); }catch(e2){}
+   micSrc=null; micStumm=null; analyser=null; micData=null;
+   micGrund=(e&&e.name)||'Fehler'; return 'ton'; }
   messSchlaeft=0; messGemeldet=false; messWecken(micAC); return ''; }
 function messEnde(){ try{ if(micSrc) micSrc.disconnect(); }catch(e){}
   try{ if(micStumm) micStumm.disconnect(); }catch(e){}

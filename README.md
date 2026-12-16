@@ -990,6 +990,17 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Werkzeuge, die wirklich eine Tonspur anfordern (Audio-Physik, Motion-Tracker mit
   Start/Stopp-Klatschen, Messwert-Analyse, Versuchsprotokoll), melden das schon **beim
   Einfügen**, statt stumm nichts anzuzeigen.
+- **Jeder Fehlversuch ließ eine Tonmaschine offen zurück – bis gar keine mehr entstand.**
+  Die Tafel baut für die Tonauswertung einen `AudioContext` und merkt sich ihn erst am **Ende**
+  des Aufbaus. Scheitert etwas davor, zeigte die gemerkte Stelle noch auf die alte Maschine (oder
+  auf nichts) – das Aufräumen schloss also die **falsche**, und die neue blieb für immer offen.
+  Safari lässt nur wenige gleichzeitig zu. In einer Homebildschirm-App, die tagelang läuft,
+  sammeln sich die Leichen, bis keine neue mehr entsteht – dann wirft der Browser
+  **`InvalidStateError`**, und zwar in **allen** Werkzeugen auf einmal. Das erklärt das
+  „bisher ging es doch“: Am Anfang reicht es, nach einigen Fehlversuchen nicht mehr.
+  Gemessen: fünf Fehlversuche hinterließen fünf offene Maschinen, jetzt keine – und ein guter
+  Versuch danach läuft wieder. Tritt der Fehler doch auf, sagt die Meldung jetzt, dass ein
+  Neuladen hilft. Derselbe Fallstrick im Silent Zoo ist mit abgesichert.
 - **Ein toter Mikrofonstrom blockierte alles Weitere.** Die Tafel hielt den einmal geholten Strom
   fest, solange eine Tonspur „live“ meldete. Nimmt die Kamera das Mikrofon an sich oder schickt
   iPadOS die App in den Hintergrund, bleibt die Spur live, liefert aber nichts mehr – und von da
