@@ -741,6 +741,14 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
       beim Antippen/Überfahren). Im selben Fenster lassen sich bisherige Noten ansehen und einzeln
       löschen – bei verborgener Klassenliste erst nach „Bisherige Noten anzeigen". Sortiert wird eine
       Notenspalte nach dem **ungewichteten Schnitt** (bester zuerst, Kinder ohne Note am Ende).
+    - **Rollen:** Zelle (oder im Namensmenü die Kategorie) antippen → Fenster mit den fünf Rollen
+      **🔭 Späher · ✨ Magier · 💚 Heiler · 🛡️ Wächter · 🔮 Seher**, jede mit ihrem Auftrag.
+      Wer die Rolle in dieser Spalte schon hat, steht hinter ihrem Namen – man sieht also beim
+      Zuweisen, wen man ablöst. Noch einmal auf dieselbe Rolle tippen legt sie ab, ebenso
+      „Keine Rolle" bzw. ✕ im Namensmenü. **? Was die Rollen können** öffnet die Erklärung.
+      Sortiert wird nach der Reihenfolge der Rollen (Späher zuerst, ohne Rolle ans Ende).
+      Gespeichert wird die **Kennung**, nicht der Name – die Zuweisung bliebe also richtig,
+      wenn eine Rolle einmal anders hieße. Dieselben Rollen nutzt die **Sozialform**.
     - **Direkt in den Spalten eintragen:** Jede Zelle einer sichtbaren Spalte ist antippbar; leere
       Zellen zeigen dafür ein blasses **+** (Zähler, Noten), **○** (Haken) bzw. **✎** (Frei);
       eine Joker-Spalte zeigt immer den Vorrat, auch wenn noch nichts gebucht wurde.
@@ -752,8 +760,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     - **„Anzeigen/Verbergen"** blendet alle Kategorien-Spalten ein oder aus (standardmäßig verborgen
       – praktisch, wenn die Tafel projiziert wird). Bei eingeblendeten Werten lässt sich über die
       Knöpfe **„Spalten:"** jede Kategorie **einzeln ein- oder ausblenden**.
-    - Unter **„Kategorien"**: Symbol, Name und Art (Zähler/Haken/Noten/Frei) je Kategorie, löschen,
-      „+ Kategorie", „Standard". „Zurücksetzen" löscht alle Zähler, Haken, Noten und Texte der Klasse.
+    - Unter **„Kategorien"**: Symbol, Name und Art (Zähler/Haken/Karten/Joker/Noten/Rollen/Frei)
+      je Kategorie, löschen, „+ Kategorie", „Standard". „Zurücksetzen" löscht alle Zähler, Haken,
+      Karten, Joker, Noten, Rollen und Texte der Klasse.
     - **🖨 Drucken:** druckt genau das Sichtbare – Namen plus eingeblendete Spalten, in der aktuellen
       Sortierung, mit Klassenname und Datum (Noten mit Art und Datum). Bei verborgener Klassenliste
       wird nur die Namensliste gedruckt – wahlweise **nur mit Zeilen** oder mit Zeilen **und ca. 5 mm
@@ -1072,6 +1081,24 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     dieselbe wie im Fenster **Gruppen bilden**. Sie gehört zu **dieser Klasse**: Beim Wechsel des
     Projekts wird sie verworfen (sonst stünden dort die Namen der vorigen Klasse), und die nächste
     Einteilung wird aus der Liste der neuen Klasse gewürfelt.
+  - **🛡️ Rollen zuweisen** (nur bei Gruppenarbeit): verteilt die fünf Rollen
+    **🔭 Späher · ✨ Magier · 💚 Heiler · 🛡️ Wächter · 🔮 Seher**. Sind Gruppen eingeteilt,
+    bekommt **jede Gruppe alle Rollen** – bei Fünfergruppen hat jedes Kind genau eine.
+    **Sind es weniger Kinder als Rollen, tragen manche zwei** (bei zwei Kindern drei und zwei):
+    Die übrigen Rollen gehen reihum noch einmal an die Gruppe, damit keine liegen bleibt.
+    Bei größeren Gruppen rechnen die Übrigen ohne eigene Rolle mit und stehen als
+    „ohne eigene Rolle" darunter. Ohne Gruppen werden die Rollen **einmal für die
+    ganze Klasse** vergeben. Wer in der **Klassenliste** schon eine Rolle trägt, behält sie –
+    eine dort getroffene Einteilung wirkt hier also weiter; alle übrigen werden gemischt verteilt.
+    **🎲 neu verteilen** würfelt neu, **? Rollen erklären** öffnet die Erklärung
+    (Auftrag, typischer Satz und die Fähigkeit, die **einmal je Aufgabe** einsetzbar ist).
+    - **Von Hand ändern:** Jede Zeile der Verteilung ist antippbar – angetippt wird die **Rolle**,
+      gewählt wird, **wer sie bekommt** (mit dem Hinweis, was die Betreffenden bisher tragen).
+      Die beiden **tauschen**: Wer die Rolle hatte, bekommt dafür die des anderen, oder rückt zu
+      den Übrigen, wenn der neue Träger bisher keine hatte. So bleibt jede Rolle vergeben und
+      niemand verliert seine ohne Ersatz. Das geht auch noch in der **laufenden Anzeige**.
+    - Eine Einteilung, die älter ist als die Klassenliste, wird vor dem Verteilen bereinigt:
+      Wer nicht mehr in der Liste steht, fällt heraus.
   - **Timer**: an oder aus. In **einer Zeile** stehen die Vorgaben 5 · 10 · 15 · 20 · 45 Minuten und
     daneben das Feld mit −/+ für jede andere Zeit; in der zweiten Zeile die **Erinnerung** vor
     Schluss und die **Schriftgröße** der Zeitanzeige.
@@ -1089,7 +1116,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Dazu der **⭐ Sticker**: bei der Ampel, *wenn sie bis zum Timer-Ende nicht rot wird*, beim Zoo,
     *wenn bis zum Timer-Ende kein Tier wieder weggeht*.
   - **▶ Starten** schaltet um auf die **Anzeige**: großes Symbol der Sozialform, die **Zeit** groß,
-    darunter die gewählte Ruhe-Anzeige und – falls eingeteilt – die **Gruppen**. Beim Silent Zoo
+    darunter die gewählte Ruhe-Anzeige und – falls eingeteilt – die **Gruppen** samt **Rollen**. Beim Silent Zoo
     füllt die **Landschaft fast das ganze Fenster**; **Symbol, Beschriftung und Zeit liegen oben
     darauf** – ohne Kasten, nur mit einem weichen hellen Schein, damit sie auf jedem Hintergrund
     lesbar bleiben (im kleinen Fenster rücken sie nach rechts, damit sie nicht auf dem Pegelkasten
