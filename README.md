@@ -2695,6 +2695,18 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Wertemenge, wie sie auch in der Lösung steht. Ein leeres Feld lässt den letzten Wert stehen. Die vorgegebenen
   Punkte sind im Koordinatensystem **ziehbar** (wahlweise auf halbe Einheiten einrastend), und
   der Rechenweg steht darunter: Steigungsdreieck, Mitte zwischen den Nullstellen, Scheitelform.
+  **Bei den gebrochen rationalen Funktionen** gibt es den zweiten Reiter ebenfalls: Vorgegeben
+  werden **Polstellen** (einfach, doppelt oder zwei), **Nullstellen** (keine, eine, doppelt, zwei
+  oder „nicht vorgeben“) und die **Asymptote** (waagrecht y = c oder schräg y = m·x + t);
+  mit zugeschalteten Ableitungen dazu ein **Extrempunkt** und ein **Wendepunkt**, wahlweise nur
+  die Stelle oder der ganze Punkt. Aus jeder Vorgabe wird eine Gleichung für die
+  Zählerkoeffizienten; was dadurch schon festliegt, wird **berechnet statt abgefragt** (Feld
+  gesperrt, mit Marke), was offen bleibt, bekommt **Regler für die freien Koeffizienten**.
+  Führt eine Vorgabe in eine Sackgasse – f wäre ganzrational oder hätte eine hebbare
+  Lücke –, wird sie zurückgestellt und gemeldet. Nullstellen (●) und Polstellen (■)
+  sind auf der x-Achse ziehbar, ebenso Extrem- und Wendepunkt; hohle Punkte sind berechnet.
+  Der Rechenweg stammt aus der erprobten Vorlage „Gebrochen rationale Funktionen“ –
+  gegen sie geprüft: 20 Vorgabensätze, Terme, Hinweise und gesperrte Felder identisch.
   **Drei Termformen der Parabel** – allgemein a x² + b x + c, Nullstellenform a(x − x₁)(x − x₂)
   und Scheitelform a(x − x_S)² + y_S – gelten in **beiden** Reitern und werden oben über den
   Vorgaben gewählt; jede bringt ihren eigenen Startterm mit. Die Ausgabe lässt sich zwischen

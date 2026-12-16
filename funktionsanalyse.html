@@ -765,6 +765,24 @@ const lf=x=>Math.abs(x)<1e-12?'x':'(x '+(x<0?'+':MI)+' '+fmt(Math.abs(x),1)+')';
 const sm=y=>Math.abs(y)<1e-12?'':' '+(y<0?MI:'+')+' '+fmt(Math.abs(y),1);
 
 /* Ein Feld der Vorgabe: Zahl mit Beschriftung. */
+/* ---- Werkzeug fuer "Eigenschaften -> Term" bei gebrochen rationalen Funktionen ----
+   prod baut aus Nullstellen das Polynom, rankOf gibt den Rang eines
+   Gleichungssystems (damit man sieht, ob eine Vorgabe noch etwas Neues sagt),
+   solve3 loest drei Gleichungen in drei Unbekannten. Aus der Vorlage. */
+const prod=zs=>zs.reduce((a,z)=>pmul(a,[-z,1]),[1]);
+function rankOf(rows,aug){const M=rows.map(c=>{const r=aug?[...c.r,c.rhs]:c.r.slice(),
+  sk=Math.max(...r.map(Math.abs))||1;return r.map(v=>v/sk)}),nc=M.length?M[0].length:0;let rk=0;
+ for(let col=0;col<nc&&rk<M.length;col++){let p=rk;
+  for(let i=rk+1;i<M.length;i++)if(Math.abs(M[i][col])>Math.abs(M[p][col]))p=i;
+  if(Math.abs(M[p][col])<1e-9)continue;[M[rk],M[p]]=[M[p],M[rk]];
+  for(let i=0;i<M.length;i++)if(i!==rk){const f=M[i][col]/M[rk][col];
+   for(let j=col;j<nc;j++)M[i][j]-=f*M[rk][j]}rk++}return rk}
+function solve3(rows){const M=rows.map(c=>[...c.r,c.rhs]);
+ for(let c=0;c<3;c++){let p=c;for(let i=c+1;i<3;i++)if(Math.abs(M[i][c])>Math.abs(M[p][c]))p=i;
+  [M[c],M[p]]=[M[p],M[c]];
+  for(let i=0;i<3;i++)if(i!==c){const f=M[i][c]/M[c][c];for(let j=c;j<4;j++)M[i][j]-=f*M[c][j]}}
+ return M.map((r,i)=>r[3]/r[i])}
+
 const F=(id,lab,std,step)=>({id,lab,std,step:step||0.5});
 const vg=id=>{const v=D.vorg[id];return v===undefined?null:v};
 
@@ -907,18 +925,234 @@ const VORG={
    return[{id:'A',x:vg('ax'),y:vg('ay'),k:'z',dr:1,xy:['ax','ay']},
           {id:'B',x:vg('bx'),y:vg('by'),k:'z',dr:1,xy:['bx','by']},
           {id:'C',x:vg('cx'),y:vg('cy'),k:'z',dr:1,xy:['cx','cy']}]},
-  hilfe:'Die Termform steht oben \u00fcber den Vorgaben. Die vorgegebenen Punkte sind im Koordinatensystem ziehbar.'}
+  hilfe:'Die Termform steht oben \u00fcber den Vorgaben. Die vorgegebenen Punkte sind im Koordinatensystem ziehbar.'},
+
+ /* ---- Gebrochen rational: Polstellen, Nullstellen, Asymptote ----------
+    Der Nenner steht durch die Polstellen fest. Der Zaehler a2x\u00b2 + a1x + a0
+    wird aus den Vorgaben als Gleichungssystem bestimmt; was dabei nicht
+    festgelegt ist, bleibt als Regler frei. Aus der erprobten Vorlage. */
+ grat:{
+  titel:'Vorgaben',
+  bedien(){return gratBedien(2)},
+  bau(){return gratBau(2)},
+  griffe(){return gratGriffe()},
+  hilfe:'Im Koordinatensystem ziehbar: Nullstellen und Polstellen auf der x-Achse, die Rauten '+
+        'der Asymptote sowie Extrem- und Wendepunkt. Hohle Punkte sind berechnet, nicht vorgegeben.'},
+
+ /* ---- Elementar gebrochen rational: derselbe Weg, eine Polstelle ------- */
+ elem:{
+  titel:'Vorgaben',
+  bedien(){return gratBedien(1)},
+  bau(){return gratBau(1)},
+  griffe(){return gratGriffe()},
+  hilfe:'Eine Polstelle und eine waagrechte Asymptote. Aus ihnen und der Nullstelle ergibt sich a; '+
+        'Polstelle und Nullstelle sind im Koordinatensystem ziehbar.'}
 };
+
+
+/* ============================================================================
+   Eigenschaften -> Term bei gebrochen rationalen Funktionen
+   ----------------------------------------------------------------------------
+   Der Nenner steht durch die Polstellen fest. Fuer den Zaehler a2x^2 + a1x + a0
+   wird aus jeder Vorgabe eine lineare Gleichung: eine Nullstelle sagt
+   Z(x1) = 0, ein Extrempunkt sagt (Z'N - ZN')(xE) = 0 und so fort. rankOf
+   prueft, ob eine Gleichung ueberhaupt etwas Neues sagt - nur dann wird sie
+   aufgenommen; der Rest wird als "berechnet" gemeldet oder bleibt als Regler
+   frei. Aus der erprobten Vorlage uebernommen.
+   ============================================================================ */
+const GSEL=[['pm','Definitionsl\u00fccken (Polstellen)',
+   [['1','eine Polstelle'],['1d','eine doppelte Polstelle'],['2','zwei Polstellen']]],
+ ['zm','Nullstellen',
+   [['0','keine Nullstelle'],['1','eine einfache Nullstelle'],['1d','eine doppelte Nullstelle'],
+    ['2','zwei Nullstellen'],['n','nicht vorgeben (wird berechnet)']]],
+ ['at','Asymptote',[['h','waagrecht: y = c'],['s','schr\u00e4g: y = m\u00b7x + t']]],
+ ['em','Extrempunkt',[['0','nicht vorgeben'],['x','Extremstelle vorgeben (nur x)'],
+    ['p','Extrempunkt vorgeben (x und y)']]],
+ ['wm','Wendepunkt',[['0','nicht vorgeben'],['x','Wendestelle vorgeben (nur x)'],
+    ['p','Wendepunkt vorgeben (x und y)']]]];
+const gsel=(id,wahl,max)=>{
+ /* Bei den elementaren Funktionen gibt es nur eine Polstelle und hoechstens
+    eine Nullstelle - die anderen Eintraege waeren Sackgassen. */
+ let w=wahl;
+ if(max<2&&id==='pm')w=[['1','eine Polstelle']];
+ if(max<2&&id==='zm')w=w.filter(o=>['0','1','n'].includes(o[0]));
+ return '<select id="g_'+id+'" data-vg="'+id+'">'+
+   w.map(o=>'<option value="'+o[0]+'"'+(vg(id)===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+
+   '</select>'; };
+const gz=(id,lab)=>'<label id="l_'+id+'">'+lab+' = <input id="v_'+id+'" type="number" step="0.5">'+
+  '<span class="tag" id="t_'+id+'"></span></label>';
+
+function gratBedien(max){
+ const G=Object.fromEntries(GSEL.map(e=>[e[0],e]));
+ const grp=(id,inner)=>'<div class="grp" id="gr_'+id+'"><h3>'+G[id][1]+'</h3>'+
+   gsel(id,G[id][2],max)+'<div class="zeile">'+inner+'</div></div>';
+ return grp('pm',gz('p1','<i>x</i><sub>P1</sub>')+(max>1?gz('p2','<i>x</i><sub>P2</sub>'):''))+
+  grp('zm',gz('z1','<i>x</i><sub>1</sub>')+(max>1?gz('z2','<i>x</i><sub>2</sub>'):''))+
+  (max>1?grp('at',gz('c','<i>c</i>')+gz('m','<i>m</i>')+gz('t','<i>t</i>'))
+        :'<div class="grp" id="gr_at"><h3>Waagrechte Asymptote</h3><div class="zeile">'+
+         gz('c','<i>y</i> = <i>c</i>')+'</div></div>')+
+  (SET().d1?grp('em',gz('ex1','<i>x</i><sub>E</sub>')+gz('ey1','<i>y</i><sub>E</sub>')):'')+
+  (SET().d2?grp('wm',gz('wx1','<i>x</i><sub>W</sub>')+gz('wy1','<i>y</i><sub>W</sub>')):'')+
+  ((SET().d1||SET().d2)?'<p class="hint">Vorgaben z\u00e4hlen der Reihe nach: Polstellen und '+
+    'Asymptote, dann Nullstellen, Extrempunkt, Wendepunkt. Ist keine Wahl mehr frei, '+
+    'wird der Wert berechnet.</p>':'')+
+  '<div id="frei"></div>'; }
+
+/* Erst mit weichen Vorgaben versuchen: Fuehrt eine Vorgabe in eine Sackgasse
+   (f waere ganzrational oder haette eine hebbare Luecke), wird sie zurueckgestellt
+   und es wird noch einmal gerechnet. */
+function gratBau(max){const sk=new Set();let r;
+ for(let i=0;i<8;i++){r=gratBau1(sk,max);if(!r.degen||!r.added.length)break;sk.add(r.added.pop())}
+ if(sk.has('ex'))sk.add('ey');
+ if(sk.has('wx'))sk.add('wy');
+ r.soft=sk;return r}
+
+function gratBau1(sk,max){
+ const notes=[],warn=[],comp={},drop={},free=[],added=[];
+ const out=o=>Object.assign({notes,warn,comp,drop,free,added},o),fail=e=>out({err:e});
+ const pm=max<2?'1':vg('pm');
+ if(pm==='2'&&near6(vg('p1'),vg('p2')))
+  return fail('Die beiden Polstellen fallen zusammen \u2013 w\u00e4hle \u201eeine doppelte '+
+    'Polstelle\u201c oder verschiebe eine.');
+ const Pl=pm==='2'?[vg('p1'),vg('p2')]:pm==='1d'?[vg('p1'),vg('p1')]:[vg('p1')];
+ const N=prod(Pl),dd=Pl.length,N1=deriv(N),N2=deriv(N1);
+ const at=max<2?'h':vg('at');
+ const obl=at==='s'&&Math.abs(vg('m'))>1e-12, c=obl?0:(at==='h'?vg('c'):vg('t'));
+ if(at==='s'&&!obl)notes.push('Mit m = 0 ist die Asymptote waagrecht: y = t.');
+ if(obl&&dd!==1)return fail('Eine schr\u00e4ge Asymptote entsteht nur, wenn der Z\u00e4hlergrad um 1 '+
+   'gr\u00f6\u00dfer ist als der Nennergrad. Mit Grad \u2264 2 hei\u00dft das: genau eine einfache Polstelle.');
+ let zm=max<2&&!['0','1','n'].includes(vg('zm'))?'1':vg('zm');
+ const nz={'0':0,'1':1,'1d':2,'2':2,'n':-1}[zm];
+ if(!obl){
+  if(Math.abs(c)<1e-12){
+   if(nz>=dd)return fail('Bei der Asymptote y = 0 muss der Z\u00e4hlergrad kleiner als der '+
+     'Nennergrad ('+dd+') sein \u2013 also '+(dd===1?'keine Nullstelle':'h\u00f6chstens eine einfache Nullstelle')+'.');
+  }else{
+   if(dd===2&&zm==='1'){zm='1d';notes.push('Bei y = c \u2260 0 und zwei Polstellen hat der Z\u00e4hler '+
+     'Grad 2. Hat er nur eine Nullstelle, ist sie doppelt \u2013 sie wird als doppelte Nullstelle verwendet.')}
+   if(nz>dd)return fail('Bei waagrechter Asymptote y = c \u2260 0 sind Z\u00e4hler- und Nennergrad '+
+     'gleich ('+dd+'). Dann gibt es h\u00f6chstens '+(dd===1?'eine Nullstelle':'zwei Nullstellen')+
+     '; mehr Nullstellen verlangen eine schr\u00e4ge Asymptote.');
+   if(dd===1&&zm==='0')return fail('Mit einer Polstelle und y = c \u2260 0 hat der Z\u00e4hler Grad 1 '+
+     'und damit genau eine Nullstelle. W\u00e4hle eine Nullstelle oder die Asymptote y = 0.')}
+ }else if(zm==='1'||zm==='1d'){const z=(vg('p1')-vg('t')/vg('m'))/2;comp.z1=z;
+  if(zm==='1')notes.push('Ein Z\u00e4hler 2. Grades mit nur einer Nullstelle hat eine doppelte Nullstelle.');
+  zm='1d';notes.push('Bei schr\u00e4ger Asymptote ist ihre Lage festgelegt: '+
+    'x\u2081 = x<sub>P</sub>/2 \u2212 t/(2m) = '+fmt(z,1)+'.')}
+ if(zm==='2'&&near6(vg('z1'),vg('z2')))
+  return fail('Die beiden Nullstellen fallen zusammen \u2013 w\u00e4hle \u201eeine doppelte '+
+    'Nullstelle\u201c oder verschiebe eine.');
+ const z1=comp.z1!==undefined?comp.z1:vg('z1'), onP=x=>Pl.some(p=>near6(x,p));
+ if(zm!=='0'&&zm!=='n'&&(onP(z1)||(zm==='2'&&onP(vg('z2')))))
+  return fail('Eine Nullstelle liegt auf einer Polstelle. Das erg\u00e4be eine hebbare L\u00fccke \u2013 '+
+    'verschiebe einen der Punkte.');
+ const q=obl?[vg('t'),vg('m')]:[c], qN=pmul(q,N), acc=[];
+ const add=(r,rhs,key)=>{if(key&&sk.has(key))return false;
+  const k={r,rhs},r0=rankOf(acc),r1=rankOf([...acc,k]);
+  if(r1>r0){acc.push(k);if(key)added.push(key);return true}
+  return rankOf([...acc,k],true)===r1};
+ for(let i=dd;i<=2;i++){const r=[0,0,0];r[i]=1;add(r,qN[i]||0)}
+ const Zr=x=>[1,x,x*x], Zd=x=>[0,1,2*x];
+ const f1r=x=>{const a=peval(N,x),b=peval(N1,x),u=Zr(x),v=Zd(x);
+   return u.map((_,i)=>v[i]*a-u[i]*b)};
+ const f2r=x=>{const a=peval(N,x),b=peval(N1,x),e=peval(N2,x),u=Zr(x),v=Zd(x),w=[0,0,2];
+   return u.map((_,i)=>w[i]*a*a-u[i]*a*e-2*b*a*v[i]+2*u[i]*b*b)};
+ if(zm!=='0'&&zm!=='n'){
+  if(!add(Zr(z1),0,'z1'))drop.z1=1;
+  if(zm==='1d'&&!add(Zd(z1),0,'dbl'))drop.dbl=1;
+  if(zm==='2'&&!add(Zr(vg('z2')),0,'z2'))drop.z2=1}
+ const pt=(on,mode,x,y,fr,kx,ky,name)=>{if(!on||mode==='0')return null;
+  if(onP(x))return 'Eine '+name+' kann nicht auf einer Polstelle liegen.';
+  if(!add(fr(x),0,kx))drop[kx]=1;
+  if(mode==='p'&&(drop[kx]||!add(Zr(x),y*peval(N,x),ky)))drop[ky]=1;
+  return null};
+ const e1=pt(SET().d1,vg('em'),vg('ex1'),vg('ey1'),f1r,'ex','ey','Extremstelle')||
+          pt(SET().d2,vg('wm'),vg('wx1'),vg('wy1'),f2r,'wx','wy','Wendestelle');
+ if(e1)return fail(e1);
+ for(const i of[2,1,0]){const r=[0,0,0];r[i]=1;const k={r,rhs:vg('a'+i)};
+  if(rankOf([...acc,k])>rankOf(acc)){acc.push(k);free.push('a'+i)}}
+ if(free.length)notes.push('Nicht alles ist durch die Vorgaben festgelegt: Die Regler unten '+
+   'ver\u00e4ndern die noch freien Z\u00e4hlerkoeffizienten.');
+ const Z=trim(solve3(acc).map(snapV)), rem=pdiv(Z,N)[1];
+ if(deg(rem)<0||pnorm(rem)<1e-9*Math.max(1,pnorm(Z)))
+  return Object.assign(fail('Mit diesen Vorgaben w\u00e4re der Z\u00e4hler ein Vielfaches des Nenners '+
+    '\u2013 f w\u00e4re ganzrational. \u00c4ndere die Vorgaben'+
+    (free.length?' oder die freien Koeffizienten':'')+'.'),{degen:1});
+ const hb=Pl.find(p=>Math.abs(peval(Z,p))<1e-9*Math.max(1,pnorm(Z)));
+ if(hb!==undefined)
+  return Object.assign(fail('Z\u00e4hler und Nenner h\u00e4tten beide die Nullstelle x = '+fmt(hb,1)+
+    ' \u2013 das erg\u00e4be eine hebbare L\u00fccke. \u00c4ndere die Vorgaben'+
+    (free.length?' oder die freien Koeffizienten':'')+'.'),{degen:1});
+ const A=analyze(Z,N), zx=A.zeros;
+ if(drop.z1)warn.push('x\u2081 l\u00e4sst sich mit den \u00fcbrigen Vorgaben nicht frei w\u00e4hlen.');
+ if(drop.dbl)warn.push('Eine doppelte Nullstelle ist mit den \u00fcbrigen Vorgaben hier nicht m\u00f6glich.');
+ if(zm==='2'&&drop.z2){const o=zx.find(r=>!near6(r.x,z1));comp.z2=o?o.x:null;
+  if(o)notes.push('x\u2082 ist nicht mehr frei w\u00e4hlbar und ergibt sich aus den \u00fcbrigen '+
+    'Vorgaben: x\u2082 = '+rootTxt(o,1)+'.');
+  else warn.push('Mit den \u00fcbrigen Vorgaben gibt es keine zweite Nullstelle.')}
+ if(zm!=='n'){const req=zm==='0'?[]:zm==='2'?[z1,comp.z2!==undefined?comp.z2:vg('z2')]:[z1];
+  const extra=zx.filter(r=>!req.some(x=>x!==null&&near6(x,r.x)));
+  if(extra.length)warn.push('Der Graph hat '+(zm==='0'?'trotzdem':'zus\u00e4tzlich')+' eine Nullstelle bei '+
+    extra.map(r=>'x = '+rootTxt(r,1)).join(' und ')+'.'+
+    (free.length?' Ver\u00e4ndere die freien Koeffizienten.':''))}
+ const chk=(on,mode,x,kx,ky,list,ok,name,lab)=>{if(!on||mode==='0')return;
+  if(drop[kx]&&sk.has(kx))warn.push('Ein '+name+' bei x = '+fmt(x,1)+' ist zusammen mit den '+
+    '\u00fcbrigen Vorgaben nicht m\u00f6glich (f w\u00e4re sonst ganzrational oder h\u00e4tte eine hebbare L\u00fccke).');
+  if(drop[kx]){const o=list.filter(ok).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
+   comp[kx]=o?o.x:null;if(mode==='p')comp[ky]=o?o.y:null;
+   if(o)notes.push('Die Lage des '+name+'s ist durch die \u00fcbrigen Vorgaben festgelegt '+
+     '(keine Wahl mehr frei). N\u00e4chstgelegener '+name+': ('+rootTxt(o,1)+' | '+ptY(o.y,1)+').');
+   else if(!sk.has(kx))warn.push('Mit den \u00fcbrigen Vorgaben hat f keinen '+name+'.');
+   return}
+  const o=list.find(r=>near6(r.x,x));
+  if(!o||!ok(o))warn.push(lab(x));
+  if(mode==='p'&&drop[ky]){comp[ky]=A.f(x);
+   notes.push('Die y-Koordinate ist nicht mehr frei w\u00e4hlbar: y = f('+fmt(x,1)+') = '+ptY(comp[ky],1)+'.')}};
+ chk(SET().d1,vg('em'),vg('ex1'),'ex','ey',A.ext,r=>r.t!=='S','Extrempunkt',
+   x=>'Bei x = '+fmt(x,1)+' hat der Graph eine waagrechte Tangente, aber f\u2032 wechselt dort '+
+      'nicht das Vorzeichen \u2013 kein Extrempunkt.');
+ chk(SET().d2,vg('wm'),vg('wx1'),'wx','wy',A.wp,()=>true,'Wendepunkt',
+   x=>'Bei x = '+fmt(x,1)+' ist f\u2033 = 0, wechselt dort aber nicht das Vorzeichen \u2013 kein Wendepunkt.');
+ return out({n:Z,d:N,A})}
+
+/* Griffe im Koordinatensystem: Nullstellen und Polstellen auf der x-Achse,
+   dazu Extrem- und Wendepunkt, soweit sie vorgegeben sind. */
+function gratGriffe(){const b=letzteVorg;const cp=(b&&b.comp)||{};const g=[];
+ const max=D.art==='grat'?2:1;
+ const pm=max<2?'1':vg('pm');
+ g.push({id:'p1',x:vg('p1'),y:0,k:'p',dr:1,xy:['p1',null]});
+ if(pm==='2')g.push({id:'p2',x:vg('p2'),y:0,k:'p',dr:1,xy:['p2',null]});
+ const zm=vg('zm');
+ if(zm!=='0'&&zm!=='n'){
+  const fest=('z1' in cp);
+  g.push({id:'z1',x:fest?cp.z1:vg('z1'),y:0,k:'z',dr:!fest,xy:['z1',null]});
+  if(zm==='2'){const f2=('z2' in cp);
+   g.push({id:'z2',x:f2?cp.z2:vg('z2'),y:0,k:'z',dr:!f2,xy:['z2',null]})}}
+ if(SET().d1&&vg('em')!=='0'){const f=('ex' in cp);
+  const x=f?cp.ex:vg('ex1'), y=('ey' in cp)?cp.ey:(vg('em')==='p'?vg('ey1'):(b&&b.A?b.A.f(x):0));
+  g.push({id:'E',x,y,k:'e',dr:!f,xy:['ex1',vg('em')==='p'?'ey1':null]})}
+ if(SET().d2&&vg('wm')!=='0'){const f=('wx' in cp);
+  const x=f?cp.wx:vg('wx1'), y=('wy' in cp)?cp.wy:(vg('wm')==='p'?vg('wy1'):(b&&b.A?b.A.f(x):0));
+  g.push({id:'W',x,y,k:'w',dr:!f,xy:['wx1',vg('wm')==='p'?'wy1':null]})}
+ return g}
 
 /* Standardwerte der Vorgaben je Art und Form. */
 const VSTD={
  lin:{ax:-2,ay:-1,bx:2,by:3},
  quad:{allg:{ax:-1,ay:0,bx:1,by:-4,cx:3,cy:0},
        null:{z1:-1,z2:3,a:1,via:'a',px:1,py:-4,wrand:-4},
-       scheitel:{sx:1,sy:-4,a:1,via:'a',qx:3,qy:0,wm:'s',wab:0}}
+       scheitel:{sx:1,sy:-4,a:1,via:'a',qx:3,qy:0,wm:'s',wab:0}},
+ /* Gebrochen rational: Polstellen, Nullstellen, Asymptote, dazu wahlweise
+    Extrem- und Wendepunkt. a2/a1/a0 sind die Zaehlerkoeffizienten, die uebrig
+    bleiben, wenn die Vorgaben den Zaehler noch nicht festlegen. */
+ grat:{pm:'2',p1:-2,p2:2,zm:'2',z1:-1,z2:3,at:'h',c:1,m:1,t:0,
+       em:'0',ex1:0,ey1:-1,wm:'0',wx1:0,wy1:0,a0:1,a1:1,a2:1},
+ elem:{pm:'1',p1:-1,zm:'1',z1:1,at:'h',c:1,m:1,t:0,
+       em:'0',ex1:0,ey1:-1,wm:'0',wx1:0,wy1:0,a0:1,a1:1,a2:1}
 };
 function vorgStd(){const s=VSTD[D.art];if(!s)return{};
- return (ARTEN[D.art].formen&&s[D.form])?s[D.form]:(s.ax!==undefined||s.z1!==undefined?s:{})}
+ return (ARTEN[D.art].formen&&s[D.form])?s[D.form]:
+   ((s.ax!==undefined||s.z1!==undefined||s.pm!==undefined)?s:{})}
 function vorgSetzen(){const s=vorgStd();for(const[k,v]of Object.entries(s))if(D.vorg[k]===undefined)D.vorg[k]=v}
 
 /* ============================================================================
@@ -1317,6 +1551,9 @@ function vorgBau(){const V=VORG[D.art],host=$('vorgaben');
  host.querySelectorAll('input[type=number]').forEach(e=>{
   const id=e.id.slice(2);
   e.addEventListener('input',()=>{const v=e.valueAsNumber;if(!isNaN(v)){D.vorg[id]=v;neu()}})});
+ /* Auswahllisten der Vorgaben (Polstellen, Nullstellen, Asymptote, ...) */
+ host.querySelectorAll('select[data-vg]').forEach(e=>{
+  e.addEventListener('change',()=>{D.vorg[e.dataset.vg]=e.value;vKey='';vorgBau();sync()})});
  const seg=host.querySelector('#vSeg');
  if(seg)seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
    D.vorg.via=b.dataset.v;vKey='';vorgBau();sync()});
@@ -1343,7 +1580,48 @@ function vorgBau(){const V=VORG[D.art],host=$('vorgaben');
 function vorgZeigen(){const V=VORG[D.art];if(!V)return;
  for(const[k,v]of Object.entries(D.vorg)){if(typeof v!=='number')continue;
   const e=$('v_'+k);
-  if(e&&document.activeElement!==e)e.value=+v.toFixed(4)}}
+  if(e&&document.activeElement!==e)e.value=+v.toFixed(4)}
+ if(D.art==='grat'||D.art==='elem')gratZeigen()}
+
+/* ---- Was bei den gebrochen rationalen Funktionen sichtbar ist -------------
+   Die Zahlenfelder haengen an der jeweiligen Auswahl; Werte, die sich aus den
+   uebrigen Vorgaben schon ergeben, werden gesperrt und bekommen eine Marke. */
+const GCOMP={z1:'z1',z2:'z2',ex1:'ex',ey1:'ey',wx1:'wx',wy1:'wy'};
+let freiKey='';
+function gratZeigen(){
+ const max=D.art==='grat'?2:1, b=letzteVorg||{}, cp=b.comp||{}, so=b.soft||new Set();
+ const zeig=(id,an)=>{const e=$('l_'+id);if(e)e.hidden=!an};
+ const pm=max<2?'1':vg('pm'), zm=vg('zm'), at=max<2?'h':vg('at');
+ zeig('p2',pm==='2');
+ zeig('z1',zm!=='0'&&zm!=='n');
+ zeig('z2',zm==='2');
+ zeig('c',at==='h'); zeig('m',at==='s'); zeig('t',at==='s');
+ zeig('ex1',SET().d1&&vg('em')!=='0'); zeig('ey1',SET().d1&&vg('em')==='p');
+ zeig('wx1',SET().d2&&vg('wm')!=='0'); zeig('wy1',SET().d2&&vg('wm')==='p');
+ for(const[id,k]of Object.entries(GCOMP)){
+  const f=$('v_'+id), tag=$('t_'+id); if(!f||!tag)continue;
+  const fest=(k in cp), weich=so.has(k);
+  f.disabled=fest&&!weich;
+  tag.textContent=!fest?'':(cp[k]===null?'existiert nicht':
+    (weich?'nicht erf\u00fcllbar, berechnet: '+dec(cp[k]):'berechnet'));
+  if(fest&&!weich&&document.activeElement!==f)
+   f.value=cp[k]===null?'':+cp[k].toFixed(4)}
+ freiZeigen(b.free||[])}
+
+const FREI={a2:'a\u2082 (Koeffizient von x\u00b2)',a1:'a\u2081 (Koeffizient von x)',
+            a0:'a\u2080 (konstantes Glied)'};
+function freiZeigen(liste){const el=$('frei');if(!el)return;
+ const key=liste.join();
+ if(key!==freiKey){freiKey=key;
+  el.innerHTML=liste.length?'<div class="grp"><h3>Noch frei im Z\u00e4hler '+
+    'a\u2082x\u00b2 + a\u2081x + a\u2080</h3>'+liste.map(k=>
+    '<div class="zeile"><label>'+FREI[k]+' <input type="range" id="f_'+k+
+    '" min="-10" max="10" step="0.1"><output id="o_'+k+'"></output></label></div>').join('')+
+    '</div>':'';
+  for(const k of liste){const r=$('f_'+k);
+   if(r)r.addEventListener('input',()=>{D.vorg[k]=+r.value;$('o_'+k).textContent=dec(+r.value);neu();sync()})}}
+ for(const k of liste){const r=$('f_'+k);
+  if(r&&document.activeElement!==r){r.value=vg(k);$('o_'+k).textContent=dec(vg(k))}}}
 
 /* Wechsel der Funktionsart: Term und Vorgaben dieser Art holen. */
 function artSetzen(){const A=art();
@@ -1370,7 +1648,9 @@ function reiterSetzen(r){D.reiter=r;
 $('rT').onclick=()=>reiterSetzen(1);
 $('rE').onclick=()=>reiterSetzen(2);
 $('art').onchange=()=>{D.art=$('art').value;D.vorg={};
- if(D.art==='lin')D.dar='exp'; else if(D.dar==='sch'&&D.art!=='quad')D.dar='fac';
+ if(D.art==='lin')D.dar='exp';
+ else if(!art().formen)D.dar='fac';
+ else if(D.dar==='sch'&&D.art!=='quad')D.dar='fac';
  artSetzen();darZeigen();
  if(D.reiter===2){vKey='';vorgBau()}sync()};
 $('term').addEventListener('input',()=>{onTerm();sync()});
@@ -1404,10 +1684,10 @@ $('bHilfe').onclick=()=>{panelAuf($('setp'),false);
  if($('hilfe').hidden)hilfeBau();panelAuf($('hilfe'),$('hilfe').hidden)};
 $('hilfeX').onclick=()=>panelAuf($('hilfe'),false);
 addEventListener('keydown',e=>{if(e.key==='Escape'){panelAuf($('setp'),false);panelAuf($('hilfe'),false)}});
-for(const k of['d1','d2','gd'])$('s_'+k).onchange=()=>{D.set[k]=$('s_'+k).checked;setZeigen();neu();sync()};
+for(const k of['d1','d2','gd'])$('s_'+k).onchange=()=>{D.set[k]=$('s_'+k).checked;setZeigen();vKey='';if(D.reiter===2)vorgBau();neu();sync()};
 function setZeigen(){for(const k of['d1','d2','gd'])$('s_'+k).checked=!!D.set[k];
  $('s_gd').disabled=!D.set.d1&&!D.set.d2}
-$('setStd').onclick=()=>{D.set={d1:false,d2:false,gd:false};setZeigen();neu();sync()};
+$('setStd').onclick=()=>{D.set={d1:false,d2:false,gd:false};setZeigen();vKey='';if(D.reiter===2)vorgBau();neu();sync()};
 
 function hilfeBau(){$('hilfeText').innerHTML=
  '<h4>Wozu das Werkzeug da ist</h4>'+
@@ -1429,6 +1709,20 @@ function hilfeBau(){$('hilfeText').innerHTML=
  'Nullstellenform gen\u00fcgt daf\u00fcr auch die Wertemenge. Bei der Scheitelform kann statt des '+
  'Scheitels die Symmetrieachse zusammen mit der Wertemenge vorgegeben werden \u2013 ihr Randwert '+
  'ist die H\u00f6he des Scheitels, ihre Richtung sagt, wohin die Parabel ge\u00f6ffnet ist.</p>'+
+ '<h4>Bei den gebrochen rationalen Funktionen</h4>'+
+ '<p>Im zweiten Reiter gibst du vor, was der Graph tun soll: <b>Polstellen</b> (einfach, '+
+ 'doppelt oder zwei), <b>Nullstellen</b> und die <b>Asymptote</b> (waagrecht y = c oder '+
+ 'schr\u00e4g y = m\u00b7x + t). Daraus entsteht der Term. Sind die Ableitungen zugeschaltet, '+
+ 'lassen sich zus\u00e4tzlich ein <b>Extrempunkt</b> und ein <b>Wendepunkt</b> vorgeben \u2013 '+
+ 'wahlweise nur die Stelle oder der ganze Punkt.</p>'+
+ '<p>Die Vorgaben z\u00e4hlen der Reihe nach. Ist durch die vorherigen schon alles festgelegt, '+
+ 'wird der Wert <b>berechnet</b> statt abgefragt; das Feld wird dann gesperrt und bekommt '+
+ 'eine Marke. Bleibt umgekehrt etwas offen, erscheinen unten <b>Regler f\u00fcr die freien '+
+ 'Z\u00e4hlerkoeffizienten</b>. F\u00fchrt eine Vorgabe in eine Sackgasse \u2013 f w\u00e4re '+
+ 'ganzrational oder h\u00e4tte eine hebbare L\u00fccke \u2013, wird sie zur\u00fcckgestellt und '+
+ 'gemeldet, statt dass gar nichts mehr geht.</p>'+
+ '<p>Damit lassen sich Steckbriefaufgaben in beide Richtungen stellen: vom Term zu den '+
+ 'Eigenschaften und von den Eigenschaften zum Term.</p>'+
  '<h4>Formel-Tastatur</h4>'+
  '<p>Der Knopf \u201eFormeln\u201c blendet unten eine eigene Tastatur ein: Ziffern, Rechenzeichen, '+
  'das Dach f\u00fcr Potenzen und die Buchstaben, die als Parameter vorkommen. Die Tastatur des '+
