@@ -634,6 +634,16 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Favoriten liefert dasselbe lange Drücken „▲ Nach oben / ▼ Nach unten / ☆ Entfernen". In den
   Einstellungen (Reiter **Werkzeuge**, unterer Bereich) gibt es zusätzlich eine Liste aller Knöpfe zum An- und
   Abwählen sowie **„Favoriten zurücksetzen"**. Die Auswahl gilt geräteweit, projektübergreifend.
+- **Die Erklärungen stehen hinter einem „?“.** Beide Abschnitte des Reiters **Werkzeuge** hatten
+  ihren Hinweistext direkt unter der Überschrift; zusammen füllten sie den halben Reiter, obwohl
+  man sie nur einmal liest, und die Listen rutschten nach unten aus dem Bild. Jetzt steht neben
+  jeder Überschrift ein **?**, das denselben Text in einem eigenen Fenster zeigt.
+  Dieses Fenster und die Dialoge „＋ Werkzeug“ und „＋ Gruppe“ liegen **vor** dem
+  Einstellungsfenster. Das war vorher nicht verlässlich: `.extDlgWin` setzte zwar `z-index:140`,
+  stand aber **vor** `.win{z-index:40}` in der Datei – bei gleich starken Regeln gewinnt die
+  spätere, der Dialog bekam also 40 wie das Einstellungsfenster. Dass er meist trotzdem vorn lag,
+  war Zufall der Reihenfolge im Dokument; am iPad ging es anders aus. Jetzt `.win.extDlgWin`:
+  zwei Klassen, gewinnt immer.
 - **Eigene Werkzeuge einhängen** (Einstellungen → **Werkzeuge**, oberer Bereich): Eine eigenständige
   HTML-Datei (Lernumgebung, Arbeitsblatt …) **oder eine Seite aus dem Netz** lässt sich als Werkzeug
   einhängen -- mit „＋ Werkzeug“ die Quelle wählen (📄 Datei vom Gerät oder 🌐 Seite aus dem Netz),
@@ -971,6 +981,22 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   **−** und einem **+**, die die Zeit **minutenweise** ändern (0 bis 180), daneben ausgeschrieben
   **„Minuten"** auf gleicher Höhe wie das Feld. Beides gibt es ebenso in der Sozialform, und beide
   Fenster halten denselben Wert.
+- **Wenn das Mikrofon nicht kommt, sagt die Tafel jetzt warum.** Früher hieß es immer nur
+  „Kein Mikrofon-Zugriff. Bitte über https öffnen und erlauben“ – egal, ob der Zugriff
+  abgelehnt war, das Gerät kein Mikrofon hat oder die Kamera es gerade belegt. Jetzt nennt die
+  Meldung den Grund und sagt, was zu tun ist. Hat das **Gerät** den Zugriff gesperrt, steht das
+  ausdrücklich da – samt dem Weg über die iPad-Einstellungen –, denn dann hilft kein neuer
+  Versuch, und es betrifft **alle** Werkzeuge der Tafel, nicht nur das gerade benutzte.
+  Werkzeuge, die wirklich eine Tonspur anfordern (Audio-Physik, Motion-Tracker mit
+  Start/Stopp-Klatschen, Messwert-Analyse, Versuchsprotokoll), melden das schon **beim
+  Einfügen**, statt stumm nichts anzuzeigen.
+- **Ein toter Mikrofonstrom blockierte alles Weitere.** Die Tafel hielt den einmal geholten Strom
+  fest, solange eine Tonspur „live“ meldete. Nimmt die Kamera das Mikrofon an sich oder schickt
+  iPadOS die App in den Hintergrund, bleibt die Spur live, liefert aber nichts mehr – und von da
+  an bekam jeder neue Versuch denselben toten Strom: Die Lärmampel zeigte dauerhaft Ruhe, der
+  Silent Zoo rührte sich nicht, und Neustarten half nicht, weil nie wieder gefragt wurde. Jetzt
+  wird geprüft, ob das Gerät den Strom noch bedient; taugt er nicht mehr, wird aufgeräumt und
+  neu gefragt.
 - **Einstellungen bei der Lärmampel.** Auch im Ruhe-Fenster hat die Lärmampel neben „Mikrofon starten"
   ein **⚙**, hervorgehoben, solange es offen ist. Dahinter liegen die **Anzeige** (Ampel · Zeiger ·
   Balken) und der **Warnton** samt Schwelle. Im Fenster stehen dadurch nur noch die Anzeige, der
@@ -1197,7 +1223,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     lesbar bleiben (im kleinen Fenster rücken sie nach rechts, damit sie nicht auf dem Pegelkasten
     des Zoos liegen). Der Zoo zeigt dort **nur das Bild**: seine eigene
     Leiste ist ausgeblendet, gestartet und zurückgesetzt wird er von der Tafel.
-    **Ohne Mikrofon gibt es keine Landschaft – und dann auch keinen leeren Kasten:** Früher wurde
+    **Ohne Mikrofon zeigt der Zoo trotzdem seine Landschaft** und sagt in seinem eigenen Bild,
+    dass das Mikrofon fehlt – das ist deutlicher, als die Sozialform ohne jede Erklärung ohne
+    Zoo zu lassen. Nur wenn auch die Landschaft nicht lädt, bleibt der Kasten weg.
+    **Und keinen leeren Kasten gibt es seither auch:** Früher wurde
     die Zoo-Darstellung schon beim Starten eingeschaltet, der Rahmen aber erst geladen, wenn der
     Zugriff erlaubt war. Wurde er abgelehnt, blieb ein leeres Feld von über 500 px Höhe stehen und
     schob Symbol, Zeit und Gruppen aus dem Bild. Jetzt erscheint der Kasten erst, wenn die
