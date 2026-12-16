@@ -1071,7 +1071,7 @@
   .sTeiler{width:1px;height:22px;background:#dfe5ee;flex:0 0 auto;margin:0 3px;}
   #sOptRuhe .sRow input[type=range],#sOptTimer .sRow input[type=range]{width:110px;}
   #sOptRuhe .sRow b,#sOptTimer .sRow b{font-variant-numeric:tabular-nums;}
-  #sRuheWahl button,#sZooMotiv button,#sNoiseSeg button{white-space:nowrap;padding:8px 14px;flex:0 0 auto;}
+  #sRuheWahl button,#sZooMotiv button,#sNoiseSeg button,#sPartWahl button{white-space:nowrap;padding:8px 14px;flex:0 0 auto;}
   #sStart{font-size:17px;padding:10px 24px;}
   #sGrpVor,#runGruppen{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:94vw;min-width:0;}
   #sGrpVor,#sRolVor{max-width:100%;}
@@ -1097,7 +1097,9 @@
   #social.zoo .label,#social.zoo .sTimerDisp{text-shadow:0 2px 12px rgba(255,255,255,.9),0 0 4px rgba(255,255,255,.9);}
   #social.zoo #social-icon svg{filter:drop-shadow(0 2px 8px rgba(255,255,255,.9));}
   #runZoo,#sNoiseLight{display:none;}
-  #social.zoo #runZoo{display:block;}
+  /* Erst wenn die Landschaft geladen ist - sonst stuende hier ein leerer
+     Kasten von über 500 px und schoebe alles andere aus dem Bild. */
+  #social.zoo.zooDa #runZoo{display:block;}
   #social.ampel #sNoiseLight{display:flex;gap:12px;align-items:center;}
   #social.ohneZeit #runMitte .sTimerDisp{display:none;}
   /* Die Landschaft darf fast das ganze Fenster füllen – Symbol und Zeit liegen darauf */
@@ -1570,9 +1572,10 @@
     <div class="sCards" id="sCards"></div>
 
     <div class="sOpt" id="sOptGrp">
-      <label class="sZeile"><input type="checkbox" id="sGrpAn"><span>👥 Gruppen aus der Klassenliste einteilen</span></label>
+      <div class="seg" id="sPartWahl" hidden><button data-pw="aus">ohne Einteilung</button><button data-pw="paare">👥 Paare</button><button data-pw="speed">🔁 Speeddating</button></div>
+      <label class="sZeile" id="sGrpZeile"><input type="checkbox" id="sGrpAn"><span>👥 Gruppen aus der Klassenliste einteilen</span></label>
       <div id="sGrpBox">
-        <div class="sRow" id="sGrpRow"><span>je</span><button id="sGrpM" title="kleinere Gruppen">−</button><b id="sGrpV" style="min-width:20px;text-align:center">3</b><button id="sGrpP" title="größere Gruppen">+</button><span>Namen</span><button id="sGrpMake" title="Neu mischen">↻ Neu mischen</button></div>
+        <div class="sRow"><span id="sGrpGr"><span>je</span><button id="sGrpM" title="kleinere Gruppen">−</button><b id="sGrpV" style="min-width:20px;text-align:center">3</b><button id="sGrpP" title="größere Gruppen">+</button><span>Namen</span></span><button id="sGrpMake" title="Neu mischen">↻ Neu mischen</button></div>
         <div id="sGrpVor"></div>
       </div>
       <label class="sZeile" id="sRolZeile"><input type="checkbox" id="sRolAn"><span>🛡️ Rollen zuweisen</span></label>
@@ -6992,7 +6995,17 @@ function buildSocialCards(){ const host=$('sCards'); host.innerHTML='';
   Object.keys(socialIcons).forEach(k=>{ const ss=socialIcons[k];
     const c=document.createElement('div'); c.className='sCard'+(soz.form===k?' on':'');
     c.innerHTML=ss.svg+'<div class="cl">'+ss.label+'</div>';
-    c.onclick=ev=>{ ev.stopPropagation(); soz.form=k; sozSpeichern(); buildSocialCards(); sozUI(); };
+    c.onclick=ev=>{ ev.stopPropagation();
+      /* Zu zweit sind es Paare, sonst Gruppen der eingestellten Größe. Wechselt
+         das, passen die alten Gruppen nicht mehr - sonst stünden bei Partner-
+         arbeit weiter Vierergruppen. */
+      if(sozGrpN(soz.form)!==sozGrpN(k)){ lastGroups=[]; lastRoles=[]; lastExp=[]; }
+      /* Speeddating gibt es nur zu zweit. Wer die Form wechselt, soll es nicht
+         unsichtbar mitschleppen - sonst steht es beim Rückweg wieder da,
+         ohne dass man es erneut gewählt hätte. */
+      if(k!=='partner'&&soz.speed){ soz.speed=false; lastSpeed=[]; }
+      soz.form=k; sozSpeichern(); buildSocialCards(); sozUI();
+      if(soz.grp&&k!=='einzel'&&!lastGroups.length) sozGruppen(); };
     host.appendChild(c); }); }
 
 /* ---- Gruppen aus der Klassenliste – dieselbe Mischung wie im Gruppen-Fenster ---- */
@@ -7001,8 +7014,10 @@ function gruppenBilden(n){ const st=(doc.students||[]).slice(); if(!st.length) r
   const num=Math.max(1,Math.round(st.length/Math.max(2,n)));
   const g=Array.from({length:num},()=>[]); st.forEach((x,i)=>g[i%num].push(x)); return g; }
 function gruppenMalen(host,groups){ host.innerHTML='';
+  /* Zu zweit sind es Paare - "Gruppe 1" für zwei Kinder klingt falsch. */
+  const wort=(soz.form==='partner')?'Paar ':'Gruppe ';
   groups.forEach((g,i)=>{ const d=document.createElement('div'); d.className='sGrpK';
-    const b=document.createElement('b'); b.textContent='Gruppe '+(i+1); d.appendChild(b);
+    const b=document.createElement('b'); b.textContent=wort+(i+1); d.appendChild(b);
     d.appendChild(document.createTextNode(g.join(', '))); host.appendChild(d); }); }
 /* ---- Rollen auf die Gruppen verteilen ----
    Jede Gruppe bekommt ihre eigenen Rollen. Wer in der Klassenliste schon eine Rolle
@@ -7217,7 +7232,9 @@ function speedWeiter(vomTimer){
   speedMalen($('runSpeed'),speedRunde); speedMalen($('sSpdVor'),speedRunde);
   toast('Runde '+(speedRunde+1)+' von '+grenze);
   return true; }
-function sozGruppen(){ lastGroups=gruppenBilden(soz.form==='partner'?2:soz.grpN);
+/* Wie viele Namen je Gruppe? Zu zweit immer 2, sonst die eingestellte Zahl. */
+const sozGrpN=f=>(f==='partner'?2:soz.grpN);
+function sozGruppen(){ lastGroups=gruppenBilden(sozGrpN(soz.form));
   if(!lastGroups.length){ $('sGrpVor').innerHTML='<div class="sGrpK">Keine Klassenliste – '+
     'bitte unter „Klassenliste & Aufgaben“ Namen eintragen.</div>'; return; }
   gruppenMalen($('sGrpVor'),lastGroups); if(typeof renderGroups==='function') renderGroups();
@@ -7253,8 +7270,17 @@ function zooUI(){ let d=ZOO_STD; try{ d=zooDaten(); }catch(e){}
 
 function sozUI(){
   $('sOptGrp').hidden=(soz.form==='einzel');
-  $('sGrpAn').checked=soz.grp; $('sGrpBox').hidden=!soz.grp;
-  $('sGrpRow').hidden=(soz.form==='partner');        /* zu zweit ist die Gruppengröße klar */
+  /* Zu zweit schliessen feste Paare und Speeddating einander aus - dafür ein
+     Umschalter statt zweier Häkchen, die man beide ankreuzen könnte. */
+  const zuZweit=(soz.form==='partner');
+  $('sPartWahl').hidden=!zuZweit;
+  $('sGrpZeile').hidden=zuZweit;
+  if(zuZweit){ const w=soz.speed?'speed':(soz.grp?'paare':'aus');
+    document.querySelectorAll('#sPartWahl button').forEach(b=>b.classList.toggle('active',b.dataset.pw===w)); }
+  $('sGrpAn').checked=soz.grp;
+  $('sGrpBox').hidden=!soz.grp||(zuZweit&&soz.speed);
+  /* Zu zweit ist die Größe klar - aber neu mischen will man auch dort. */
+  $('sGrpGr').hidden=zuZweit;
   $('sGrpV').textContent=soz.grpN;
   /* Rollen gibt es nur bei der Gruppenarbeit - zu zweit waeren fünf Rollen sinnlos */
   $('sRolZeile').hidden=(soz.form!=='gruppe');
@@ -7264,9 +7290,9 @@ function sozUI(){
   $('sExpAn').checked=soz.exp; $('sExpBox').hidden=!(soz.exp&&soz.form==='gruppe');
   $('sExpV').textContent=soz.expN;
   if(document.activeElement!==$('sExpT')&&$('sExpT').value!==soz.expT) $('sExpT').value=soz.expT;
-  /* Speeddating gibt es nur zu zweit */
-  $('sSpdZeile').hidden=(soz.form!=='partner');
-  $('sSpdAn').checked=soz.speed; $('sSpdBox').hidden=!(soz.speed&&soz.form==='partner');
+  /* Speeddating steht im Umschalter darüber - eine eigene Zeile wäre doppelt */
+  $('sSpdZeile').hidden=true;
+  $('sSpdAn').checked=soz.speed; $('sSpdBox').hidden=!(soz.speed&&zuZweit);
   $('sSpdV').textContent=soz.speedN; $('sSpdTon').checked=soz.speedTon!==false;
   $('sTimerAn').checked=soz.timer; $('sTimerBox').hidden=!soz.timer;
   if(document.activeElement!==$('sTimerMin')&&+$('sTimerMin').value!==soz.min) $('sTimerMin').value=soz.min;
@@ -7292,9 +7318,14 @@ function sozStart(){
   $('social-icon').innerHTML=ss.svg; $('social-label').textContent=ss.label;
   el.classList.add('laeuft');
   el.classList.toggle('zoo',soz.ruhe==='zoo');
+  el.classList.remove('zooDa');            /* erst wenn die Landschaft steht */
   el.classList.toggle('ampel',soz.ruhe==='ampel');
   el.classList.toggle('ohneZeit',!soz.timer);
-  if(soz.grp&&soz.form!=='einzel'){ if(!lastGroups.length) sozGruppen(); gruppenMalen($('runGruppen'),lastGroups); }
+  /* Passt die Gruppengröße nicht mehr zur Form, neu einteilen. */
+  if(soz.grp&&soz.form!=='einzel'){
+    const soll=sozGrpN(soz.form);
+    if(!lastGroups.length||lastGroups.some(g=>g.length>soll)) sozGruppen();
+    gruppenMalen($('runGruppen'),lastGroups); }
   else $('runGruppen').innerHTML='';
   if(soz.rollen&&soz.form==='gruppe'){ if(!lastRoles.length) sozRollen();
     rollenMalen($('runRollen'),lastRoles,lastRolesG,lastRolesMG); }
@@ -7342,13 +7373,21 @@ function runAnsicht(){
 async function sozRuheStart(weiter){
   if(soz.ruhe==='aus') return;
   const grund=await messStart();
-  if(grund){ toast(grund==='erlaubnis'?'Kein Mikrofon-Zugriff – nur über https und mit Erlaubnis.'
-      :'Die Tonauswertung ließ sich nicht starten.'); return; }
+  if(grund){
+   /* Ohne Mikrofon gibt es keine Landschaft - dann darf auch kein leerer
+      Kasten stehen bleiben. Die Sozialform selbst läuft weiter. */
+   const el=$('social'); el.classList.remove('zoo','zooDa');
+   toast(grund==='erlaubnis'
+     ?(soz.ruhe==='zoo'?'Silent Zoo braucht das Mikrofon – bitte den Zugriff erlauben.'
+                       :'Kein Mikrofon-Zugriff – nur über https und mit Erlaubnis.')
+     :'Die Tonauswertung ließ sich nicht starten.');
+   return; }
   if(soz.ruhe==='ampel'){ micOn=true; micUI(); return; }
   const f=$('sZooFrame'); if(!weiter) zooStand={tiere:0,weg:0};
   zooTun(f,()=>{ zooLaden(f); zooSagt(f,{type:'zoo-pur',an:true});
     if(!weiter) zooSagt(f,{type:'zoo-reset'});
-    zooSagt(f,{type:'zoo-start'}); }); }
+    zooSagt(f,{type:'zoo-start'});
+    $('social').classList.add('zooDa'); }); }
 /* Der Rahmen lädt erst beim ersten Mal – dann warten, bis er da ist */
 function zooTun(f,fn){ if(!f) return;
   const fertig=()=>{ try{ fn(); }catch(e){} };
@@ -7417,6 +7456,13 @@ $('sGrpP').onclick=()=>{ soz.grpN=Math.min(8,soz.grpN+1); sozSpeichern(); sozUI(
 $('sGrpMake').onclick=()=>sozGruppen();
 $('sTimerAn').onchange=function(){ soz.timer=this.checked; sozSpeichern(); sozUI(); };
 document.querySelectorAll('#sRuheWahl button').forEach(b=>b.onclick=()=>{ soz.ruhe=b.dataset.rw; sozSpeichern(); sozUI(); });
+/* Zu zweit: eines von dreien. Nie beides zugleich. */
+document.querySelectorAll('#sPartWahl button').forEach(b=>b.onclick=()=>{
+  const w=b.dataset.pw;
+  soz.grp=(w==='paare'); soz.speed=(w==='speed');
+  sozSpeichern(); sozUI();
+  if(w==='paare'&&!lastGroups.length) sozGruppen();
+  if(w==='speed') sozSpeed(true); });
 document.querySelectorAll('#sZooMotiv button').forEach(b=>b.onclick=()=>zooSetzen('motiv',b.dataset.m));
 /* Die Regler sichern ihren Wert sofort, melden sich aber erst beim Loslassen beim Zoo –
    sonst baut er das Bild bei jedem Pixel neu */

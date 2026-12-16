@@ -1111,6 +1111,16 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     der Arbeitsform; Gruppen, Rollen, Puzzle, Speeddating und Timer schaltet man dazu. Die Wahl
     bleibt danach für das nächste Mal gespeichert – ein bereits gespeicherter Stand bleibt also,
     wie er ist.
+  - **Zu zweit entscheidet ein Umschalter**, nicht zwei Häkchen: **ohne Einteilung · 👥 Paare ·
+    🔁 Speeddating**. Feste Paare und wechselnde Partner schließen einander aus – beim
+    Speeddating wechseln die Paare ja gerade –, zwei Häkchen nebeneinander ließen aber zu, beides
+    anzukreuzen. Bei Still- und Gruppenarbeit steht dort wie bisher das Häkchen für die Gruppen.
+  - **Die Einteilung folgt der Arbeitsform.** Wer von Gruppen- auf Partnerarbeit wechselt, bekommt
+    **neue Paare** – früher blieben die Vierergruppen stehen und wurden zu zweit angezeigt. Zu
+    zweit heißen sie **Paar 1, Paar 2 …** statt „Gruppe 1“, und **↻ Neu mischen** bleibt dort
+    erreichbar (es stand früher in derselben Zeile wie die Gruppengröße und verschwand mit ihr).
+    Speeddating wird beim Wechsel auf eine andere Form abgeschaltet, statt unsichtbar
+    mitzulaufen.
   - **Gruppen** (nur bei Partner- und Gruppenarbeit): Auf Wunsch teilt die Tafel die **Klassenliste**
     ein – bei Partnerarbeit zu zweit, sonst in Gruppen der eingestellten Größe (2 bis 8).
     **↻ Neu mischen** würfelt neu; die Einteilung steht gleich als Vorschau darunter und ist
@@ -1186,7 +1196,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     darauf** – ohne Kasten, nur mit einem weichen hellen Schein, damit sie auf jedem Hintergrund
     lesbar bleiben (im kleinen Fenster rücken sie nach rechts, damit sie nicht auf dem Pegelkasten
     des Zoos liegen). Der Zoo zeigt dort **nur das Bild**: seine eigene
-    Leiste ist ausgeblendet, gestartet und zurückgesetzt wird er von der Tafel. Störende Knöpfe gibt
+    Leiste ist ausgeblendet, gestartet und zurückgesetzt wird er von der Tafel.
+    **Ohne Mikrofon gibt es keine Landschaft – und dann auch keinen leeren Kasten:** Früher wurde
+    die Zoo-Darstellung schon beim Starten eingeschaltet, der Rahmen aber erst geladen, wenn der
+    Zugriff erlaubt war. Wurde er abgelehnt, blieb ein leeres Feld von über 500 px Höhe stehen und
+    schob Symbol, Zeit und Gruppen aus dem Bild. Jetzt erscheint der Kasten erst, wenn die
+    Landschaft wirklich da ist; sonst läuft die Sozialform ohne ihn weiter, mit einem Hinweis. Störende Knöpfe gibt
     es nicht mehr – nur oben rechts drei kleine Zeichen: **⏸** Pause, **⤡** verkleinern und
     **×** schließen.
   - **⏸ Pause** geht **zurück in die Einstellungen, ohne etwas zu verlieren**: Der Timer bleibt
@@ -2711,15 +2726,31 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   gleicher Größe und Position zurück auf die aktuelle Seite) und **„Uhr ausblenden"**.
 - **Funktionsanalyse** (Werkzeug, Symbol „f(x)“) – **eine Funktionsart auswählen, zwei Richtungen untersuchen.**
   Oben links steht die Funktionsart: **lineare**, **quadratische**, **Potenz-**, **ganzrationale**
-  (Grad ≥ 3), **elementar gebrochen rationale** (a/(x + b) + c) und **einfach gebrochen rationale
-  Funktion**. Jede bringt ihre eigenen Beispiele mit und sagt in einer Zeile über den
+  (Grad ≥ 3), **elementar gebrochen rationale** (a/(x + b) + c), **einfach gebrochen rationale**,
+  **trigonometrische** und **Exponentialfunktion**. Jede bringt ihre eigenen Beispiele mit und sagt in einer Zeile über den
   Eigenschaften, ob der eingetippte Term zu ihr passt – gerechnet wird trotzdem, wer eine Gerade
   in die quadratischen Funktionen tippt, bekommt also die Gerade samt Hinweis.
+  **Sinus und e hoch x rechnen anders als der Rest.** Der übrige Rechenkern arbeitet mit Zähler-
+  und Nennerpolynomen – sin und eˣ passen dort nicht hinein. Diese beiden Arten bringen den Term
+  stattdessen auf eine **Normalform** (a·sin(bx + c) + d bzw. a·e^(bx) + c), aus der sich
+  Amplitude, Periode, Mittellinie, Nullstellen, Extrem- und Wendepunkte, Asymptote,
+  Wachstumsfaktor und Halbwertszeit **exakt** ablesen lassen – keine numerische Suche, und
+  Vielfache von π stehen auch als solche da (0, π, 2π statt 0; 3,142; 6,283). **cos** wird in
+  sin umgerechnet und darunter wieder als Kosinus gezeigt, **bˣ** wird zu e^(bx) und darunter
+  wieder mit der Basis – so sieht man beide Schreibweisen nebeneinander. Mit Asymptote y ≠ 0
+  heißt es **beschränktes Wachstum** bzw. beschränkte Abnahme, wie im Lehrplan.
+  Was sich **nicht** auf die Normalform bringen lässt – sin(x)·cos(x), zwei Wellen verschiedener
+  Periode, eˣ + sin(x) –, wird mit Begründung abgelehnt statt still falsch gerechnet. Ein **e
+  vor einer Hochzahl** ist die eulersche Zahl, sonst ein gewöhnlicher Parameter; die Scheitelform
+  a(x − d)² + e bleibt davon unberührt. Weil sich bei einer Welle Nullstellen und Extrema
+  unendlich oft wiederholen, zeigt die Liste, **was im Fenster liegt**, und sagt die Periode dazu.
   **Zwei Reiter.** „Term → Graph“: Term eingeben, jeder Buchstabe außer x wird zum Parameter mit
   Regler, darunter Graph und Eigenschaften. „Eigenschaften → Term“: vorgeben, was der Graph tun
   soll, und den Term dazu bekommen – bei der **Geraden** aus **zwei Punkten A und B**, bei der
   **Parabel** je nach Termform aus **drei Punkten**, aus **zwei Nullstellen** oder aus dem
-  **Scheitel**. Die Streckung a lässt sich dabei eintippen **oder aus einem weiteren Punkt**
+  **Scheitel**, bei der **Welle** aus **Amplitude, Periode, Mittellinie und Verschiebung**, bei der
+  **Exponentialfunktion** aus **zwei Punkten** (wahlweise mit waagrechter Asymptote).
+  Die Streckung a lässt sich dabei eintippen **oder aus einem weiteren Punkt**
   des Graphen bestimmen; bei der Nullstellenform genügt auch die **Wertemenge**, weil die
   Nullstellen die Symmetrieachse schon festlegen. Bei der Scheitelform kann statt des Scheitels
   die **Symmetrieachse zusammen mit der Wertemenge** vorgegeben werden – ihr Randwert ist die

@@ -542,18 +542,41 @@ const deriv=p=>trim(p.slice(1).map((c,i)=>c*(i+1)));
 function rdiff(n,d){let N=padd(pmul(deriv(n),d),pmul(n,deriv(d)),-1),D=pmul(d,d);const g=pgcd(N,D);if(deg(g)>0&&deg(N)>=0){N=pdiv(N,g)[0];D=pdiv(D,g)[0]}const s=lc(D);return{n:pscale(N,1/s),d:pscale(D,1/s)}}
 
 /* ---------- Parser ---------- */
+/* Die Funktionen, die der Zerleger kennt. Laengster Treffer gewinnt, damit
+   "arcsin" nicht als "sin" gelesen wird. */
+const FUNK_ALIAS={wurzel:'sqrt', betrag:'abs', lg:'log10', log:'log10'};
+const FUNK_NAMEN=['arcsin','arccos','arctan','sinh','cosh','tanh',
+ 'sin','cos','tan','exp','ln','lg','log','sqrt','wurzel','abs','betrag'];
+const FUNK_WERT={
+ sin:Math.sin, cos:Math.cos, tan:Math.tan, exp:Math.exp,
+ ln:Math.log, log10:Math.log10, sqrt:Math.sqrt, abs:Math.abs,
+ sinh:Math.sinh, cosh:Math.cosh, tanh:Math.tanh,
+ arcsin:Math.asin, arccos:Math.acos, arctan:Math.atan};
 function tokenize(s){s=s.replace(/^\s*(f\s*\(\s*x\s*\)|y)\s*=/,'').replace(/[−–]/g,'-').replace(/[·×⋅]/g,'*').replace(/:/g,'/').replace(/²/g,'^2').replace(/³/g,'^3').replace(/[\[{]/g,'(').replace(/[\]}]/g,')');
  const T=[];let i=0;while(i<s.length){const ch=s[i];if(/\s/.test(ch)){i++;continue}
   const m=/^(\d+(?:[.,]\d*)?|[.,]\d+)/.exec(s.slice(i));if(m){T.push({t:'n',v:parseFloat(m[1].replace(',','.'))});i+=m[1].length;continue}
-  if(/[a-zA-Z]/.test(ch)){T.push({t:'id',v:ch});i++;continue}
+  if(/[a-zA-Z]/.test(ch)){
+   /* Ein Funktionsname ist mehrere Buchstaben lang - alles andere bleibt
+      Buchstabe fuer Buchstabe, damit "ab" weiter a·b bedeutet. */
+   const w=/^[a-zA-Z]+/.exec(s.slice(i))[0].toLowerCase();
+   let traf='';
+   for(const f of FUNK_NAMEN) if(w.startsWith(f)&&f.length>traf.length) traf=f;
+   if(traf){ T.push({t:'fn',v:FUNK_ALIAS[traf]||traf}); i+=traf.length; continue }
+   /* e vor einer Hochzahl ist die eulersche Zahl, sonst ein Parameter. */
+   if(ch==='e'&&/^\s*\^/.test(s.slice(i+1))){ T.push({t:'n',v:Math.E}); i++; continue }
+   T.push({t:'id',v:ch});i++;continue}
   if('+-*/^()'.includes(ch)){T.push({t:ch});i++;continue}
   throw new Error(`Unbekanntes Zeichen „${ch}“.`)}return T}
 function parse(str){const T=tokenize(str),params=new Set();let i=0;const pk=()=>T[i],nx=()=>T[i++];
  function expr(){let a=term();while(pk()&&(pk().t==='+'||pk().t==='-')){const o=nx().t;a={o,a,b:term()}}return a}
- function term(){let a=unary();for(;;){const t=pk();if(!t)break;if(t.t==='*'||t.t==='/'){nx();a={o:t.t,a,b:unary()}}else if(t.t==='n'||t.t==='id'||t.t==='('){a={o:'*',a,b:power()}}else break}return a}
+ function term(){let a=unary();for(;;){const t=pk();if(!t)break;if(t.t==='*'||t.t==='/'){nx();a={o:t.t,a,b:unary()}}else if(t.t==='n'||t.t==='id'||t.t==='('||t.t==='fn'){a={o:'*',a,b:power()}}else break}return a}
  function unary(){const t=pk();if(t&&(t.t==='-'||t.t==='+')){nx();const a=unary();return t.t==='-'?{o:'neg',a}:a}return power()}
  function power(){const a=atom();if(pk()&&pk().t==='^'){nx();return{o:'^',a,b:unary()}}return a}
  function atom(){const t=nx();if(!t)throw new Error('Der Term ist unvollständig.');if(t.t==='n')return{o:'n',v:t.v};
+  if(t.t==='fn'){ if(!pk()||pk().t!=='(')throw new Error('Nach „'+t.v+'“ fehlt eine Klammer.');
+   nx(); const a=expr();
+   if(!pk()||pk().t!==')')throw new Error('Eine Klammer ist nicht geschlossen.');
+   i++; return {o:'f',v:t.v,a}; }
   if(t.t==='id'){if(t.v==='x')return{o:'x'};params.add(t.v);return{o:'p',v:t.v}}
   if(t.t==='('){const e=expr();if(!pk()||pk().t!==')')throw new Error('Eine Klammer ist nicht geschlossen.');i++;return e}
   throw new Error(`Unerwartetes Zeichen „${t.t}“.`)}
@@ -572,6 +595,194 @@ function ev(e,P){switch(e.o){
   if(Math.abs(k-Math.round(k))>1e-9||Math.abs(k)>12)throw new Error('Nur ganzzahlige Exponenten (bis 12) sind möglich.');
   const a=ev(e.a,P);let r=R([1]);for(let i=0;i<Math.abs(Math.round(k));i++)r=R(pmul(r.n,a.n),pmul(r.d,a.d));
   if(k<0){if(deg(r.n)<0)throw new Error('Division durch 0.');r=R(r.d,r.n)}return r}}}
+
+
+
+/* Nullstellen, Extrema und Wendepunkte wiederholen sich mit der Periode -
+   gezeigt wird, was im Fenster liegt, hoechstens aber so viele, dass die
+   Beschriftung lesbar bleibt. */
+function imFenster(x0,schritt,von,bis,max){
+ const r=[]; if(!(schritt>0))return r;
+ let k=Math.ceil((von-x0)/schritt);
+ for(let i=0;i<max+2;i++){ const x=x0+(k+i)*schritt; if(x>bis)break; r.push(x) }
+ return r.slice(0,max)}
+
+function analyzeTrig(W,fenster){
+ const {k,a,b,c}=W;
+ const A={tx:{art:'trig',k,a,b,c}, n:[], d:[1], dn:0, dd:0,
+  poles:[], holes:[], gaps:[], cross:[], as:{type:'none'}, mono:[], curv:[]};
+ A.f =x=>k+a*Math.sin(b*x+c);
+ A.f1=x=>a*b*Math.cos(b*x+c);
+ A.f2=x=>-a*b*b*Math.sin(b*x+c);
+ A.y0=A.f(0);
+ const T=A.tx;
+ T.amp=Math.abs(a); T.per=Math.abs(b)>1e-12?TAU/Math.abs(b):Infinity;
+ T.mitte=k; T.konst=Math.abs(a)<1e-12||Math.abs(b)<1e-12;
+ /* x-Werte, an denen sin(bx+c) einen bestimmten Wert annimmt */
+ T.wo=w=>(w-c)/b;                     /* loest bx+c = w */
+ const V=fenster||{x0:-10,x1:10};
+ if(T.konst){ T.art='trig'; T.konstWert=A.f(0);
+  A.zeros=Math.abs(A.f(0))<1e-12?[]:[]; A.ext=[]; A.wp=[]; return A }
+ /* Nullstellen: sin(bx+c) = -k/a */
+ const q=-k/a;
+ A.zeros=[];
+ if(Math.abs(q)<=1+1e-12){
+  const w1=Math.asin(Math.max(-1,Math.min(1,q))), w2=Math.PI-w1;
+  const beruehrt=Math.abs(Math.abs(q)-1)<1e-9;
+  const basis=[w1].concat(beruehrt?[]:[w2]);
+  const xs=[];
+  for(const w of basis){
+   const x0=T.wo(w), schritt=TAU/Math.abs(b);
+   for(const x of imFenster(x0,schritt,V.x0,V.x1,8)) xs.push({x,m:beruehrt?2:1});
+   /* auch die Periode davor, falls x0 rechts vom Fenster liegt */
+  }
+  xs.sort((p,r)=>p.x-r.x);
+  A.zeros=xs.slice(0,12); }
+ /* Extrema: sin = +-1  ->  bx+c = pi/2 + k*pi */
+ const ext=[], schritt=Math.PI/Math.abs(b);
+ const xH=T.wo(Math.PI/2), hoch=a>0;
+ for(const x of imFenster(xH,2*schritt,V.x0,V.x1,6)) ext.push({x,y:k+a,t:hoch?'H':'T'});
+ for(const x of imFenster(T.wo(-Math.PI/2),2*schritt,V.x0,V.x1,6)) ext.push({x,y:k-a,t:hoch?'T':'H'});
+ ext.sort((p,r)=>p.x-r.x); A.ext=ext.slice(0,12);
+ /* Wendepunkte: sin = 0  ->  bx+c = k*pi, dort liegt die Mittellinie */
+ const wp=[];
+ for(const x of imFenster(T.wo(0),schritt,V.x0,V.x1,10)) wp.push({x,y:k,tp:false});
+ A.wp=wp.slice(0,12);
+ return A}
+
+function analyzeExp(E,fenster){
+ const {k,a,b}=E;
+ const A={tx:{art:'expo',k,a,b}, n:[], d:[1], dn:0, dd:0,
+  poles:[], holes:[], gaps:[], cross:[], as:{type:'none'}, mono:[], curv:[]};
+ A.f =x=>k+a*Math.exp(b*x);
+ A.f1=x=>a*b*Math.exp(b*x);
+ A.f2=x=>a*b*b*Math.exp(b*x);
+ A.y0=A.f(0);
+ const T=A.tx;
+ T.konst=Math.abs(a)<1e-12||Math.abs(b)<1e-12;
+ T.basis=Math.exp(b);                  /* f(x) = k + a\u00b7q^x mit q = e^b */
+ T.waechst=a>0?b>0:b<0;                /* steigt der Graph? */
+ T.yAs=k;                              /* waagrechte Asymptote */
+ if(T.konst){ A.zeros=[]; A.ext=[]; A.wp=[]; T.konstWert=A.f(0); return A }
+ /* Halbwerts- bzw. Verdopplungszeit: e^(b\u00b7t) = 1/2 bzw. 2 */
+ T.halb=Math.log(2)/Math.abs(b);
+ /* Nullstelle: a\u00b7e^(bx) = -k  ->  nur wenn -k/a > 0 */
+ const r=-k/a;
+ A.zeros=r>1e-300?[{x:Math.log(r)/b,m:1}]:[];
+ A.ext=[]; A.wp=[];
+ return A}
+
+/* ============================================================================
+   Transzendente Funktionen: sin und e hoch x.
+   Der Term wird auf eine Normalform gebracht, aus der sich alles ablesen
+   laesst. Was nicht in diese Form passt, wird abgelehnt - mit Begruendung,
+   nicht stillschweigend.
+   ============================================================================ */
+const TAU=2*Math.PI;
+/* Ein Argument muss linear in x sein: m·x + t. */
+function linTeil(e,P){
+ switch(e.o){
+  case'n':return{m:0,t:e.v};
+  case'x':return{m:1,t:0};
+  case'p':return{m:0,t:P[e.v]};
+  case'neg':{const a=linTeil(e.a,P);return a&&{m:-a.m,t:-a.t}}
+  case'+':case'-':{const a=linTeil(e.a,P),b=linTeil(e.b,P);if(!a||!b)return null;
+   const v=e.o==='+'?1:-1;return{m:a.m+v*b.m,t:a.t+v*b.t}}
+  case'*':{const a=linTeil(e.a,P),b=linTeil(e.b,P);if(!a||!b)return null;
+   if(a.m&&b.m)return null;                       /* x·x ist nicht mehr linear */
+   return a.m?{m:a.m*b.t,t:a.t*b.t}:{m:b.m*a.t,t:a.t*b.t}}
+  case'/':{const a=linTeil(e.a,P),b=linTeil(e.b,P);if(!a||!b||b.m)return null;
+   if(!b.t)return null;return{m:a.m/b.t,t:a.t/b.t}}
+  case'^':{const a=linTeil(e.a,P),b=linTeil(e.b,P);if(!a||!b||b.m)return null;
+   const k=Math.round(b.t);if(Math.abs(b.t-k)>1e-9||k<0||k>6)return null;
+   if(a.m&&k!==1)return null;                     /* (x+1)^2 ist nicht linear */
+   return k===0?{m:0,t:1}:(k===1?a:{m:0,t:Math.pow(a.t,k)})}
+  default:return null}}
+
+/* Eine Welle: k + a·sin(b·x + c). Zwei Wellen gleicher Frequenz werden
+   zusammengefasst (Additionstheorem), sonst wird abgelehnt. */
+const W0=()=>({k:0,a:0,b:0,c:0});
+function wAdd(A,B,v){
+ const r={k:A.k+v*B.k,a:0,b:0,c:0};
+ const ba=Math.abs(A.a)>1e-12, bb=Math.abs(B.a)>1e-12;
+ if(!ba&&!bb)return r;
+ if(!bb){r.a=A.a;r.b=A.b;r.c=A.c;return r}
+ if(!ba){r.a=v*B.a;r.b=B.b;r.c=B.c;return r}
+ if(Math.abs(A.b-B.b)>1e-9)return null;           /* verschiedene Perioden */
+ /* a₁sin(bx+c₁) + a₂sin(bx+c₂) = A sin(bx + C) */
+ const x=A.a*Math.cos(A.c)+v*B.a*Math.cos(B.c), y=A.a*Math.sin(A.c)+v*B.a*Math.sin(B.c);
+ r.a=Math.hypot(x,y); r.b=A.b; r.c=r.a<1e-12?0:Math.atan2(y,x);
+ return r}
+function wScale(A,f){return{k:A.k*f,a:A.a*f,b:A.b,c:A.c}}
+function normTrig(e,P){
+ switch(e.o){
+  case'n':return{k:e.v,a:0,b:0,c:0};
+  case'p':return{k:P[e.v],a:0,b:0,c:0};
+  case'x':return null;                            /* x allein: keine Welle */
+  case'neg':{const a=normTrig(e.a,P);return a&&wScale(a,-1)}
+  case'+':case'-':{const a=normTrig(e.a,P),b=normTrig(e.b,P);
+   return (a&&b)?wAdd(a,b,e.o==='+'?1:-1):null}
+  case'*':{const a=normTrig(e.a,P),b=normTrig(e.b,P);if(!a||!b)return null;
+   const za=Math.abs(a.a)<1e-12, zb=Math.abs(b.a)<1e-12;
+   if(za)return wScale(b,a.k); if(zb)return wScale(a,b.k);
+   return null}                                   /* sin·sin: nicht in Normalform */
+  case'/':{const a=normTrig(e.a,P),b=normTrig(e.b,P);
+   if(!a||!b||Math.abs(b.a)>1e-12||!b.k)return null;return wScale(a,1/b.k)}
+  case'^':{const a=normTrig(e.a,P),b=normTrig(e.b,P);
+   if(!a||!b||Math.abs(a.a)>1e-12||Math.abs(b.a)>1e-12)return null;
+   return{k:Math.pow(a.k,b.k),a:0,b:0,c:0}}
+  case'f':{
+   const L=linTeil(e.a,P); if(!L)return null;
+   if(!L.m){                                      /* ohne x: eine feste Zahl */
+    const g=FUNK_WERT[e.v]; return g?{k:g(L.t),a:0,b:0,c:0}:null}
+   if(e.v==='sin')return{k:0,a:1,b:L.m,c:L.t};
+   if(e.v==='cos')return{k:0,a:1,b:L.m,c:L.t+Math.PI/2};
+   return null}
+  default:return null}}
+
+/* Eine Exponentialfunktion: k + a·e^(b·x). */
+const EAdd=(A,B,v)=>{
+ const r={k:A.k+v*B.k,a:0,b:0};
+ const ba=Math.abs(A.a)>1e-12, bb=Math.abs(B.a)>1e-12;
+ if(!ba&&!bb)return r;
+ if(!bb){r.a=A.a;r.b=A.b;return r}
+ if(!ba){r.a=v*B.a;r.b=B.b;return r}
+ if(Math.abs(A.b-B.b)>1e-9)return null;           /* zwei verschiedene Wachstumsraten */
+ r.a=A.a+v*B.a; r.b=A.b; return r};
+const EScale=(A,f)=>({k:A.k*f,a:A.a*f,b:A.b});
+function normExp(e,P){
+ switch(e.o){
+  case'n':return{k:e.v,a:0,b:0};
+  case'p':return{k:P[e.v],a:0,b:0};
+  case'x':return null;
+  case'neg':{const a=normExp(e.a,P);return a&&EScale(a,-1)}
+  case'+':case'-':{const a=normExp(e.a,P),b=normExp(e.b,P);
+   return (a&&b)?EAdd(a,b,e.o==='+'?1:-1):null}
+  case'*':{const a=normExp(e.a,P),b=normExp(e.b,P);if(!a||!b)return null;
+   const za=Math.abs(a.a)<1e-12, zb=Math.abs(b.a)<1e-12;
+   if(za)return EScale(b,a.k); if(zb)return EScale(a,b.k);
+   /* e^(b₁x)·e^(b₂x) = e^((b₁+b₂)x), aber nur ohne zusaetzliche Summanden */
+   if(Math.abs(a.k)<1e-12&&Math.abs(b.k)<1e-12)return{k:0,a:a.a*b.a,b:a.b+b.b};
+   return null}
+  case'/':{const a=normExp(e.a,P),b=normExp(e.b,P);if(!a||!b)return null;
+   if(Math.abs(b.a)<1e-12){ if(!b.k)return null; return EScale(a,1/b.k) }
+   if(Math.abs(a.k)<1e-12&&Math.abs(b.k)<1e-12&&Math.abs(b.a)>1e-12)
+    return{k:0,a:a.a/b.a,b:a.b-b.b};
+   return null}
+  case'^':{
+   /* Basis ohne x, Hochzahl linear in x: q^(mx+t) = q^t · e^(m·ln q · x) */
+   const B=normExp(e.a,P); if(!B||Math.abs(B.a)>1e-12)return null;
+   const L=linTeil(e.b,P); if(!L)return null;
+   if(!L.m){ const r=normExp(e.b,P);
+    return (r&&Math.abs(r.a)<1e-12)?{k:Math.pow(B.k,r.k),a:0,b:0}:null }
+   if(B.k<=0)return null;                         /* negative Basis: nicht definiert */
+   return{k:0,a:Math.pow(B.k,L.t),b:L.m*Math.log(B.k)}}
+  case'f':{
+   const L=linTeil(e.a,P); if(!L)return null;
+   if(!L.m){ const g=FUNK_WERT[e.v]; return g?{k:g(L.t),a:0,b:0}:null}
+   if(e.v==='exp')return{k:0,a:1,b:L.m};
+   return null}
+  default:return null}}
 
 /* ============================================================================
    Die Funktionsarten.
@@ -644,6 +855,37 @@ const ARTEN={
     return null;},
   okText:()=>'Elementar gebrochen rationale Funktion: eine Polstelle, waagrechte Asymptote.'},
 
+ trig:{name:'trigonometrische Funktion', kurz:'trigonometrisch', tx:'trig',
+  hint:'Zum Beispiel a\u00b7sin(b\u00b7x) + c. Erlaubt sind sin und cos; cos wird in sin umgerechnet.',
+  std:'a sin(b x) + c', par:{a:2,b:1,c:0},
+  bsp:[['a sin(b x) + c',{a:2,b:1,c:0},'Grundform'],
+       ['sin(x)',{},'Sinusfunktion'],
+       ['cos(x)',{},'Kosinus \u2013 um \u03c0/2 verschoben'],
+       ['a sin(x)',{a:3},'gestreckt: Amplitude a'],
+       ['sin(b x)',{b:2},'gestaucht: Periode 2\u03c0/b'],
+       ['sin(x - c)',{c:1},'verschoben um c nach rechts'],
+       ['a sin(b(x - c)) + d',{a:2,b:2,c:1,d:1},'alle vier Parameter']],
+  pruef:A=>!A.tx?'Der Term enth\u00e4lt kein sin und kein cos.'
+        :A.tx.art!=='trig'?'Das ist keine Sinus- oder Kosinusfunktion.'
+        :A.tx.konst?'Der Term ist konstant \u2013 die Welle fehlt.':null,
+  okText:A=>'Trigonometrische Funktion: Amplitude '+dec(A.tx.amp)+', Periode '+perText(A.tx.per)+'.'},
+
+ expo:{name:'Exponentialfunktion', kurz:'exponentiell', tx:'expo',
+  hint:'Zum Beispiel a\u00b7e^(k\u00b7x) + c oder a\u00b7b^x. e vor einer Hochzahl ist die eulersche Zahl.',
+  std:'a e^(k x) + c', par:{a:1,k:0.5,c:0,b:2},
+  bsp:[['a e^(k x) + c',{a:1,k:0.5,c:0},'Grundform'],
+       ['e^x',{},'nat\u00fcrliche Exponentialfunktion'],
+       ['a b^x',{a:1,b:2},'Verdopplung je Schritt'],
+       ['a e^(-k x)',{a:4,k:0.5},'Zerfall'],
+       ['a b^x',{a:5,b:0.5},'Halbierung je Schritt'],
+       ['a e^(k x) + c',{a:-3,k:-0.4,c:3},'Saettigung bei y = c'],
+       ['2^x + 1',{},'feste Zahlen']],
+  pruef:A=>!A.tx?'Der Term ist keine Exponentialfunktion \u2013 x steht nicht in der Hochzahl.'
+        :A.tx.art!=='expo'?'Das ist keine Exponentialfunktion.'
+        :A.tx.konst?'Der Term ist konstant \u2013 das x in der Hochzahl fehlt.':null,
+  okText:A=>'Exponentialfunktion: '+expoArt(A.tx)+
+    ', Asymptote y = '+dec(A.tx.yAs)+'.'},
+
  grat:{name:'einfach gebrochen rationale Funktion', kurz:'gebrochen rational',
   hint:'Z\u00e4hler- und Nennergrad h\u00f6chstens 2, keine hebbare L\u00fccke.',
   std:'(x^2 - a)/(x - b)', par:{a:4,b:1},
@@ -659,7 +901,18 @@ const ARTEN={
     return w.length?w.join(' '):null;},
   okText:A=>'Einfach gebrochen rational: Z\u00e4hlergrad '+gradN(A)+', Nennergrad '+A.dd+', keine hebbare L\u00fccke.'}
 };
-const ARTL=['lin','quad','pot','ganz','elem','grat'];
+const ARTL=['lin','quad','pot','ganz','elem','grat','trig','expo'];
+/* Die beiden Arten mit Normalform statt Polynomen. */
+const istTX=k=>!!(ARTEN[k]&&ARTEN[k].tx);
+/* Die Periode als Vielfaches von pi, wenn es aufgeht - sonst als Dezimalzahl. */
+function perText(p){
+ if(!isFinite(p))return '\u221e';
+ const q=p/Math.PI;
+ for(const n of [1,2,3,4,6,8,12]){ const z=q*n;
+  if(Math.abs(z-Math.round(z))<1e-9&&Math.abs(Math.round(z))<200){
+   const zz=Math.round(z); if(n===1)return (zz===1?'':zz)+'\u03c0';
+   return fr(zz===1?'\u03c0':zz+'\u03c0', n)}}
+ return dec(p)}
 
 /* ============================================================================
    Zustand - alles, was die Tafel speichert.
@@ -677,7 +930,13 @@ function nice(r){const p=10**Math.floor(Math.log10(r)),f=r/p;return(f<1.5?1:f<3?
 /* Die Parameter gehoeren zum Term, nicht zum Buchstaben: Das a der Parabel und
    das a der Hyperbel sind zwei verschiedene Regler. */
 function parAlle(){const k=termKey();if(!D.params[k])D.params[k]={};return D.params[k]}
-function parStd(p){const A=parAlle();if(!A[p])A[p]={v:1,min:-10,max:10};return A[p]}
+/* Ein neuer Parameter startet mit dem Wert, den die Funktionsart vorsieht -
+   sonst waere "a b^x" mit b = 1 eine waagrechte Gerade, und das Werkzeug
+   meldete, der Term passe nicht zur Exponentialfunktion. */
+function parStd(p){const A=parAlle();
+ if(!A[p]){ const v=(art().par||{})[p];
+  A[p]={v:(typeof v==='number'?v:1),min:-10,max:10} }
+ return A[p]}
 function setupRow(row){const p=row.dataset.p,o=parStd(p),[rg,pv,mn,mx]=row.querySelectorAll('input');
  const cfg=()=>{rg.min=o.min;rg.max=o.max;rg.step=nice((o.max-o.min)/200);rg.value=o.v;
    pv.value=+o.v.toFixed(4);mn.value=o.min;mx.value=o.max};cfg();
@@ -700,7 +959,20 @@ function renderParams(list){const key=termKey()+'|'+list.join();if(key===pKey)re
 const FNAM={sin:'sin',cos:'cos',tan:'tan',asin:'asin',acos:'acos',atan:'atan',
  sinh:'sinh',cosh:'cosh',tanh:'tanh',ln:'ln',lg:'lg',log:'log',exp:'exp',
  sqrt:'sqrt',wurzel:'wurzel',abs:'abs',betrag:'betrag'};
-function nochNicht(t){
+/* Was eine Art rechnen kann, haengt von der Art ab: die beiden
+   transzendenten koennen sin und e hoch x, die uebrigen nicht. */
+function nochNicht(t,art){
+ const a=art||D.art;
+ if(istTX(a)){
+  /* Erlaubt sind hier nur sin und cos (trig) bzw. exp (expo) - alles andere
+     bringt der Term-Zerleger zwar durch, die Normalform aber nicht. */
+  const erl=(a==='trig')?/^(sin|cos)$/:/^exp$/;
+  const alle=t.replace(/\s+/g,'').match(/[a-z]{2,6}(?=\()/gi)||[];
+  const fremd=alle.filter(n=>FNAM[n.toLowerCase()]&&!erl.test(n.toLowerCase()));
+  if(fremd.length)
+   return '\u201e'+fremd[0]+'\u201c geht bei dieser Funktionsart nicht \u2013 '+
+    (a==='trig'?'hier sind sin und cos m\u00f6glich.':'hier ist e hoch x m\u00f6glich.');
+  return null }
  const m=/([a-z]{2,6})\s*\(/i.exec(t.replace(/\s+/g,''));
  if(m&&FNAM[m[1].toLowerCase()])
   return '\u201e'+FNAM[m[1].toLowerCase()]+'\u201c kennt dieses Werkzeug noch nicht \u2013 '+
@@ -787,6 +1059,69 @@ const F=(id,lab,std,step)=>({id,lab,std,step:step||0.5});
 const vg=id=>{const v=D.vorg[id];return v===undefined?null:v};
 
 const VORG={
+
+ /* ---- Welle aus Amplitude, Periode, Mittellinie und Verschiebung ----- */
+ trig:{
+  titel:'Eigenschaften der Welle',
+  felder:[F('tA',null,2),F('tP',null,2*Math.PI,0.25),F('tM',null,0),F('tV',null,0,0.25)],
+  bau(){const a=vg('tA'), p=vg('tP'), m=vg('tM'), v=vg('tV'), notes=[];
+   if(!(Math.abs(a)>1e-9))return{err:'Die Amplitude darf nicht 0 sein \u2013 sonst bleibt eine waagrechte Gerade.'};
+   if(!(p>1e-9))return{err:'Die Periode muss gr\u00f6\u00dfer als 0 sein.'};
+   const b=2*Math.PI/p;
+   notes.push('Die Periode legt den Faktor vor dem x fest: <i>b</i> = 2\u03c0 / <i>p</i> = 2\u03c0 / '+
+     dec(p)+' = '+dec(b)+'.');
+   notes.push('Die Amplitude steht als Faktor vor dem Sinus: <i>a</i> = '+dec(a)+'.');
+   if(Math.abs(v)>1e-12)
+    notes.push('Die Verschiebung um '+dec(Math.abs(v))+' nach '+(v>0?'rechts':'links')+
+      ' steht in der Klammer: sin(<i>b</i>(<i>x</i> '+(v>0?MI:'+')+' '+dec(Math.abs(v))+')).');
+   if(Math.abs(m)>1e-12)
+    notes.push('Die Mittellinie <i>y</i> = '+dec(m)+' kommt als Summand dazu.');
+   return{W:{k:m, a, b, c:-b*v}, notes}},
+  griffe(){const a=vg('tA'), p=vg('tP'), m=vg('tM'), v=vg('tV');
+   if(!(p>1e-9))return[];
+   /* Der erste Hochpunkt: daran laesst sich Amplitude und Verschiebung ziehen */
+   /* H: Amplitude und Verschiebung. M: wo die Welle steigend die Mittellinie kreuzt. */
+   return[{id:'H', x:v+p/4, y:m+a, k:'e', dr:1, setz:(x,y)=>({tV:x-p/4, tA:y-m})},
+          {id:'M', x:v, y:m, k:'p', dr:1, xy:['tV','tM']}]},
+  bedien(){return '<div class="grp"><h3>Eigenschaften der Welle</h3>'+
+    '<div class="zeile"><label>Amplitude <i>a</i> <input id="v_tA" type="number" step="0.5"></label>'+
+    '<label>Mittellinie <i>y</i> = <input id="v_tM" type="number" step="0.5"></label></div>'+
+    '<div class="zeile"><label>Periode <i>p</i> <input id="v_tP" type="number" step="0.25"></label>'+
+    '<button class="btn" id="v_tPi" title="Periode auf 2\u03c0 setzen">p = 2\u03c0</button></div>'+
+    '<div class="zeile"><label>verschoben um <input id="v_tV" type="number" step="0.25"></label>'+
+    '<small>nach rechts (negativ: nach links)</small></div></div>'},
+  nachBau(){ const b=$('v_tPi'); if(b)b.onclick=()=>{ D.vorg.tP=2*Math.PI; vorgZeigen(); neu(); }; }},
+
+ /* ---- Exponentialfunktion aus zwei Punkten --------------------------- */
+ expo:{
+  titel:'Zwei Punkte',
+  felder:[F('eAs',null,0),F('ex1',null,0),F('ey1',null,1),F('ex2',null,2),F('ey2',null,4)],
+  bau(){const c=vg('eAs'), x1=vg('ex1'), y1=vg('ey1'), x2=vg('ex2'), y2=vg('ey2'), notes=[];
+   if(near6(x1,x2))return{err:'Beide Punkte haben dieselbe x-Koordinate \u2013 w\u00e4hle verschiedene Stellen.'};
+   const d1=y1-c, d2=y2-c;
+   if(Math.abs(d1)<1e-9||Math.abs(d2)<1e-9)
+    return{err:'Ein Punkt liegt auf der Asymptote \u2013 dort kommt der Graph nie hin.'};
+   if(d1*d2<0)
+    return{err:'Die Punkte liegen auf verschiedenen Seiten der Asymptote \u2013 das kann eine e-Funktion nicht.'};
+   /* a\u00b7e^(b x\u2081) = y\u2081 \u2212 c und a\u00b7e^(b x\u2082) = y\u2082 \u2212 c: dividieren beseitigt a */
+   const b=Math.log(d2/d1)/(x2-x1), a=d1/Math.exp(b*x1);
+   notes.push('Beide Punkte in <i>f</i>(<i>x</i>) = <i>a</i>\u00b7e<sup><i>bx</i></sup> '+
+     (Math.abs(c)>1e-12?(c<0?MI:'+')+' '+dec(Math.abs(c)):'')+' einsetzen.');
+   notes.push('Die Gleichungen dividieren \u2013 dabei f\u00e4llt <i>a</i> heraus: '+
+     'e<sup><i>b</i>(' +dec(x2)+' '+MI+' '+dec(x1)+')</sup> = '+dec(d2)+' / '+dec(d1)+'.');
+   notes.push('Logarithmieren: <i>b</i> = ln('+dec(d2/d1)+') / '+dec(x2-x1)+' = '+dec(b)+'.');
+   notes.push('<i>b</i> einsetzen: <i>a</i> = '+dec(d1)+' / e<sup>'+dec(b*x1)+'</sup> = '+dec(a)+'.');
+   return{W:{k:c, a, b}, notes}},
+  griffe(){return[{id:'P',x:vg('ex1'),y:vg('ey1'),k:'z',dr:1,xy:['ex1','ey1']},
+                  {id:'Q',x:vg('ex2'),y:vg('ey2'),k:'z',dr:1,xy:['ex2','ey2']},
+                  {id:'',x:0,y:vg('eAs'),k:'a',dr:1,xy:[null,'eAs']}]},
+  bedien(){return '<div class="grp"><h3>Zwei Punkte</h3>'+
+    '<div class="zeile"><label><i>P</i>(<input id="v_ex1" type="number" step="0.5"> | '+
+    '<input id="v_ey1" type="number" step="0.5">)</label>'+
+    '<label><i>Q</i>(<input id="v_ex2" type="number" step="0.5"> | '+
+    '<input id="v_ey2" type="number" step="0.5">)</label></div>'+
+    '<div class="zeile"><label>waagrechte Asymptote <i>y</i> = <input id="v_eAs" type="number" step="0.5"></label></div></div>'},
+ },
 
  /* ---- Gerade durch zwei Punkte -------------------------------------- */
  lin:{
@@ -1298,6 +1633,8 @@ function ganzZeigen(){
 /* Standardwerte der Vorgaben je Art und Form. */
 const VSTD={
  lin:{ax:-2,ay:-1,bx:2,by:3},
+ trig:{tA:2,tP:2*Math.PI,tM:0,tV:0},
+ expo:{eAs:0,ex1:0,ey1:1,ex2:2,ey2:4},
  quad:{allg:{ax:-1,ay:0,bx:1,by:-4,cx:3,cy:0},
        null:{z1:-1,z2:3,a:1,via:'a',px:1,py:-4,wrand:-4},
        scheitel:{sx:1,sy:-4,a:1,via:'a',qx:3,qy:0,wm:'s',wab:0}},
@@ -1314,8 +1651,11 @@ const VSTD={
        em:'0',ex1:0,ey1:-1,wm:'0',wx1:0,wy1:0,a0:1,a1:1,a2:1}
 };
 function vorgStd(){const s=VSTD[D.art];if(!s)return{};
- return (ARTEN[D.art].formen&&s[D.form])?s[D.form]:
-   ((s.ax!==undefined||s.z1!==undefined||s.pm!==undefined||s.grad!==undefined)?s:{})}
+ /* Hat die Art mehrere Termformen, steht je Form ein eigener Satz darin -
+    sonst sind es die Vorgaben selbst. Zu erkennen am Wert: Zahl oder Objekt. */
+ if(ARTEN[D.art].formen&&s[D.form]&&typeof s[D.form]==='object')return s[D.form];
+ const direkt=Object.values(s).every(v=>typeof v!=='object');
+ return direkt?s:{}}
 function vorgSetzen(){const s=vorgStd();for(const[k,v]of Object.entries(s))if(D.vorg[k]===undefined)D.vorg[k]=v}
 
 /* ============================================================================
@@ -1327,6 +1667,17 @@ let letzteVorg=null;
 
 function rechne(){
  if(D.reiter===1){ if(!ast)return null;
+  /* Sinus und e hoch x gehen nicht durch den rationalen Kern - sie bekommen
+     ihre eigene Normalform, aus der sich alles exakt ablesen laesst. */
+  if(istTX(D.art)){
+   try{ const P={}; for(const p of ast.params)P[p]=parStd(p).v;
+    const W=D.art==='trig'?normTrig(ast.e,P):normExp(ast.e,P);
+    if(!W)throw new Error(D.art==='trig'
+     ?'Der Term l\u00e4sst sich nicht auf a\u00b7sin(b\u00b7x + c) + d bringen.'
+     :'Der Term l\u00e4sst sich nicht auf a\u00b7e^(b\u00b7x) + c bringen.');
+    $('err1').textContent='';
+    return D.art==='trig'?analyzeTrig(W,W2()):analyzeExp(W,W2()) }
+   catch(e){ $('err1').textContent=e.message; return null } }
   try{const P={};for(const p of ast.params)P[p]=parStd(p).v;
    const r=ev(ast.e,P);
    if(deg(r.n)<0&&deg(r.d)<0)throw new Error('Der Term l\u00e4sst sich nicht auswerten.');
@@ -1334,7 +1685,11 @@ function rechne(){
   catch(e){$('err1').textContent=e.message;return null}}
  const V=VORG[D.art];if(!V)return null;
  const b=V.bau();letzteVorg=b;
+ if(istTX(D.art))return b.err?null:(D.art==='trig'?analyzeTrig(b.W,W2()):analyzeExp(b.W,W2()));
  return b.err?null:analyze(b.n,b.d)}
+/* Das sichtbare Fenster - danach richtet sich, welche Nullstellen und
+   Extrema gezeigt werden. Bei sin sind es unendlich viele. */
+function W2(){ return {x0:W.x0, x1:W.x1} }
 
 function termText(){
  if(D.dar==='sch'){const t=alsScheitel(cur,0);if(t)return t.replace(/<[^>]+>/g,'')}
@@ -1344,6 +1699,13 @@ function zeigeErgebnis(){const A=cur;
  if(!A){$('tout').innerHTML='<span style="color:var(--mut)">\u2013</span>';
   $('tsub').innerHTML='';$('props').innerHTML='';$('status').innerHTML='';return}
  const lab='<i>f</i>(<i>x</i>) = ';
+ if(A.tx){ $('tout').innerHTML=lab+txTerm(A.tx,1); $('tsub').innerHTML=txSub(A.tx);
+  $('dSch').hidden=true; for(const i of ['dFac','dExp'])$(i).hidden=true;
+  const Ar0=art(), w0=Ar0.pruef(A);
+  $('status').innerHTML=w0?`<p class="stat no">Das passt nicht zur gew\u00e4hlten Funktionsart (${Ar0.name}): ${w0}</p>`
+   :`<p class="stat ok">${Ar0.okText(A)}</p>`;
+  txProps(A); return }
+ for(const i of ['dFac','dExp'])$(i).hidden=false;
  const sch=alsScheitel(A,1);
  $('dSch').hidden=!sch;
  if(D.dar==='sch'&&!sch)D.dar='fac';
@@ -1409,6 +1771,166 @@ function zeigeErgebnis(){const A=cur;
     `<i>W</i>(${rootTxt(w,1)} | ${ptY(w.y,1)})${w.tp?' <small>Terrassenpunkt</small>':''}`).join('<br>'):'keine']);
   rows.push(['Kr\u00fcmmung',ivs(A.curv,'linksgekr\u00fcmmt','rechtsgekr\u00fcmmt')])}
  $('props').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}
+
+
+/* ---------------------------------------------------------------------------
+   Term und Eigenschaften der transzendenten Arten.
+   --------------------------------------------------------------------------- */
+/* Eine Zahl im Term: 1 und -1 vor einem Faktor entfallen. */
+const txZ=(v,vor)=>{ const a=Math.abs(v);
+ if(vor&&Math.abs(a-1)<1e-12)return v<0?MI:'';
+ return (v<0?MI:'')+dec(a) };
+/* x-Teil einer Klammer: b\u00b7x + c, moeglichst als b(x - c) geschrieben. */
+function txArg(b,c){
+ const bs=txZ(b,1);
+ if(Math.abs(c)<1e-12)return bs+'<i>x</i>';
+ /* b(x - v) ist die Form, in der man die Verschiebung sieht */
+ const v=-c/b;
+ if(Math.abs(v-Math.round(v*1e6)/1e6)<1e-12&&Math.abs(v)<1e4&&Math.abs(Math.abs(b)-1)>1e-12)
+  return bs+'(<i>x</i> '+(v<0?'+':MI)+' '+dec(Math.abs(v))+')';
+ /* \u03c0/2 soll als \u03c0/2 dastehen, nicht als 1,571 */
+ return bs+'<i>x</i> '+(c<0?MI:'+')+' '+xPi(Math.abs(c)) }
+function txTerm(T,gross){
+ if(T.art==='trig'){
+  if(T.konst)return dec(T.k!==undefined?(T.konstWert!==undefined?T.konstWert:T.k):0);
+  let t=txZ(T.a,1)+'sin('+txArg(T.b,T.c)+')';
+  if(Math.abs(T.k)>1e-12)t+=' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k));
+  return t }
+ if(T.konst)return dec(T.konstWert!==undefined?T.konstWert:T.k);
+ let t=txZ(T.a,1)+'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':
+   Math.abs(T.b+1)<1e-12?MI+'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>';
+ if(Math.abs(T.k)>1e-12)t+=' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k));
+ return t}
+/* Die zweite Zeile: dieselbe Funktion in der anderen ueblichen Schreibweise. */
+function txSub(T){
+ const lab='<i>f</i>(<i>x</i>) = ';
+ if(T.art==='trig'){
+  if(T.konst)return '';
+  /* cos(bx) ist sin(bx + \u03c0/2) - wer cos eingibt, soll es wiederfinden */
+  const c2=((T.c%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  const kos=Math.abs(c2-Math.PI/2)<1e-9, kosM=Math.abs(c2-3*Math.PI/2)<1e-9;
+  if(kos||kosM)
+   return '<small>Als Kosinus geschrieben</small>'+lab+txZ(kos?T.a:-T.a,1)+
+    'cos('+txZ(T.b,1)+'<i>x</i>)'+
+    (Math.abs(T.k)>1e-12?' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k)):'');
+  /* Die Form a\u00b7sin(b(x - c)) + d, aus der man die Verschiebung abliest.
+     Bei b = 1 steht sie schon oben - sonst erg\u00e4be sich sin((x - 1)). */
+  const v=-T.c/T.b;
+  if(Math.abs(v)<1e-12||Math.abs(Math.abs(T.b)-1)<1e-12)return '';
+  return '<small>Verschobene Form</small>'+lab+txZ(T.a,1)+'sin('+txZ(T.b,1)+
+   '(<i>x</i> '+(v<0?'+':MI)+' '+dec(Math.abs(v))+'))'+
+   (Math.abs(T.k)>1e-12?' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k)):'') }
+ if(T.konst)return '';
+ /* a\u00b7q^x statt a\u00b7e^(bx) - so steht es im Schulbuch beim Wachstum */
+ const q=Math.exp(T.b);
+ if(Math.abs(q-1)<1e-9)return '';
+ /* Zwischen 4 und 0,607 muss ein Malzeichen stehen - sonst liest man 40,607. */
+ const vor=txZ(T.a,1);
+ return '<small>Mit der Basis q = e<sup>b</sup></small>'+lab+vor+(vor&&vor!==MI?'\u00b7':'')+
+  dec(q)+'<sup><i>x</i></sup>'+
+  (Math.abs(T.k)>1e-12?' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k)):'')}
+
+function txProps(A){
+ const T=A.tx, rows=[], lab='<i>f</i>(<i>x</i>) = ';
+ rows.push(['Definitionsmenge','<i>D</i> = \u211d']);
+ if(T.art==='trig'){
+  const u=T.k-Math.abs(T.a), o=T.k+Math.abs(T.a);
+  rows.push(['Wertemenge',T.konst?'{'+dec(T.k)+'}':
+    '<i>W</i> = ['+dec(u)+'; '+dec(o)+'] <small>Mitte '+dec(T.k)+' \u00b1 Amplitude '+dec(Math.abs(T.a))+'</small>']);
+  rows.push(['Amplitude','<i>a</i> = '+dec(Math.abs(T.a))+
+    ' <small>halber Abstand zwischen H\u00f6chst- und Tiefstwert</small>']);
+  rows.push(['Periode','<i>p</i> = '+perText(T.per)+
+    ' <small>'+approxP(T.per)+' \u2013 nach dieser L\u00e4nge wiederholt sich der Graph</small>']);
+  rows.push(['Mittellinie','<i>y</i> = '+dec(T.k)]);
+  const v=-T.c/T.b;
+  rows.push(['Verschiebung',Math.abs(v)<1e-12?'keine <small>der Graph beginnt wie sin(x) bei der Mittellinie</small>':
+    'um '+dec(Math.abs(v))+' nach '+(v>0?'rechts':'links')+
+    ' <small>gegen\u00fcber '+dec(Math.abs(T.a))+'\u00b7sin('+txZ(T.b,1)+'x)</small>']);
+  rows.push(['Symmetrie',txSym(T)]);
+  rows.push(['Nullstellen',A.zeros.length?
+    A.zeros.map(z=>'<i>x</i> = '+xPi(z.x)+xPiApprox(z.x)).join('; ')+
+    ' <small>im gezeigten Fenster, dann weiter mit der Periode '+perText(T.per)+'</small>'
+    :(Math.abs(T.k)>Math.abs(T.a)?'keine <small>die Welle erreicht die x-Achse nicht</small>':'keine im Fenster')]);
+  rows.push(['Schnittpunkt mit der <i>y</i>-Achse','<i>S<sub>y</sub></i>(0 | '+dec(A.y0)+')']);
+  if(SET().d1){
+   rows.push(['1. Ableitung',lab.replace('f','f')+'' ,]);
+   rows[rows.length-1]=['1. Ableitung','<i>f</i>\u2032(<i>x</i>) = '+
+     txZ(T.a*T.b,1)+'cos('+txArg(T.b,T.c)+')'];
+   rows.push(['Extrempunkte',A.ext.length?A.ext.map(e=>
+     '<small>'+(e.t==='H'?'Hochpunkt':'Tiefpunkt')+'</small> <i>'+e.t+'</i>('+xPi(e.x)+' | '+dec(e.y)+')').join('<br>')+
+     ' <small>je Periode einer, dann weiter mit '+perText(T.per)+'</small>':'keine im Fenster']) }
+  if(SET().d2){
+   rows.push(['2. Ableitung','<i>f</i>\u2033(<i>x</i>) = '+txZ(-T.a*T.b*T.b,1)+'sin('+txArg(T.b,T.c)+')']);
+   rows.push(['Wendepunkte',A.wp.length?A.wp.map(w=>
+     '<i>W</i>('+xPi(w.x)+' | '+dec(w.y)+')').join('<br>')+
+     ' <small>auf der Mittellinie, Abstand '+perText(T.per/2)+'</small>':'keine im Fenster']) }
+ } else {
+  const q=Math.exp(T.b);
+  rows.push(['Wertemenge',T.konst?'{'+dec(T.k)+'}':
+    (T.a>0?']'+dec(T.k)+'; +\u221e[':']'+MI+'\u221e; '+dec(T.k)+'[')+
+    ' <small>der Wert '+dec(T.k)+' wird nie erreicht</small>']);
+  rows.push(['Waagrechte Asymptote','<i>y</i> = '+dec(T.k)+
+    ' <small>f\u00fcr x \u2192 '+(T.b>0?MI+'\u221e':'+\u221e')+'</small>']);
+  rows.push(['Wachstumsfaktor','<i>q</i> = e<sup>'+dec(T.b)+'</sup> = '+dec(q)+
+    ' <small>je Schritt um 1 nach rechts '+(q>1?'mal':'mal')+' '+dec(q)+'</small>']);
+  rows.push(['Verhalten',(T.waechst?'streng monoton steigend':'streng monoton fallend')+
+    ' <small>'+expoArt(T)+'</small>']);
+  rows.push([q<1?'Halbwertszeit':'Verdopplungszeit',
+    dec(T.halb)+' <small>nach dieser Schrittweite '+(q<1?'halbiert':'verdoppelt')+
+    ' sich der Abstand zur Asymptote</small>']);
+  rows.push(['Nullstellen',A.zeros.length?
+    '<i>x</i> = '+dec(A.zeros[0].x)+' <small>genau eine, denn e<sup>bx</sup> ist streng monoton</small>'
+    :'keine <small>'+(Math.abs(T.k)<1e-12?'e<sup>bx</sup> wird nie 0'
+      :'der Graph bleibt ganz '+(T.k>0?'oberhalb':'unterhalb')+' der x-Achse')+'</small>']);
+  rows.push(['Schnittpunkt mit der <i>y</i>-Achse','<i>S<sub>y</sub></i>(0 | '+dec(A.y0)+')']);
+  if(SET().d1){
+   rows.push(['1. Ableitung','<i>f</i>\u2032(<i>x</i>) = '+txZ(T.a*T.b,1)+
+     'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>'+
+     ' <small>dieselbe Gestalt \u2013 die e-Funktion bleibt beim Ableiten erhalten</small>']);
+   rows.push(['Extrempunkte','keine <small>f\u2032 wird nie 0</small>']) }
+  if(SET().d2){
+   rows.push(['2. Ableitung','<i>f</i>\u2033(<i>x</i>) = '+txZ(T.a*T.b*T.b,1)+
+     'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>']);
+   rows.push(['Kr\u00fcmmung',(T.a>0?'linksgekr\u00fcmmt':'rechtsgekr\u00fcmmt')+
+     ' <small>f\u2033 hat \u00fcberall dasselbe Vorzeichen</small>']);
+   rows.push(['Wendepunkte','keine']) }
+ }
+ $('props').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}
+
+/* Waechst eine e-Funktion ueber alle Grenzen oder laeuft sie auf eine
+   Schranke zu? Mit Asymptote y \u2260 0 heisst das im Lehrplan beschraenktes
+   Wachstum bzw. beschraenkte Abnahme. */
+function expoArt(T){
+ const schranke=Math.abs(T.k)>1e-12;
+ if(!schranke)return T.waechst?'Wachstum':'Abnahme';
+ return T.waechst?'beschr\u00e4nktes Wachstum':'beschr\u00e4nkte Abnahme'}
+/* Die Periode als Dezimalzahl dazu, wenn sie als Vielfaches von pi steht. */
+const approxP=p=>'\u2248 '+dec(Math.round(p*1000)/1000);
+/* Ein x-Wert als Vielfaches von pi, wenn es aufgeht - sonst als Dezimalzahl.
+   Im Unterricht stehen die Nullstellen von sin als 0, \u03c0, 2\u03c0. */
+function xPi(v){
+ if(Math.abs(v)<1e-12)return '0';
+ const q=v/Math.PI;
+ for(const n of [1,2,3,4,6,8,12]){ const z=q*n;
+  if(Math.abs(z-Math.round(z))<1e-9&&Math.abs(Math.round(z))<=48){
+   const zz=Math.round(z), vz=zz<0?MI:'', a=Math.abs(zz);
+   const oben=(a===1?'\u03c0':a+'\u03c0');
+   return n===1?vz+oben:vz+fr(oben,n)}}
+ return dec(v)}
+/* Dieselbe Stelle noch einmal als Dezimalzahl, wenn oben ein Bruch steht. */
+const xPiApprox=v=>{ const t=xPi(v); return /\u03c0/.test(t)?' <small>\u2248 '+dec(v)+'</small>':'' };
+/* sin ist punktsymmetrisch zum Ursprung, cos achsensymmetrisch zur y-Achse -
+   nach dem Verschieben gilt das fuer die entsprechend versetzten Achsen. */
+function txSym(T){
+ if(Math.abs(T.k)>1e-12)
+  return 'punktsymmetrisch zu (<i>x</i><sub>W</sub> | '+dec(T.k)+
+   ') <small>zu jedem Wendepunkt auf der Mittellinie</small>';
+ const c=((T.c%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+ if(Math.abs(c)<1e-9||Math.abs(c-Math.PI)<1e-9)
+  return 'punktsymmetrisch zum Ursprung <small>f(\u2212x) = \u2212f(x)</small>';
+ if(Math.abs(c-Math.PI/2)<1e-9||Math.abs(c-3*Math.PI/2)<1e-9)
+  return 'achsensymmetrisch zur <i>y</i>-Achse <small>f(\u2212x) = f(x)</small>';
+ return 'punktsymmetrisch zu jedem Wendepunkt <small>auf der Mittellinie y = 0</small>'}
 
 /* Die Scheitelform als Text. Bei x_S = 0 entfaellt die Klammer, bei y_S = 0
    der zweite Summand - sonst stuende dort "(x - 0)\u00b2 + 0". */
@@ -1533,6 +2055,21 @@ function malen(){ if(!cw)return;
   ctx.font='italic '+(fs+2)+'px "Times New Roman",serif';
   for(const p of A.poles){const px=X(p.x);ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,ch);ctx.stroke();
    ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('x = '+lbl(p.x),px+5,22)}
+  /* Die waagrechte Linie der beiden neuen Arten: Mittellinie der Welle
+     bzw. Asymptote der e-Funktion. */
+  if(A.tx&&!A.tx.konst){
+   const T=A.tx, yl=(T.art==='trig')?T.k:T.yAs;
+   if(yl>=W.y0&&yl<=W.y1){ const py=Y(yl);
+    ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(cw,py);ctx.stroke();
+    ctx.textAlign='right';ctx.textBaseline='bottom';
+    ctx.fillText('y = '+dec(yl)+(T.art==='trig'?'':''),cw-8,py-5)}
+   /* Bei der Welle zeigen zwei feine Linien Hoechst- und Tiefstwert */
+   if(T.art==='trig'){ const alt=ctx.lineWidth; ctx.lineWidth=1;
+    ctx.setLineDash([3,5]);
+    for(const y of [T.k+Math.abs(T.a),T.k-Math.abs(T.a)])
+     if(y>=W.y0&&y<=W.y1){ const py=Y(y);
+      ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(cw,py);ctx.stroke() }
+    ctx.setLineDash([8,6]); ctx.lineWidth=alt } }
   if(A.dd>=1&&A.as.q){ctx.beginPath();
    for(let px=0;px<=cw;px+=3){const py=Math.max(-2*ch,Math.min(3*ch,Y(peval(A.as.q,IX(px)))));
     px?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
@@ -1654,7 +2191,12 @@ cv.addEventListener('pointermove',e=>{const[px,py]=pos(e);hov={px,py};
   W.x0=drag.w.x0-dx;W.x1=drag.w.x1-dx;W.y0=drag.w.y0+dy;W.y1=drag.w.y1+dy;
   D.fenster={...W};fensterZeigen();malen();sync();return}
  const q=v=>D.snap?Math.round(v*2)/2:Math.round(v*100)/100;
- const h=drag.h;if(h.xy){if(h.xy[0])D.vorg[h.xy[0]]=q(IX(px));if(h.xy[1])D.vorg[h.xy[1]]=q(IY(py))}
+ const h=drag.h;
+ /* setz: der Griff rechnet selbst um - etwa der Hochpunkt einer Welle, der
+    eine Viertelperiode hinter der Verschiebung liegt. */
+ if(h.setz){ const w=h.setz(q(IX(px)),q(IY(py)));
+  for(const[k,v]of Object.entries(w||{}))if(isFinite(v))D.vorg[k]=q(v) }
+ else if(h.xy){if(h.xy[0])D.vorg[h.xy[0]]=q(IX(px));if(h.xy[1])D.vorg[h.xy[1]]=q(IY(py))}
  neu()});
 const schluss=e=>{if(e&&e.pointerId!==undefined)pts.delete(e.pointerId);
  if(pts.size<2)gest=null;
@@ -1743,6 +2285,7 @@ function vorgBau(){const V=VORG[D.art],host=$('vorgaben');
  if(rseg)rseg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
    D.vorg.wab=b.dataset.r==='ab'?1:0;vKey='';vorgBau();sync()});
  $('h2').innerHTML=V.hilfe||'';
+ if(V.nachBau)V.nachBau();        /* eigene Knoepfe einer Art verdrahten */
  vorgZeigen();
  if(D.reiter===2)neu()}
 function vorgZeigen(){const V=VORG[D.art];if(!V)return;
@@ -1871,6 +2414,20 @@ function hilfeBau(){$('hilfeText').innerHTML=
  '<h4>Funktionsart</h4>'+
  '<p>Die Liste oben links w\u00e4hlt aus, worum es geht. Passt der eingetippte Term nicht dazu, '+
  'sagt es die Zeile \u00fcber den Eigenschaften \u2013 gerechnet wird trotzdem.</p>'+
+ '<h4>Sinus und e hoch x</h4>'+
+ '<p>Diese beiden Arten rechnen anders als die \u00fcbrigen: Der Term wird auf die Form '+
+ '<i>a</i>\u00b7sin(<i>bx</i> + <i>c</i>) + <i>d</i> bzw. <i>a</i>\u00b7e<sup><i>bx</i></sup> + <i>c</i> '+
+ 'gebracht, und daraus lassen sich Amplitude, Periode, Nullstellen, Asymptote und '+
+ 'Halbwertszeit <b>exakt</b> ablesen \u2013 Vielfache von \u03c0 stehen auch als solche da. '+
+ 'cos wird in sin umgerechnet und darunter wieder als Kosinus gezeigt; '+
+ '<i>b</i><sup><i>x</i></sup> wird zu e<sup><i>bx</i></sup> und darunter wieder mit der Basis. '+
+ 'Was sich nicht auf diese Form bringen l\u00e4sst \u2013 etwa sin(x)\u00b7cos(x) oder zwei Wellen '+
+ 'verschiedener Periode \u2013, wird abgelehnt statt stillschweigend falsch gerechnet. '+
+ 'Bei einer Welle wiederholen sich Nullstellen und Extrema unendlich oft; '+
+ 'gezeigt wird, was im Fenster liegt.</p>'+
+ '<p>Ein <b>e vor einer Hochzahl</b> ist die eulersche Zahl (e<sup>x</sup>), sonst ein '+
+ 'gew\u00f6hnlicher Parameter \u2013 die Scheitelform <i>a</i>(<i>x</i> \u2212 <i>d</i>)\u00b2 + <i>e</i> '+
+ 'bleibt davon unber\u00fchrt.</p>'+
  '<h4>Ableitungen</h4>'+
  '<p>Im Zahnrad lassen sich 1. und 2. Ableitung zuschalten. Sind sie aus, kommen Scheitel und '+
  'Monotonie einer Parabel aus der Scheitelform und die Steigung einer Geraden aus dem '+
@@ -1925,7 +2482,9 @@ function hilfeBau(){$('hilfeText').innerHTML=
 function artRaten(t,par){
  /* Die erste Art, zu der der Term passt. ARTL geht vom Speziellen zum
     Allgemeinen, darum wird x^2 quadratisch und nicht Potenzfunktion. */
- if(nochNicht(t)) return null;
+ /* Beim Raten gegen jede Art einzeln pruefen - was die eine nicht kann,
+    kann die andere vielleicht. */
+ if(ARTL.every(k=>nochNicht(t,k))) return null;
  try{
   const r=parse(String(t));
   const P={};
