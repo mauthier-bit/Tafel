@@ -635,8 +635,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Einstellungen (Reiter **Werkzeuge**, unterer Bereich) gibt es zusätzlich eine Liste aller Knöpfe zum An- und
   Abwählen sowie **„Favoriten zurücksetzen"**. Die Auswahl gilt geräteweit, projektübergreifend.
 - **Eigene Werkzeuge einhängen** (Einstellungen → **Werkzeuge**, oberer Bereich): Eine eigenständige
-  HTML-Datei (Lernumgebung, Arbeitsblatt …) lässt sich als Werkzeug einhängen -- mit „＋ Werkzeug“
-  Datei wählen, Name und Emoji festlegen, Gruppe zuordnen. Sie bekommt einen echten Knopf in den
+  HTML-Datei (Lernumgebung, Arbeitsblatt …) **oder eine Seite aus dem Netz** lässt sich als Werkzeug
+  einhängen -- mit „＋ Werkzeug“ die Quelle wählen (📄 Datei vom Gerät oder 🌐 Seite aus dem Netz),
+  Name und Emoji festlegen, Gruppe zuordnen. Sie bekommt einen echten Knopf in den
   Leisten und ist damit auch über Favoriten, Suche, Kontextmenü und Ausblenden erreichbar -- die
   lesen alle aus den Knöpfen selbst, eine zweite Liste wäre eine zweite Wahrheit. „＋ Gruppe“ legt eine
   eigene Werkzeuggruppe mit eigenem Knopf in der Werkzeugleiste an, wie „Mathe & Physik“; Seiten ohne
@@ -647,10 +648,21 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Je Werkzeug gibt es den Haken **„darf auf Tafeldaten zugreifen“**, standardmäßig **aus**: Ohne ihn
   läuft die Seite mit `sandbox="allow-scripts"` ohne `allow-same-origin`, hat also ein eigenes,
   undurchsichtiges Origin und kommt an Projekte, Klassenliste und Lehrerplan nicht heran -- dafür
-  aber auch nicht an einen eigenen Speicher für Eingaben. Nicht möglich sind **Teilen per QR-Code**
+  aber auch nicht an einen eigenen Speicher für Eingaben. Bei einer **Datei** nicht möglich sind **Teilen per QR-Code**
   (eine `srcdoc`-Seite hat keine Adresse) und ein **gespeicherter Zustand** im Projekt; die Seite
   fängt bei jedem Einfügen von vorn an. Wird ein Werkzeug entfernt, verschwindet nur der Knopf --
   schon eingefügte Objekte bleiben, denn ihr Inhalt liegt im Projekt.
+  - **Seite aus dem Netz:** Statt einer Datei genügt eine Adresse; das Schema darf fehlen
+    (`leifiphysik.de` wird zu `https://leifiphysik.de/`), `javascript:` und `data:` werden
+    abgewiesen. Eingefügt wird sie als gewöhnliche Webseite (`etype:'html'`) -- und bekommt damit
+    **den Teilen-Knopf**: Der QR-Code zeigt auf die Adresse, die Klasse hat die Seite auf dem
+    eigenen Gerät. Den Haken für den Zugriff gibt es hier nicht; eine fremde Seite läuft ohnehin
+    in ihrem eigenen Origin. Gespeichert wird nur die Adresse, nicht der Inhalt -- also **kein
+    Offline-Betrieb**. **Sperrt eine Seite das Einbetten, bleibt der Rahmen weiß**: LEIFIphysik
+    etwa erlaubt per `frame-ancestors` nur sich selbst und mebis, das ISB sperrt ganz. Dann hilft
+    die Pille **„↗ Öffnen“** über dem Rahmen oder der QR-Code. GeoGebra und PhET lassen sich
+    einbetten. Suchen lässt sich eine solche Seite auch über ihren Rechnernamen
+    („leifiphysik“ findet sie, auch wenn sie anders heißt).
 - **Werkzeuge in den Menüs ausblenden** (Einstellungen → **Werkzeuge**): Neben der Stern-Spalte
   steht in derselben Liste eine zweite Spalte mit einem **Auge 👁**. Damit verschwindet ein Werkzeug
   aus den Menüs – nützlich, wenn man in einem Schuljahr bestimmte Werkzeuge nie braucht und die

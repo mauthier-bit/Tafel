@@ -188,6 +188,8 @@
     border-radius:8px;background:#fff;cursor:pointer;padding:0;}
   .extEmBtn.on{border-color:#2f6fed;background:#eaf1fe;box-shadow:inset 0 0 0 1px #2f6fed;}
   .extDlgWin{left:50%;top:50%;transform:translate(-50%,-50%);width:420px;z-index:140;}
+  .extDlgWin .extQuelle .btn{white-space:normal;line-height:1.25;}
+  .extDlgWin [hidden]{display:none!important;}   /* ohne das schlägt display:block das Attribut */
   .tbtn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .tbtn.active{background:var(--accent);color:#fff;}
   .tbtn.pnav svg{fill:currentColor;stroke:none;width:18px;height:18px;}
@@ -5759,13 +5761,22 @@ function extSpeichern(){
       localStorage.setItem(EXT_GRP_KEY,JSON.stringify(extGrps)); }
  catch(e){ toast('\u26A0\uFE0F Die Liste lie\u00df sich nicht sichern \u2013 Speicher voll'); } }
 const extId=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Nur http und https: javascript: oder data: duerfen hier nicht hinein. */
+function extUrl(v){
+ let u=String(v||'').trim();
+ if(!u) return '';
+ if(!/^[a-z][a-z0-9+.-]*:/i.test(u)) u='https://'+u;      /* "leifiphysik.de" reicht */
+ if(!/^https?:\/\//i.test(u)) return '';
+ try{ return new URL(u).href; }catch(e){ return ''; } }
+function extHost(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return u; } }
 const extGrpName=g=>{ const o=extGrps.find(x=>x.id===g); return o?o.name:'Eigene Werkzeuge'; };
 
 /* Der Knopf einer eingehaengten Seite: Emoji statt SVG, sonst wie jeder andere. */
 function extKnopf(t){
  const b=document.createElement('button');
  b.className='tbtn extTool'; b.id='w-'+t.id;
- b.title=t.name+(t.zugriff?'':' \u00b7 abgeschottet')+' (eigenes Werkzeug)';
+ b.title=t.name+(t.url?(' \u00b7 '+extHost(t.url))
+   :(t.zugriff?'':' \u00b7 abgeschottet'))+' (eigenes Werkzeug)';
  b.dataset.name=t.name;
  b.innerHTML='<span class="extIc">'+(t.emoji||'\u{1F310}')+'</span>';
  b.onclick=()=>extEinfuegen(t.id);
@@ -5819,6 +5830,15 @@ function extAufbauen(){
 async function extEinfuegen(id){
  const t=extTools.find(x=>x.id===id);
  if(!t){ toast('Dieses Werkzeug gibt es nicht mehr'); return; }
+ /* Seite aus dem Netz: als Objekt vom Typ 'html'. Das bringt den Teilen-Knopf
+    (QR-Code auf die Adresse) und die Pille "Oeffnen" von selbst mit. */
+ if(t.url){
+  addEmbedObject('html',t.url,t.name,undefined,insAsPage());
+  const w=selection[0];
+  if(w&&w.etype==='html'){ w.extId=id; w.extEmoji=t.emoji||'\u{1F310}';
+   markDirty(); scheduleAutosave(); syncEmbeds(); }
+  toast('\u201E'+t.name+'\u201C eingef\u00fcgt');
+  return; }
  let html=null;
  try{ html=await TDB.get(id); }catch(e){}
  if(!html){ toast('\u201E'+t.name+'\u201C: Der Inhalt fehlt \u2013 bitte die Datei neu einh\u00e4ngen'); return; }
@@ -6110,10 +6130,13 @@ function extListe(){
   const ic=document.createElement('span'); ic.className='ic';
   ic.innerHTML='<span class="extIc">'+(t.emoji||'\u{1F310}')+'</span>';
   const nm=document.createElement('span'); nm.className='nm';
-  nm.innerHTML=escHtml(t.name)+' <small style="color:#888">'+extKB(t.bytes)+
-   (t.zugriff?' \u00b7 mit Zugriff':' \u00b7 abgeschottet')+'</small>';
+  nm.innerHTML=escHtml(t.name)+' <small style="color:#888">'+
+   (t.url?escHtml(extHost(t.url)):(extKB(t.bytes)+
+     (t.zugriff?' \u00b7 mit Zugriff':' \u00b7 abgeschottet')))+'</small>';
   const bear=document.createElement('button'); bear.textContent='\u270F\uFE0F';
-  bear.title='Name, Emoji, Gruppe und Zugriff \u00e4ndern'; bear.onclick=()=>extBearbeiten(t.id);
+  bear.title=t.url?'Name, Emoji, Gruppe und Adresse \u00e4ndern'
+                  :'Name, Emoji, Gruppe und Zugriff \u00e4ndern';
+  bear.onclick=()=>extBearbeiten(t.id);
   const del=document.createElement('button'); del.textContent='\u{1F5D1}';
   del.title='Werkzeug entfernen'; del.onclick=()=>extWeg(t.id);
   row.appendChild(ic); row.appendChild(nm); row.appendChild(bear); row.appendChild(del); return row; };
@@ -6126,31 +6149,67 @@ function extListe(){
    r.style.paddingLeft='22px'; box.appendChild(r); }); }); }
 const extKB=b=>!b?'':(b<1024?b+' B':(b<1048576?Math.round(b/1024)+' KB':(b/1048576).toFixed(1)+' MB'));
 
+/* Haelt fest, was die Dateiauswahl zuletzt geliefert hat, solange der Dialog offen ist. */
+let extDlgDatei=null, extDlgText=null;
 /* Fenster zum Hinzufuegen und Bearbeiten. Ein kleiner Dialog reicht - vier Angaben. */
-function extDialog(vor,datei,fertig){
+function extDialog(vor,datei,fertig,neu){
  const alt=$('extDlg'); if(alt)alt.remove();
  const w=document.createElement('div'); w.id='extDlg'; w.className='win show extDlgWin';
  const grpOpt=['<option value="">Eigene Werkzeuge (Sammelmen\u00fc)</option>']
   .concat(extGrps.map(g=>'<option value="'+g.id+'"'+(vor.grp===g.id?' selected':'')+'>'+
    escHtml(g.name)+'</option>')).join('');
- w.innerHTML='<h3 style="cursor:default">'+(datei?'Werkzeug einh\u00e4ngen':'Werkzeug bearbeiten')+
+ /* Netz oder Datei? Beim Bearbeiten steht die Quelle schon fest. */
+ let netz=!!vor.url;
+ w.innerHTML='<h3 style="cursor:default">'+(neu?'Werkzeug einh\u00e4ngen':'Werkzeug bearbeiten')+
   '<span class="wbtns"><span class="x" id="extDlgX">\u2715</span></span></h3>'+
   '<div class="body">'+
-  (datei?'<div class="hint" style="margin:0 0 8px">Datei: <b>'+escHtml(datei.name)+'</b> \u00b7 '+
-    extKB(datei.size)+'</div>':'')+
+  (neu?'<div class="row fill extQuelle" style="margin:0 0 10px">'+
+    '<button class="btn" id="extQD">\u{1F4C4} Datei vom Ger\u00e4t</button>'+
+    '<button class="btn" id="extQN">\u{1F310} Seite aus dem Netz</button></div>':'')+
+  '<div id="extDatZ" class="hint" style="margin:0 0 8px"></div>'+
+  '<label id="extUrlZ" style="display:block;margin-bottom:8px">Adresse<br>'+
+   '<input id="extUrl" type="text" inputmode="url" autocapitalize="off" autocorrect="off" '+
+   'spellcheck="false" placeholder="https://\u2026" style="width:100%;padding:7px" value="'+
+   escHtml(vor.url||'')+'"></label>'+
   '<label style="display:block;margin-bottom:8px">Name<br><input id="extNm" type="text" '+
    'style="width:100%;padding:7px" value="'+escHtml(vor.name||'')+'"></label>'+
   '<div style="margin-bottom:8px">Symbol<div id="extEm" class="extEmGrid"></div></div>'+
   '<label style="display:block;margin-bottom:8px">Gruppe<br><select id="extGr" '+
    'style="width:100%;padding:7px">'+grpOpt+'</select></label>'+
-  '<div class="toggle" style="margin:0 0 6px"><span>Darf auf Tafeldaten zugreifen'+
+  '<div class="toggle" id="extZuZ" style="margin:0 0 6px"><span>Darf auf Tafeldaten zugreifen'+
    '<br><small style="color:#888">(aus = abgeschottet: die Seite kommt an Projekte, '+
    'Klassenliste und Lehrerplan nicht heran, hat daf\u00fcr aber selbst keinen Speicher '+
    'f\u00fcr Eingaben)</small></span><div class="sw2'+(vor.zugriff?' on':'')+'" id="extZu"></div></div>'+
+  '<div class="hint" id="extNetzHint" style="margin:0 0 6px;display:none">Die Seite l\u00e4uft in '+
+   'ihrem eigenen Fenster und kommt an die Tafel nicht heran. Mit <b>Teilen</b> gibt ein '+
+   'QR-Code die Adresse an die Klasse weiter. Sperrt eine Seite das Einbetten, bleibt sie '+
+   'wei\u00df \u2013 dann hilft der Knopf \u201E\u2197 \u00d6ffnen\u201C \u00fcber dem Rahmen.</div>'+
   '<div class="row fill" style="margin-top:10px"><button class="btn" id="extOk">'+
-   (datei?'Einh\u00e4ngen':'\u00dcbernehmen')+'</button>'+
+   (neu?'Einh\u00e4ngen':'\u00dcbernehmen')+'</button>'+
    '<button class="btn" id="extAb">Abbrechen</button></div></div>';
  document.body.appendChild(w);
+ /* Zeigt nur, was zur gewaehlten Quelle gehoert. */
+ extDlgDatei=datei||null; extDlgText=null;
+ function quelle(){
+  const qd=$('extQD'), qn=$('extQN');
+  if(qd){ qd.classList.toggle('pri',!netz); qn.classList.toggle('pri',netz); }
+  $('extUrlZ').hidden=!netz;
+  $('extZuZ').hidden=netz;                       /* bei fremden Seiten ohne Bedeutung */
+  $('extNetzHint').style.display=netz?'':'none';
+  const dz=$('extDatZ');
+  dz.hidden=netz||!extDlgDatei;
+  if(extDlgDatei&&!netz) dz.innerHTML='Datei: <b>'+escHtml(extDlgDatei.name)+'</b> \u00b7 '+
+    extKB(extDlgDatei.size);
+  else if(!netz&&neu) { dz.hidden=false; dz.textContent='Noch keine Datei gew\u00e4hlt.'; } }
+ quelle();
+ if($('extQD')){
+  $('extQD').onclick=()=>{ netz=false; quelle(); $('extFile').value=''; $('extFile').click(); };
+  $('extQN').onclick=()=>{ netz=true; quelle();
+   setTimeout(()=>{ const f=$('extUrl'); if(f)f.focus(); },50); }; }
+ /* Der Dialog meldet sich, wenn die Dateiauswahl etwas geliefert hat. */
+ w.__datei=(f,text)=>{ extDlgDatei=f; extDlgText=text; netz=false;
+  const nm=$('extNm'); if(nm&&!nm.value.trim()) nm.value=(f.name||'Werkzeug').replace(/\.[^.]+$/,'');
+  quelle(); };
  let emoji=vor.emoji||EXT_EMOJIS[0];
  const gr=$('extEm');
  EXT_EMOJIS.forEach(e=>{ const b=document.createElement('button');
@@ -6164,30 +6223,49 @@ function extDialog(vor,datei,fertig){
  $('extOk').onclick=()=>{
   const nm=$('extNm').value.trim();
   if(!nm){ toast('Bitte einen Namen eingeben'); $('extNm').focus(); return; }
-  fertig({name:nm, emoji, grp:$('extGr').value, zugriff:$('extZu').classList.contains('on')});
+  let url='';
+  if(netz){ url=extUrl($('extUrl').value);
+   if(!url){ toast('Bitte eine Adresse angeben, die mit http:// oder https:// beginnt');
+    $('extUrl').focus(); return; } }
+  else if(neu&&!extDlgText){ toast('Bitte eine Datei w\u00e4hlen \u2013 oder oben auf '+
+   '\u201ESeite aus dem Netz\u201C'); return; }
+  fertig({name:nm, emoji, grp:$('extGr').value,
+   zugriff:netz?false:$('extZu').classList.contains('on'),
+   url, datei:extDlgDatei, text:extDlgText});
   zu(); };
  setTimeout(()=>{ const f=$('extNm'); if(f){ f.focus(); f.select(); } },60); }
 
-$('extAdd').onclick=()=>{ $('extFile').value=''; $('extFile').click(); };
+$('extAdd').onclick=()=>{
+ extDialog({name:'',emoji:EXT_EMOJIS[0],grp:'',zugriff:false}, null, async d=>{
+  const id=extId();
+  if(d.url){                                  /* Seite aus dem Netz: nur die Adresse */
+   extTools.push({id, name:d.name, emoji:d.emoji, grp:d.grp, url:d.url});
+   extSpeichern(); extAufbauen(); extListe();
+   toast('\u201E'+d.name+'\u201C eingeh\u00e4ngt \u00b7 '+extHost(d.url));
+   return; }
+  try{ await TDB.put(id,d.text); }
+  catch(e){ toast('Der Inhalt lie\u00df sich nicht sichern'); return; }
+  const extern=/<(img|script|link)[^>]+(src|href)=["'](?!data:|https?:|#)/i.test(d.text);
+  extTools.push({id, name:d.name, emoji:d.emoji, grp:d.grp, zugriff:d.zugriff,
+   bytes:d.datei?d.datei.size:d.text.length});
+  extSpeichern(); extAufbauen(); extListe();
+  toast(extern?('\u201E'+d.name+'\u201C eingeh\u00e4ngt \u2013 Verweise auf andere Dateien fehlen darin')
+              :('\u201E'+d.name+'\u201C eingeh\u00e4ngt')); }, true); };
+
 $('extFile').onchange=async function(){
  const f=this.files&&this.files[0]; if(!f)return;
  if(f.size>EXT_MAX){ toast('Die Datei ist gr\u00f6\u00dfer als 3 MB'); return; }
  let text=''; try{ text=await f.text(); }catch(e){ toast('Die Datei lie\u00df sich nicht lesen'); return; }
  if(!text.trim()){ toast('Die Datei ist leer'); return; }
- const extern=/<(img|script|link)[^>]+(src|href)=["'](?!data:|https?:|#)/i.test(text);
- extDialog({name:(f.name||'Werkzeug').replace(/\.[^.]+$/,''),emoji:EXT_EMOJIS[0],grp:'',zugriff:false},
-  f, async d=>{
-   const id=extId();
-   try{ await TDB.put(id,text); }
-   catch(e){ toast('Der Inhalt lie\u00df sich nicht sichern'); return; }
-   extTools.push({id, name:d.name, emoji:d.emoji, grp:d.grp, zugriff:d.zugriff, bytes:f.size});
-   extSpeichern(); extAufbauen(); extListe();
-   toast(extern?('\u201E'+d.name+'\u201C eingeh\u00e4ngt \u2013 Verweise auf andere Dateien fehlen darin')
-               :('\u201E'+d.name+'\u201C eingeh\u00e4ngt')); }); };
+ const w=$('extDlg');
+ if(w&&w.__datei) w.__datei(f,text);
+ else toast('Bitte zuerst \u201E\u2795 Werkzeug\u201C \u00f6ffnen'); };
 
 function extBearbeiten(id){ const t=extTools.find(x=>x.id===id); if(!t)return;
- extDialog(t,null,d=>{ Object.assign(t,d); extSpeichern(); extAufbauen(); extListe();
-  toast('Ge\u00e4ndert'); }); }
+ extDialog(t,null,d=>{
+  t.name=d.name; t.emoji=d.emoji; t.grp=d.grp;
+  if(t.url){ if(d.url) t.url=d.url; } else t.zugriff=d.zugriff;
+  extSpeichern(); extAufbauen(); extListe(); toast('Ge\u00e4ndert'); }); }
 
 function extWeg(id){ const t=extTools.find(x=>x.id===id); if(!t)return;
  if(!confirm('\u201E'+t.name+'\u201C entfernen?\n\nSchon eingef\u00fcgte Objekte auf der Tafel '+
