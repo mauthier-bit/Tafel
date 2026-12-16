@@ -2702,6 +2702,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Parabel** aus der Scheitelform und die **Steigung der Geraden** aus dem Steigungsdreieck, so wie
   es vor der Differentialrechnung behandelt wird. Jede Funktionsart behält dabei ihre **eigenen
   Parameterwerte**: Das a der Parabel und das a der Hyperbel sind zwei verschiedene Regler.
+  **Formel-Tastatur** wie im Funktionsplotter: Der Knopf „⌨ Formeln“ in der Leiste blendet
+  unten eine eigene Tastatur ein (Ziffern, Rechenzeichen, Dach für Potenzen, Dezimalkomma und
+  die Parameterbuchstaben), die Tastatur des iPads bleibt weg. sin, ln und Wurzel fehlen dort
+  absichtlich – die rechnet dieses Werkzeug noch nicht. Im zweiten Reiter ist der Knopf weg,
+  weil es dort kein Termfeld gibt.
   **Im Koordinatensystem** zoomen zwei Finger wie im Funktionsplotter: waagrecht nur die
   x-Achse, senkrecht nur die y-Achse, schräg beide zugleich – entschieden wird nach dem Winkel
   beim Aufsetzen, damit die Achse während der Geste bleibt.
