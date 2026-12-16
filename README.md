@@ -1075,6 +1075,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Einstellungen** mit und hängt nicht mehr an den Werkzeugfenstern. Der Knopf öffnet zuerst ein
   **Einrichtungs-Fenster**, in dem alles der Reihe nach gewählt wird:
   - **Stillarbeit · Partnerarbeit · Gruppenarbeit** als große Karten (die gewählte ist blau umrandet).
+    Das Symbol für **Gruppenarbeit** hat ein **breiteres Feld** (32 statt 24 Einheiten) als die
+    beiden anderen, damit die drei Figuren einander nicht berühren; es ist dadurch ein Drittel
+    breiter, aber genauso hoch – die Karten stehen weiter in einer Reihe.
+  - **Angehakt ist am Anfang nichts.** Wer die Sozialform aufruft, bekommt erst die nackte Wahl
+    der Arbeitsform; Gruppen, Rollen, Puzzle, Speeddating und Timer schaltet man dazu. Die Wahl
+    bleibt danach für das nächste Mal gespeichert – ein bereits gespeicherter Stand bleibt also,
+    wie er ist.
   - **Gruppen** (nur bei Partner- und Gruppenarbeit): Auf Wunsch teilt die Tafel die **Klassenliste**
     ein – bei Partnerarbeit zu zweit, sonst in Gruppen der eingestellten Größe (2 bis 8).
     **↻ Neu mischen** würfelt neu; die Einteilung steht gleich als Vorschau darunter und ist
@@ -2639,7 +2646,14 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     „🎉 Noch einmal“ wiederholt die Feier, „Fertig“, ein Tipp daneben oder **Esc** beendet sie.
     Ohne Punkte oder mit nur einem Team gibt es stattdessen einen Hinweis.
 - **Gruppen bilden** (Werkzeug): erzeugt aus der Klassenliste zufällige, ausgewogene Gruppen
-  in einstellbarer Größe; „Auf Tafel" schreibt die Gruppen auf die Tafel. Das Symbol zeigt zwei
+  in einstellbarer Größe; „Auf Tafel" schreibt die Gruppen auf die Tafel.
+  **🧩 Expertengruppen (Gruppenpuzzle)** gibt es hier genauso wie in der **Sozialform**:
+  angehakt, erscheinen **Themenzahl** und **Themennamen** (mit `;` getrennt), hinter jedem Namen
+  steht sein Thema, und darunter stehen die Expertengruppen. **neu verteilen** würfelt neu,
+  **Auf Tafel** nimmt sie mit. Zahl und Namen der Themen sind **dieselben wie in der Sozialform** –
+  wer sie an einer Stelle einstellt, findet sie an der anderen wieder, ebenso wie die Einteilung
+  selbst. Sind die Gruppen kleiner als die Themenzahl, sagt ein Hinweis, dass dort beim
+  Zusammentragen ein Thema fehlt. Das Symbol zeigt zwei
   Personen, die in einem **flachen, oben offenen Oval** stehen – schräg von oben gesehen, sodass
   der Ring **hinter den beiden verschwindet** und sie aus der Öffnung herausragen. Der Ring steht
   für die Gruppe, die sie zusammenfasst, und unterscheidet den Knopf auf einen Blick von der
