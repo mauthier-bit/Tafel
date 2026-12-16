@@ -657,7 +657,7 @@
 <body>
 <div id="app">
   <div id="top">
-    <div id="tabs"><div class="tgrp"><button type="button" id="tabG" class="on">Graph</button><button type="button" id="tabT" title="Funktionsmaschine – jede mit eigener Wertetabelle">Maschine</button></div><button type="button" id="tabR">Transformationen</button><button type="button" id="tabL" title="Grenzwerte an den Rändern des Definitionsbereichs">lim</button><button type="button" id="tabU" title="Umkehrfunktion: Monotoniebereiche und Spiegelung an y = x">f<sup>−1</sup></button><button type="button" id="tabD">Modellieren</button><span class="tabLuft"></span><button class="fsb" id="btnKeys" title="Formel-Tastatur ein-/ausblenden">⌨ Formeln</button><span id="teilenBtn" style="display:inline-flex"></span></div>
+    <div id="tabs"><div class="tgrp"><button type="button" id="tabG" class="on">Graph</button><button type="button" id="tabT" title="Funktionsmaschine – jede mit eigener Wertetabelle">Maschine</button></div><button type="button" id="tabR">Transformationen</button><button type="button" id="tabL" title="Grenzwerte an den Rändern des Definitionsbereichs">lim</button><button type="button" id="tabU" title="Umkehrfunktion: Monotoniebereiche und Spiegelung an y = x">f<sup>−1</sup></button><button type="button" id="tabD">Modellieren</button><button type="button" id="btnAna" title="Den aktuellen Term in der Funktionsanalyse untersuchen">Analyse</button><span class="tabLuft"></span><button class="fsb" id="btnKeys" title="Formel-Tastatur ein-/ausblenden">⌨ Formeln</button><span id="teilenBtn" style="display:inline-flex"></span></div>
     <div id="funcs"></div>
     <div class="frow" id="fbtns"><button id="add" title="Weitere Funktion hinzufügen">＋ Funktion</button><button id="fit">Ansicht</button><button class="fsb" id="btnN" title="Nullstellen am Graphen anzeigen">Nullstellen</button><button class="fsb" id="btnY0" title="Schnittpunkt mit der y-Achse anzeigen">f(0)</button><button class="fsb" id="btnX" title="Beweglicher Punkt auf der x-Achse"><i>x</i></button><button class="fsb" id="btnY" title="Beweglicher Punkt auf der y-Achse"><i>y</i></button><button class="fsb tafelEdit" id="fsM" title="Schrift kleiner">A−</button><button class="fsb tafelEdit" id="fsP" title="Schrift größer">A+</button><span id="shotBtns" style="display:inline-flex;gap:6px"></span></div>
     <div id="sliders"></div>
@@ -4993,6 +4993,48 @@ function setKeypad(on){ keysOn=!!on; buildKeypad(); const kp=$('keypad'); kp.cla
   if(keysOn) kpTarget(); }
 $('btnKeys').addEventListener('pointerdown',e=>e.preventDefault());
 $('btnKeys').onclick=()=>setKeypad(!keysOn);
+
+/* ---------- "Analyse": die Funktionsanalyse daneben legen ----------
+   Der Term der gerade gewaehlten Funktion geht mit, samt der Werte von a, b, c
+   usw. - sonst muesste man abtippen, was hier schon steht. Welche Funktionsart
+   es ist, bestimmt die Funktionsanalyse selbst. */
+function anaTerm(){
+  const f=funcs[Math.min(activeIdx,funcs.length-1)];
+  let t=(f&&f.term||'').trim();
+  if(!t){ const el=[...document.querySelectorAll('#funcs .fterm')].filter(e=>e.offsetParent)[0];
+    t=el?el.value.trim():''; }
+  return t; }
+function anaWerte(t){
+  /* Nur die Buchstaben mitgeben, die im Term wirklich vorkommen. */
+  const q={};
+  for(const n of Object.keys(params||{})){
+    if(!new RegExp('(^|[^a-zA-Z])'+n+'([^a-zA-Z]|$)').test(t)) continue;
+    const p=params[n];
+    q[n]={v:(p&&typeof p==='object'&&p.v!==undefined)?p.v:(typeof p==='number'?p:1),min:-10,max:10}; }
+  return q; }
+/* Was die Funktionsanalyse (noch) nicht rechnet - lieber hier sagen als drueben zeigen. */
+function anaGehtNicht(t){
+  const o=t.replace(/\s+/g,'');
+  const f=o.match(/\b(sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|ln|lg|log|exp|sqrt|wurzel|abs|betrag)\s*\(/i);
+  if(f) return '\u201e'+f[1]+'\u201c';
+  if(o.indexOf('\u221a')>=0) return 'das Wurzelzeichen';
+  if(/\^-?[a-z]/i.test(o)||/\^\([^)]*[a-z]/i.test(o)) return 'ein x im Exponenten';
+  if(o.indexOf(';')>=0) return 'abschnittsweise definierte Terme';
+  return null; }
+$('btnAna').onclick=()=>{
+  const t=anaTerm();
+  if(!t){ if(window.TafelShot) TafelShot.toast('Erst einen Term eingeben.'); return; }
+  const nein=anaGehtNicht(t);
+  if(nein){ if(window.TafelShot)
+      TafelShot.toast('Die Funktionsanalyse rechnet ' + nein + ' noch nicht \u2013 '+
+        'sie kann Polynome und Br\u00fcche daraus.');
+    return; }
+  if(window.parent===window){
+    if(window.TafelShot) TafelShot.toast('Daf\u00fcr muss der Plotter auf der Tafel liegen.');
+    return; }
+  try{ parent.postMessage({type:'embed-open', etype:'fanalyse',
+        src:'funktionsanalyse.html', label:'Funktionsanalyse',
+        data:{v:1, startTerm:t, startParams:anaWerte(t)}},'*'); }catch(e){} };
 for(const [id,d] of [['fsM',-1],['fsP',1]]) $(id).onclick=()=>{ fontSize=Math.max(8,Math.min(36,(fontSize||13)+d)); applyUiFont(); neuRechnen(); sync(); };
 /* Umschalter „Benutzen / Bearbeiten“ – beim Benutzen bleiben nur die Knöpfe zum Arbeiten */
 if(window.TafelModus&&TafelModus.anTafel) TafelModus.anTafel({ button:false,   /* der Umschalter sitzt in der Kopfleiste der Tafel */

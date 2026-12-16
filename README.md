@@ -2719,6 +2719,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
 - **Funktionsplotter** (Werkzeug) – **sechs Reiter: Graph, Maschine, Transformationen, lim, f⁻¹, Modellieren.**
   Der Funktionsterm lässt sich im **Graph** und an der **Maschine** eingeben und gilt sofort überall; „＋“ legt eine
   weitere Funktion an (im Graph eine Eingabezeile, sonst eine weitere Maschine).
+  **„Analyse“ hinter den Reitern** legt die **Funktionsanalyse** daneben und gibt den Term der gerade
+  gewählten Funktion samt der Werte von a, b, c … mit; welche Funktionsart es ist, bestimmt die
+  Funktionsanalyse selbst (x³ − 3x wird dort ganzrational, 2/(x−1)+1 elementar gebrochen rational).
+  Terme, die sie noch nicht rechnet – sin, ln, Wurzeln, x im Exponenten, abschnittsweise definierte –
+  sagt der Plotter vorher an, statt drüben eine leere Seite zu zeigen. Der Knopf wirkt nur, wenn der
+  Plotter auf der Tafel liegt.
   **Beispiele gleich hinter dem Term** (Graph und Maschine, je Funktion eine eigene Liste): `mx+t`,
   `a/(x+b)+c`, `ax^2+bx+c`, `b*a^x`, `a*sin(bx)+c`, `ax^3+bx^2+cx`, `a/(x+b)^2+c`, `ax^b+c`, `a*e^x`,
   `ln(bx)` und `a*sqrt(bx)` – also genau die Funktionsklassen, die sich mit Schiebereglern
