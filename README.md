@@ -735,6 +735,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   das ganze Liniensystem wächst mit.
   Die **Kästchenweite wird in Millimetern** angezeigt und in 1-mm-Schritten verstellt; **Standard sind
   5 mm**, damit das Karo genau zur Skala von **Lineal und Geodreieck** passt.
+
+  **Rand der Schreibzeilen** (nur bei Klasse 1 bis 4): **Kein Rand / Links / Rechts / Beide Seiten**.
+  Mit Rand bekommen die Zeilen eine feste **Zeilenbreite** (5 bis 40 cm, **Standard 17 cm** wie im
+  Heft), dazwischen bleibt **1 cm** frei – es sieht aus wie Heftseiten nebeneinander. Der senkrechte
+  Strich reicht bei Klasse 1 bis 3 **von der Ober- bis zur Unterlinie** und lässt die Lücke zur
+  nächsten Zeile frei, so dass man auf einen Blick sieht, **welche Linien zu einer Schreibzeile
+  gehören**; bei Klasse 4 läuft er durch. Ohne Rand laufen die Linien durch wie bisher.
 - **Sticker & Klassenliste** (Gruppe „Klasse & Interaktion", Stern-Knopf) – ein Fenster mit zwei
   Bereichen, gespeichert **je Projekt (= Klasse)**:
   - **Sticker:** Die gesammelten Sticker der aktiven Klasse werden groß angezeigt; ein Tipp auf einen

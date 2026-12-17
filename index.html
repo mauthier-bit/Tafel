@@ -447,8 +447,13 @@
      sie frei im Fenster, laegen die beiden Knoepfe darunter ausserhalb und waeren
      nur nach langem Scrollen zu erreichen. Der Reiter ist deshalb eine Spalte:
      die Listen scrollen in sich, die Knopfzeilen bleiben stehen. */
+  /* Die Hoehe des Einstellungsfensters steht nur hier: Koerper und der in sich
+     scrollende Reiter "Werkzeuge" haengen beide daran. 88vh als Deckel, damit
+     es auf einem kleinen Bildschirm nicht ueber den Rand waechst. */
+  #win-settings{--einstHoehe:min(calc(72vh + 1.5cm),88vh);}
+  #win-settings>.body{max-height:var(--einstHoehe);}
   #win-settings .stab[data-stab="favoriten"].on{display:flex;flex-direction:column;
-    min-height:0;max-height:calc(72vh - 30px);}
+    min-height:0;max-height:calc(var(--einstHoehe) - 30px);}
   /* Nicht schrumpfen: sonst drueckt die lange Favoritenliste darunter diese
      hier auf wenige Pixel zusammen. Sie waechst mit dem Inhalt und scrollt
      erst, wenn viele Werkzeuge eingehaengt sind. */
@@ -2113,6 +2118,16 @@
       <button class="stepbtn" id="patSizeM">−</button><span class="stepv" id="patSizeV">30</span><button class="stepbtn" id="patSizeP">+</button>
       <button class="stepbtn" id="patSizeR" title="Standardgröße" style="width:auto;padding:6px 9px;font-size:13px;font-weight:600">Standard</button>
     </div>
+    <div id="linRandBox" style="display:none">
+      <label class="lbl">Rand der Schreibzeilen</label>
+      <div class="seg" id="linRandSeg"><button data-rand="aus" class="active">Kein Rand</button><button data-rand="links">Links</button><button data-rand="rechts">Rechts</button><button data-rand="beide">Beide Seiten</button></div>
+      <div class="hint" style="margin-top:6px">Ein senkrechter Strich schließt jede Schreibzeile ab – so sieht man, welche Linien zusammengehören.</div>
+      <div id="linBreiteRow" style="display:none;align-items:center;gap:6px;margin-top:7px;font-size:13px">
+        <span style="flex:1;font-size:13px;color:#555">Zeilenbreite</span>
+        <button class="stepbtn" id="linBreiteM">−</button><span class="stepv" id="linBreiteV">17 cm</span><button class="stepbtn" id="linBreiteP">+</button>
+        <button class="stepbtn" id="linBreiteR" title="Standardbreite" style="width:auto;padding:6px 9px;font-size:13px;font-weight:600">Standard</button>
+      </div>
+    </div>
     <label class="lbl">Maßstab (Lineal, Geodreieck, Karo)</label>
     <div class="hint" style="margin:0 0 6px">Nur nötig, wenn die Zentimeter auf diesem Gerät nicht stimmen (z. B. Windows-Tablet mit anderer Anzeigeskalierung). Den Balken mit einem echten Lineal messen – er soll <b>genau 5 cm</b> lang sein.</div>
     <div id="calBar" title="Soll genau 5 cm lang sein"></div>
@@ -2346,12 +2361,49 @@ function patGap(pat){ const cfg=PATCFG[pat]; if(!cfg)return 40;
 const LINEATUR={ lin1:{p:4.5,l:[[0,'h'],[1,'m'],[2,'g'],[3,'h']],band:true},  /* 5 mm: Schreibzeile 15 mm + 7,5 mm Abstand */
   lin2:{p:4.5,l:[[0,'h'],[1,'m'],[2,'g'],[3,'h']],band:true},                  /* 4 mm: Schreibzeile 12 mm + 6 mm */
   lin3:{p:2.57,l:[[0,'m'],[1,'g']]} };                                         /* 3,5 mm Schreibband, Raster ca. 9 mm */
+/* Fuer welche Muster gibt es den Rand? Nur fuer Schreiblinien - beim Karo
+   oder bei Notenlinien waere er sinnlos. */
+const RANDPAT={lin1:1,lin2:1,lin3:1,lines:1};
+/* Zeilenbreite und Luft dazwischen, beides in cm gespeichert, damit sie beim
+   Kalibrieren des Massstabs mitwandern. */
+const LINRAND_STD={breite:17, luft:1};
+function randMasse(pat){
+ const r=(doc.settings.linRand)||'aus';
+ if(r==='aus'||!RANDPAT[pat])return null;
+ const cm=doc.settings.linRandCm||{};
+ const B=(cm.breite||LINRAND_STD.breite)*PXCM, L=(cm.luft||LINRAND_STD.luft)*PXCM;
+ return {seite:r, B, L, periode:B+L} }
+/* In welchen Abschnitten liegen die Zeilen? Ohne Rand ist es ein einziger. */
+function zeilenStuecke(R,x0,x1){
+ if(!R)return [[x0,x1]];
+ const st=[];
+ for(let k=Math.floor(x0/R.periode); k*R.periode<x1; k++){
+  const a=k*R.periode, b=a+R.B;
+  if(b<x0||a>x1)continue;
+  st.push([Math.max(a,x0),Math.min(b,x1)]) }
+ return st }
+/* Die senkrechten Striche eines Abschnitts - je nach Wahl links, rechts oder beide. */
+function randLinien(R,x0,x1){
+ if(!R)return [];
+ const xs=[];
+ for(let k=Math.floor(x0/R.periode); k*R.periode<x1+R.periode; k++){
+  const a=k*R.periode, b=a+R.B;
+  if(R.seite!=='rechts'&&a>=x0&&a<=x1)xs.push(a);
+  if(R.seite!=='links' &&b>=x0&&b<=x1)xs.push(b) }
+ return xs }
 function paintPattern(c, x0,y0,x1,y1, pat, dark, uscale){ if(!pat||pat==='none')return;
   const g=patGap(pat); c.lineWidth=1/uscale;
   const lc=dark?'rgba(255,255,255,.20)':'#c9d6e8', dc=dark?'rgba(255,255,255,.28)':'#b9c6da';
   if(pat==='grid'||pat==='lines'){ c.strokeStyle=lc; c.beginPath();
     if(pat==='grid') for(let x=Math.floor(x0/g)*g;x<x1;x+=g){c.moveTo(x,y0);c.lineTo(x,y1);}
-    for(let y=Math.floor(y0/g)*g;y<y1;y+=g){c.moveTo(x0,y);c.lineTo(x1,y);} c.stroke();
+    const R4=randMasse(pat), st4=zeilenStuecke(R4,x0,x1);
+    for(let y=Math.floor(y0/g)*g;y<y1;y+=g)
+      for(const[a,b]of st4){c.moveTo(a,y);c.lineTo(b,y);}
+    c.stroke();
+    /* Bei der einfachen Linie gibt es keine Zeilengruppe - der Strich laeuft durch. */
+    if(R4){ c.strokeStyle=dark?'rgba(255,255,255,.45)':'#8fa3bd'; c.lineWidth=1.6/uscale;
+      c.beginPath(); for(const x of randLinien(R4,x0,x1)){c.moveTo(x,y0);c.lineTo(x,y1);}
+      c.stroke(); c.lineWidth=1/uscale; }
   } else if(pat==='dots'){ c.fillStyle=dc; const r=Math.max(1,1.6*g/40)/uscale;
     for(let x=Math.floor(x0/g)*g;x<x1;x+=g)for(let y=Math.floor(y0/g)*g;y<y1;y+=g){c.beginPath();c.arc(x,y,r,0,7);c.fill();}
   } else if(pat==='staff'){ c.strokeStyle=lc; c.beginPath();
@@ -2366,14 +2418,27 @@ function paintPattern(c, x0,y0,x1,y1, pat, dark, uscale){ if(!pat||pat==='none')
     const farbe={g:(dark?'rgba(255,255,255,.60)':'#5b6f8c'), m:(dark?'rgba(255,255,255,.26)':'#a9b9ce'), h:(dark?'rgba(255,255,255,.16)':'#ccd8e8')};
     const dicke={g:2.2/uscale, m:1.1/uscale, h:1/uscale};
     const strich={g:[], m:[], h:[5/uscale,4/uscale]};
+    const R=randMasse(pat), stk=zeilenStuecke(R,x0,x1);
     if(L.band){ c.fillStyle=dark?'rgba(255,255,255,.07)':'rgba(91,111,140,.085)';   /* Kontrastlineatur: das Schreibband liegt zwischen Mittel- und Grundlinie */
-      for(let oben=Math.floor(y0/hoehe)*hoehe; oben<y1; oben+=hoehe) c.fillRect(x0,oben+g,x1-x0,g); }
+      for(let oben=Math.floor(y0/hoehe)*hoehe; oben<y1; oben+=hoehe)
+        for(const[a,b]of stk) c.fillRect(a,oben+g,b-a,g); }
     ['h','m','g'].forEach(art=>{ const linien=L.l.filter(([,a])=>a===art); if(!linien.length)return;
       c.strokeStyle=farbe[art]; c.lineWidth=dicke[art]; c.setLineDash(strich[art]); c.beginPath();
       for(let oben=Math.floor(y0/hoehe)*hoehe; oben<y1; oben+=hoehe)
-        linien.forEach(([ab])=>{ const y=oben+ab*g; if(y<y0||y>y1)return; c.moveTo(x0,y); c.lineTo(x1,y); });
+        linien.forEach(([ab])=>{ const y=oben+ab*g; if(y<y0||y>y1)return;
+          for(const[a,b]of stk){ c.moveTo(a,y); c.lineTo(b,y); } });
       c.stroke(); });
     c.setLineDash([]); c.lineWidth=1/uscale;
+    /* Der senkrechte Strich klammert die Linien einer Schreibzeile zusammen:
+       von der obersten zur untersten, die Luecke dazwischen bleibt frei. */
+    if(R){ const abs=L.l.map(([ab])=>ab), o=Math.min(...abs)*g, u=Math.max(...abs)*g;
+      c.strokeStyle=farbe.g; c.lineWidth=dicke.g; c.beginPath();
+      const xs=randLinien(R,x0,x1);
+      for(let oben=Math.floor(y0/hoehe)*hoehe; oben<y1; oben+=hoehe){
+        const ya=oben+o, yb=oben+u;
+        if(yb<y0||ya>y1)continue;
+        for(const x of xs){ c.moveTo(x,Math.max(ya,y0)); c.lineTo(x,Math.min(yb,y1)); } }
+      c.stroke(); c.lineWidth=1/uscale; }
   } else if(pat==='triangles'){ c.strokeStyle=lc; c.beginPath();
     const d=g*Math.sqrt(3)/2, L=Math.hypot(x1-x0,y1-y0)+2*g;   // drei Linienscharen im 60°-Raster
     const fam=ang=>{ const nx=Math.cos(ang+Math.PI/2),ny=Math.sin(ang+Math.PI/2),tx=Math.cos(ang),ty=Math.sin(ang);
@@ -6720,8 +6785,30 @@ patKnoepfe().forEach(b=>b.onclick=()=>{ patKnoepfe().forEach(x=>x.classList.remo
   doc.settings.pattern=b.dataset.pat; refreshPatSize(); markDirty(); scheduleAutosave(); });
 /* Größe des aktuell gewählten Musters (Karoweite, Linienabstand …) */
 function refreshPatSize(){ const pat=doc.settings.pattern, cfg=PATCFG[pat];
-  $('patSizeRow').style.display=cfg?'flex':'none'; if(!cfg)return;
+  $('patSizeRow').style.display=cfg?'flex':'none';
+  refreshLinRand();
+  if(!cfg)return;
   $('patSizeLab').textContent=cfg.lab; $('patSizeV').textContent=patGapTxt(pat); }
+/* Der Rand gilt nur für Schreiblinien - bei Karo oder Notenlinien bleibt die
+   ganze Gruppe verborgen. Die Zeilenbreite erscheint erst, wenn ein Rand gewählt ist. */
+function refreshLinRand(){
+  const an=!!RANDPAT[doc.settings.pattern];
+  $('linRandBox').style.display=an?'block':'none';
+  const r=doc.settings.linRand||'aus';
+  $('linRandSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.rand===r));
+  $('linBreiteRow').style.display=(an&&r!=='aus')?'flex':'none';
+  $('linBreiteV').textContent=String(linRandCm('breite')).replace('.',',')+' cm'; }
+function linRandCm(k){ const c=doc.settings.linRandCm||{};
+  const v=c[k]; return (typeof v==='number'&&isFinite(v))?v:LINRAND_STD[k]; }
+$('linRandSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  doc.settings.linRand=b.dataset.rand; refreshLinRand(); markDirty(); scheduleAutosave(); });
+function linBreiteStep(d){
+  const v=Math.min(40,Math.max(5,Math.round((linRandCm('breite')+d)*2)/2));
+  doc.settings.linRandCm=Object.assign({},doc.settings.linRandCm,{breite:v});
+  refreshLinRand(); markDirty(); scheduleAutosave(); }
+$('linBreiteM').onclick=()=>linBreiteStep(-1); $('linBreiteP').onclick=()=>linBreiteStep(1);
+$('linBreiteR').onclick=()=>{ const c=Object.assign({},doc.settings.linRandCm); delete c.breite;
+  doc.settings.linRandCm=c; refreshLinRand(); markDirty(); scheduleAutosave(); };
 function patGapTxt(pat){ const g=patGap(pat),cfg=PATCFG[pat];
   return cfg&&cfg.mm ? String(Math.round(g/PXCM*100)/10).replace('.',',')+' mm' : String(Math.round(g)); }
 function patSizeStep(d){ const pat=doc.settings.pattern, cfg=PATCFG[pat]; if(!cfg)return;
