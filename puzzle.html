@@ -282,6 +282,7 @@
     <span class="lbl">Schere:</span>
     <button class="btn" id="bLinie" title="Mit einem geraden Schnitt durchtrennen – von einer Seite zur anderen ziehen">📏<span class="t"> gerade</span></button>
     <button class="btn" id="bFrei" title="Freihändig schneiden – eine Linie quer über das Bild ziehen">✂️<span class="t"> frei</span></button>
+    <button class="btn" id="bOffen" title="Durchgehend: der Schnitt läuft immer bis zum Rand. Bis zum Punkt: er endet, wo man loslässt – so schneidet man einen Streifen ab und teilt nur den Rest.">↔ durchgehend</button>
     <span class="zahl" title="Spalten × Zeilen der Puzzlevorlage"><button class="s" id="spM">−</button><b id="spV">4</b><span class="lbl">×</span><b id="zeV">3</b><button class="s" id="zeP">+</button></span>
     <button class="btn" id="bRaster" title="Vorlage: richtige Puzzleteile mit Nasen – Anzahl links einstellen">🧩<span class="t"> Puzzleteile</span></button>
     <span class="sep"></span>
@@ -344,7 +345,7 @@ if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.mi
    wieder aufgebaut (fester Zufall je Schnitt). Gespeichert wird nur, wo jedes Teil liegt
    (D.lagen) – die richtige Lage (soll) ergibt sich aus dem Schnitt und wird mitgerechnet,
    denn aus der Form allein liesse sie sich oft nicht ablesen (Dokument in Rechtecke). */
-let D={ v:1, titel:'', bild:'', ar:4/3, striche:[], schnitte:[], lagen:[], sp:4, ze:3,
+let D={ v:1, offen:false, titel:'', bild:'', ar:4/3, striche:[], schnitte:[], lagen:[], sp:4, ze:3,
         dreh:0, vorschau:false, fontSize:16, edit:true };   /* dreh: 0 aus, 1 Vierteldrehungen, 2 frei */
 let ready=false, bildEl=null, quelle=null, teile=[], ordnung=[], stand='';
 let werkzeug='linie';          /* 'linie' | 'frei' | 'malen' */
@@ -434,10 +435,47 @@ function kleinBildBauen(){ teilBild='';
 /* ---------- Schnitte ---------- */
 function lcg(s){ let x=(s|0)||1; return ()=>{ x=(x*1103515245+12345)&0x7fffffff; return x/0x7fffffff; }; }
 function raus(q,r){ const dx=q[0]-r[0], dy=q[1]-r[1], L=Math.hypot(dx,dy)||1; return [q[0]+dx/L*2, q[1]+dy/L*2]; }
-/* Ein Schnitt trennt nur, wenn er über den Rand hinausläuft – also beide Enden verlängern */
-function verlaengert(p){ if(p.length<2) return p.slice();
+/* Ein durchgehender Schnitt wird an beiden Enden über den Rand hinausgezogen.
+   Ein Schnitt mit Feld `o` endet dort, wo er gezogen wurde – er trennt dann nur,
+   wenn seine Enden am Rand oder an einem anderen Schnitt liegen. Dafür rastet
+   er beim Loslassen ein. Alte Schnitte haben kein `o` und bleiben durchgehend. */
+function verlaengert(p,offen){ if(p.length<2) return p.slice();
+  if(offen) return p.slice();
   return [raus(p[0],p[1])].concat(p,[raus(p[p.length-1],p[p.length-2])]); }
 function paare(a){ const p=[]; for(let i=0;i+1<a.length;i+=2) p.push([a[i],a[i+1]]); return p; }
+
+/* ---------- Anrasten der Schnittenden ----------
+   Von Hand trifft man einen anderen Schnitt nie auf den Punkt genau; bliebe
+   eine Lücke von wenigen Bildpunkten, liefe die Flutfüllung hindurch und es
+   entstünde kein Teil. Darum zieht das Ende auf den nächsten Rand oder den
+   nächsten Schnitt, wenn es nah genug ist. Gerechnet wird in Bildpunkten,
+   damit die Toleranz bei breiten Bildern nicht in der Höhe größer wird. */
+const RAST=0.08;                                   /* Anteil der kurzen Bildseite */
+function lot(q,a,b){                               /* nächster Punkt auf der Strecke a–b */
+  const dx=(b[0]-a[0])*MW, dy=(b[1]-a[1])*MH, L2=dx*dx+dy*dy;
+  if(L2<1e-9) return a.slice();
+  let t=(((q[0]-a[0])*MW)*dx+((q[1]-a[1])*MH)*dy)/L2;
+  t=t<0?0:t>1?1:t;
+  return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]; }
+function weit(p,q){ const dx=(p[0]-q[0])*MW, dy=(p[1]-q[1])*MH; return Math.sqrt(dx*dx+dy*dy); }
+function rasten(q,ausser){
+  if(!q||q.length!==2){ return q; }                /* Schutz gegen flache Punktlisten */
+  const tol=RAST*Math.min(MW,MH);
+  let best=null, bd=tol;
+  const pruef=c=>{ const d=weit(q,c); if(d<bd){ bd=d; best=c; } };
+  /* die vier Ränder */
+  pruef([0,q[1]]); pruef([1,q[1]]); pruef([q[0],0]); pruef([q[0],1]);
+  /* die anderen Schnitte – das Raster bleibt außen vor, seine Kanten tragen
+     Nasen und lägen nicht dort, wo die gerade Linie verläuft */
+  (D.schnitte||[]).forEach((sc,i)=>{ if(i===ausser||sc.art==='raster') return;
+    const pts=sc.art==='linie'?[[sc.p[0],sc.p[1]],[sc.p[2],sc.p[3]]]:paare(sc.p);
+    const ps=verlaengert(pts,sc.o);
+    for(let k=0;k+1<ps.length;k++) pruef(lot(q,ps[k],ps[k+1])); });
+  return best||q.slice(); }
+/* Hängt ein Ende frei in der Fläche? Dann trennt der Schnitt dort nichts. */
+function endeFrei(q,ausser){
+  const r=rasten(q,ausser);
+  return r[0]===q[0]&&r[1]===q[1]; }
 /* Eine Puzzlekante mit Nase (von A nach B, Nase nach dir) */
 function nase(g,ax,ay,bx,by,dir){
   const dx=bx-ax, dy=by-ay, L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, nx=-uy*dir, ny=ux*dir;
@@ -455,7 +493,7 @@ function rasterWeg(g,s,W,H,ox,oy){
   for(let j=1;j<ze;j++) for(let i=0;i<sp;i++) nase(g,ox+i*cw,oy+j*ch,ox+(i+1)*cw,oy+j*ch,zz()<.5?-1:1); }
 function schnittWeg(g,s,W,H,ox,oy){ ox=ox||0; oy=oy||0;
   if(s.art==='raster'){ rasterWeg(g,s,W,H,ox,oy); return; }
-  const p=verlaengert(s.art==='linie'?[[s.p[0],s.p[1]],[s.p[2],s.p[3]]]:paare(s.p));
+  const p=verlaengert(s.art==='linie'?[[s.p[0],s.p[1]],[s.p[2],s.p[3]]]:paare(s.p), s.o);
   p.forEach((q,i)=>{ const x=ox+q[0]*W, y=oy+q[1]*H; i?g.lineTo(x,y):g.moveTo(x,y); }); }
 
 /* ---------- Aus Vorlage und Schnitten die Teile bauen ----------
@@ -623,7 +661,7 @@ function zeichnen(){
     g.setLineDash([8,6]);
     g.beginPath(); (D.schnitte||[]).forEach(s=>schnittWeg(g,s,R.w,R.h,R.x,R.y)); g.stroke();
     if(zug&&zug.art){ g.setLineDash([]); g.strokeStyle='rgba(37,99,235,.95)';
-      g.beginPath(); schnittWeg(g,zug.art==='linie'?{art:'linie',p:[zug.a[0],zug.a[1],zug.b[0],zug.b[1]]}:{art:'frei',p:zug.p},R.w,R.h,R.x,R.y); g.stroke(); }
+      g.beginPath(); schnittWeg(g,zug.art==='linie'?{art:'linie',p:[zug.a[0],zug.a[1],zug.b[0],zug.b[1]],o:D.offen?1:0}:{art:'frei',p:zug.p,o:D.offen?1:0},R.w,R.h,R.x,R.y); g.stroke(); }
     g.restore();
     g.save(); g.strokeStyle='#94a3b8'; g.lineWidth=1.5; g.strokeRect(R.x,R.y,R.w,R.h); g.restore();
     return; }
@@ -762,9 +800,26 @@ addEventListener('pointerup',e=>{
   if(z.mal){ if(z.mal.p.length<2) z.mal.p.push([z.mal.p[0][0]+0.002,z.mal.p[0][1]]);
     neu(); return; }
   if(z.art==='linie'){ if(Math.hypot(z.b[0]-z.a[0],z.b[1]-z.a[1])<0.04){ zeichnen(); return; }
-    D.schnitte.push({art:'linie',p:[z.a[0],z.a[1],z.b[0],z.b[1]]}); neu(); return; }
+    let a=z.a, b=z.b, frei=0;
+    if(D.offen){ a=rasten(z.a,-1); b=rasten(z.b,-1);
+      frei=(a[0]===z.a[0]&&a[1]===z.a[1]?1:0)+(b[0]===z.b[0]&&b[1]===z.b[1]?1:0); }
+    D.schnitte.push(D.offen?{art:'linie',p:[a[0],a[1],b[0],b[1]],o:1}
+                           :{art:'linie',p:[a[0],a[1],b[0],b[1]]});
+    offenMelden(frei); neu(); return; }
   if(z.art==='frei'){ if(z.p.length<6){ zeichnen(); return; }
-    D.schnitte.push({art:'frei',p:z.p}); neu(); } });
+    let p=z.p, frei=0;
+    /* Die Punkte liegen flach im Array: [x0,y0,x1,y1,…] */
+    if(D.offen){ p=z.p.slice(); const n=p.length;
+      const a=rasten([p[0],p[1]],-1), b=rasten([p[n-2],p[n-1]],-1);
+      frei=(a[0]===p[0]&&a[1]===p[1]?1:0)+(b[0]===p[n-2]&&b[1]===p[n-1]?1:0);
+      p[0]=a[0]; p[1]=a[1]; p[n-2]=b[0]; p[n-1]=b[1]; }
+    D.schnitte.push(D.offen?{art:'frei',p:p,o:1}:{art:'frei',p:p});
+    offenMelden(frei); neu(); } });
+/* Ein Ende, das frei in der Fläche hängt, trennt dort nichts – das sieht man
+   dem Bild nicht an, also sagen wir es. */
+function offenMelden(frei){ if(!D.offen||!frei) return;
+  melde(frei===2 ? 'Beide Enden hängen frei – dieser Schnitt trennt noch nichts. Bis an den Rand oder an einen anderen Schnitt ziehen.'
+                 : 'Ein Ende hängt frei – dort trennt der Schnitt noch nicht.'); }
 addEventListener('pointercancel',e=>{
   if(e&&e.pointerId!==undefined){ finger.delete(e.pointerId); if(finger.size<2) kneifen=null; }
   zug=null; zeichnen(); });
@@ -785,6 +840,8 @@ function anzeige(){ const n=teile.length; qrKnopfUI();
   $('bVorschau').classList.toggle('on',!!D.vorschau);
   $('bDreh').textContent=DREH_TEXT[D.dreh|0]||DREH_TEXT[0];
   $('bDreh').classList.toggle('on',!!D.dreh);
+  $('bOffen').textContent=D.offen?'\u2022 bis zum Punkt':'\u2194 durchgehend';
+  $('bOffen').classList.toggle('on',!!D.offen);
   $('bZurueck').disabled=!(D.schnitte&&D.schnitte.length);
   $('bLeer').disabled=!(D.schnitte&&D.schnitte.length); }
 
@@ -1073,6 +1130,8 @@ function bearbVollSetzen(an){ $('bearbBox').classList.toggle('voll',an);
 $('bearbVoll').onclick=()=>bearbVollSetzen(!$('bearbBox').classList.contains('voll'));
 addEventListener('resize',()=>{ if(!$('bearbBox').hidden) bearbMalen(); });
 
+$('bOffen').onclick=()=>{ D.offen=!D.offen; anzeige(); sync(); };
+
 $('bBearb').onclick=bearbOeffnen;
 $('bearbX').onclick=bearbSchliessen;
 $('bearbFertig').onclick=bearbFertig;
@@ -1147,8 +1206,12 @@ $('bMalen').onclick=()=>{ werkzeug=(werkzeug==='malen')?'linie':'malen'; anzeige
 document.querySelectorAll('#malRow .farbe').forEach(f=>f.onclick=()=>{ malFarbe=f.dataset.f;
   document.querySelectorAll('#malRow .farbe').forEach(q=>q.classList.toggle('on',q===f)); });
 $('bStrichWeg').onclick=()=>{ if(!D.striche.length){ toast('Kein Strich da'); return; } D.striche.pop(); neu(); };
-$('bLinie').onclick=()=>{ werkzeug='linie'; anzeige(); melde('Von einer Seite zur anderen ziehen – der Schnitt läuft bis zum Rand durch.'); };
-$('bFrei').onclick=()=>{ werkzeug='frei'; anzeige(); melde('Eine Linie quer über das Bild ziehen – der Schnitt läuft an beiden Enden bis zum Rand weiter.'); };
+$('bLinie').onclick=()=>{ werkzeug='linie'; anzeige();
+  melde(D.offen ? 'Ziehen – der Schnitt endet, wo Sie loslassen, und rastet am Rand oder an einem anderen Schnitt ein.'
+                : 'Von einer Seite zur anderen ziehen – der Schnitt läuft bis zum Rand durch.'); };
+$('bFrei').onclick=()=>{ werkzeug='frei'; anzeige();
+  melde(D.offen ? 'Frei ziehen – beide Enden rasten am Rand oder an einem anderen Schnitt ein.'
+                : 'Eine Linie quer über das Bild ziehen – der Schnitt läuft an beiden Enden bis zum Rand weiter.'); };
 $('spM').onclick=()=>{ D.sp=Math.max(2,D.sp-1); D.ze=Math.max(2,D.ze-1); anzeige(); sync(); };
 $('zeP').onclick=()=>{ D.sp=Math.min(9,D.sp+1); D.ze=Math.min(9,D.ze+1); anzeige(); sync(); };
 $('bRaster').onclick=()=>{ if(!hatVorlage()){ toast('Zuerst ein Bild einfügen oder zeichnen'); return; }

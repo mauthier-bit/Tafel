@@ -6010,6 +6010,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **mischen** – erst das Raster, dann noch ein freier Schnitt mitten hindurch. Die rot gestrichelten
     Linien zeigen, wo geschnitten wird, daneben steht die **Zahl der Teile**; **↩** nimmt den letzten
     Schnitt zurück, **🗑 Schnitte** räumt alle weg.
+  - **↔ durchgehend / • bis zum Punkt** (gilt für **gerade** und **frei**): Normalerweise läuft jeder
+    Schnitt an beiden Enden bis zum Rand durch. Auf **bis zum Punkt** gestellt, **endet er dort, wo man
+    loslässt**. Damit schneidet man erst einen **Streifen** ab und teilt dann nur den Rest – der
+    Querschnitt zerschneidet den Streifen nicht mehr mit. Die Enden **rasten ein**, wenn sie nah an
+    einem Rand oder an einem anderen Schnitt liegen (8 % der kurzen Bildseite); von Hand trifft man
+    eine Linie nie auf den Punkt genau, und eine Lücke von wenigen Bildpunkten würde reichen, dass
+    kein Teil entsteht. Hängt ein Ende doch frei in der Fläche, **trennt der Schnitt dort nichts** –
+    das sagt eine Meldung, denn der Linie sieht man es nicht an. Beim Ziehen zeigt die Vorschau schon,
+    was wirklich entsteht.
   - **Schwierigkeitsgrad über das Drehen** (**↻ Drehen**, dreht den Schalter durch
     **aus → Vierteldrehungen → frei**): Ist es **aus**, liegen alle Teile richtig herum und müssen nur
     geschoben werden. Bei **Vierteldrehungen** liegen sie um 90°, 180° oder 270° verdreht da, bei
