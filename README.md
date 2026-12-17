@@ -1029,6 +1029,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   („Anna Meier“ / „Meier Anna“) – aus der Schulverwaltung kommt oft die zweite Form.
   Die Zeile darunter zeigt an echten Namen der Klasse, wie es in den Werkzeugen aussieht.
   Die Einstellung gehört zum Projekt und wird mitgespeichert.
+  **Nachgezogen (v1036):** Im Punktestand standen zwei Stellen noch auf dem vollen Namen – die
+  Mitgliederzeile unter jedem Team und die Siegerehrung. Die Auswahlliste daneben war schon
+  richtig, deshalb fiel es erst im Unterricht auf. Beide kürzen jetzt ebenfalls und sortieren
+  nach dem angezeigten Namen; nach dem vollen zu sortieren sieht in einer Liste aus Vornamen
+  willkürlich aus.
+
   Nebenbei behoben: Aufzählungen wie „Noch ohne Platz: …“ waren in Listenform nicht lesbar,
   weil die Kommas in den Namen mit den Trennkommas verschwammen.
 - **Die eigentliche Ursache: die Audio-Sitzung stand auf „nur abspielen“.** iPadOS und macOS
