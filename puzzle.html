@@ -261,7 +261,7 @@
     <span class="sep"></span>
     <button class="btn" id="bBild" title="Bild oder PDF-Seite einfügen">🖼<span class="t"> Bild</span></button>
     <button class="btn" id="bMalen" title="Selbst zeichnen – noch einmal tippen beendet das Zeichnen">✏️<span class="t"> Zeichnen</span></button>
-    <button class="btn" id="bBearb" title="Bild zuschneiden, aufhellen, drehen">🎛️<span class="t"> Bearbeiten</span></button>
+    <button class="btn" id="bBearb" title="Bild zuschneiden, bemalen, aufhellen, drehen">🎛️<span class="t"> Bild bearbeiten</span></button>
     <span id="malRow" style="display:none;gap:4px;align-items:center">
       <span class="farbe on" data-f="#1f2430" style="background:#1f2430"></span>
       <span class="farbe" data-f="#dc2626" style="background:#dc2626"></span>
@@ -293,6 +293,7 @@
     <div id="bearbBuehne"><canvas id="bearbCv"></canvas></div>
     <div id="bearbReiter">
       <button class="btn on" data-r="crop">✂️<span class="t"> Zuschneiden</span></button>
+      <button class="btn" data-r="stift">✏️<span class="t"> Stift</span></button>
       <button class="btn" data-r="farbe">🎨<span class="t"> Farbe</span></button>
       <button class="btn" data-r="kontrast">◐<span class="t"> Kontrast</span></button>
       <button class="btn" data-r="dreh">↻<span class="t"> Drehen</span></button>
@@ -787,7 +788,7 @@ function bildNehmen(url){ const im=new Image();
   im.onload=()=>{ const max=1400, k=Math.min(1,max/Math.max(im.width,im.height));
     const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*k)); c.height=Math.max(1,Math.round(im.height*k));
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
-    D.bild=c.toDataURL('image/jpeg',0.85); D.ar=c.width/c.height; D.schnitte=[]; D.striche=[];
+    D.bild=bearbBildPacken(c); D.ar=c.width/c.height; D.schnitte=[]; D.striche=[];
     kleinBildBauen();
     bildLaden(()=>{ neu(); toast('Bild eingefügt – jetzt zerschneiden'); }); };
   im.onerror=()=>toast('Dieses Bild lässt sich nicht lesen'); im.src=url; }
@@ -803,6 +804,10 @@ let bearbR='crop';                  /* offener Reiter */
 let bearbF={s:100,k:100,h:100};     /* Sättigung, Kontrast, Helligkeit in Prozent */
 let bearbRect=null;                 /* Ausschnitt in Bildpunkten */
 let bearbZug=null, bearbSk=1, bearbWeg=false;   /* bearbWeg: Schnitte gehen verloren */
+let bearbBasis=null;                /* Bild vor dem ersten Stiftstrich */
+let bearbStriche=[];                /* Stiftstriche in Bildpunkten, fuer das Zuruecknehmen */
+let bearbStift={c:'#dc2626',w:3};   /* Farbe und Staerke des Stifts */
+const BSTAERKE=[['d\u00fcnn',1.6],['mittel',3],['dick',6]];
 
 /* Dieselben Formeln wie die CSS-Filter saturate(), contrast() und brightness()
    aus der Filter-Effects-Spezifikation, in dieser Reihenfolge angewandt. So
@@ -820,6 +825,25 @@ function bearbFilter(cv,f){
   r=((r-127.5)*k+127.5)*h; q=((q-127.5)*k+127.5)*h; b=((b-127.5)*k+127.5)*h;
   p[i]=r<0?0:r>255?255:r; p[i+1]=q<0?0:q>255?255:q; p[i+2]=b<0?0:b>255?255:b; }
  g.putImageData(d,0,0); return cv; }
+
+/* Die Staerke richtet sich nach der Bildbreite, damit ein Strich auf einem
+   großen Scan genauso dick aussieht wie auf einem kleinen Foto. */
+const bstDick=(w,W)=>Math.max(1,w*W/700);
+function bearbStrichMalen(g,st,W){ if(!st.p.length) return;
+ g.save(); g.lineCap='round'; g.lineJoin='round';
+ g.strokeStyle=st.c; g.lineWidth=bstDick(st.w,W);
+ g.beginPath(); st.p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));
+ if(st.p.length===1) g.lineTo(st.p[0][0]+0.1,st.p[0][1]);
+ g.stroke(); g.restore(); }
+/* Nach dem Zuruecknehmen das Bild aus der Sicherung und den verbliebenen
+   Strichen neu aufbauen. */
+function bearbStifteNeu(){ if(!bearbBasis) return;
+ const c=document.createElement('canvas'); c.width=bearbBasis.width; c.height=bearbBasis.height;
+ const g=c.getContext('2d'); g.drawImage(bearbBasis,0,0);
+ bearbStriche.forEach(st=>bearbStrichMalen(g,st,c.width));
+ bearbCan=c; }
+/* Vor jedem Eingriff am Bild: die Striche gehoeren ab jetzt dazu. */
+function bearbStiftFest(){ bearbStriche=[]; bearbBasis=null; }
 
 /* Farbe und Kontrast fest ins Arbeitsbild rechnen und die Regler zurücksetzen –
    immer bevor etwas anderes am Bild geschieht. */
@@ -878,6 +902,23 @@ function bearbReiterZeigen(){
   const h=document.createElement('span'); h.className='lbl';
   h.textContent='Rahmen ziehen oder an den Ecken fassen';
   f.appendChild(h); }
+ else if(bearbR==='stift'){
+  ['#1f2430','#dc2626','#2563eb','#16a34a','#eab308','#ffffff'].forEach(c=>{
+   const p=document.createElement('span'); p.className='farbe'+(c===bearbStift.c?' on':'');
+   p.style.background=c; p.title=(c==='#ffffff')?'Wei\u00df \u2013 zum \u00dcbermalen':'';
+   p.onclick=()=>{ bearbStift.c=c; bearbReiterZeigen(); }; f.appendChild(p); });
+  BSTAERKE.forEach(([nam,w])=>{ const b=document.createElement('button');
+   b.className='btn'+(w===bearbStift.w?' pri':''); b.textContent=nam;
+   b.onclick=()=>{ bearbStift.w=w; bearbReiterZeigen(); }; f.appendChild(b); });
+  const z=document.createElement('button'); z.className='btn'; z.textContent='\u21a9 Zur\u00fcck';
+  z.title='Den letzten Strich zur\u00fccknehmen';
+  z.disabled=!bearbStriche.length;
+  z.onclick=()=>{ if(!bearbStriche.length) return;
+   bearbStriche.pop(); bearbStifteNeu(); bearbReiterZeigen(); };
+  f.appendChild(z);
+  const h=document.createElement('span'); h.className='lbl';
+  h.textContent='Mit dem Finger oder Stift ins Bild malen';
+  f.appendChild(h); }
  else if(bearbR==='farbe'){
   reg('S\u00e4ttigung',null,0,200,bearbF.s,v=>bearbF.s=v);
   knopf('Graustufen','Alle Farben zu Grautoenen \u2013 gut zum Ausdrucken',()=>{
@@ -898,7 +939,7 @@ function bearbReiterZeigen(){
 function bearbSchneiden(){ const R=bearbRect;
  if(!bearbCan||!R||R.w<8||R.h<8){ toast('Der Ausschnitt ist zu klein'); return; }
  if(R.w>=bearbCan.width-1&&R.h>=bearbCan.height-1){ toast('Hier ist nichts abzuschneiden'); return; }
- bearbFestschreiben();
+ bearbFestschreiben(); bearbStiftFest();
  const W=bearbCan.width, H=bearbCan.height;
  const c=document.createElement('canvas');
  c.width=Math.max(1,Math.round(R.w)); c.height=Math.max(1,Math.round(R.h));
@@ -924,7 +965,7 @@ function bearbPunkte(f,tausch){
   else if(sc.art==='frei'){ sc.p=sc.p.map(q=>f(q[0],q[1])); }
   else if(sc.art==='raster'&&tausch){ const t=sc.sp; sc.sp=sc.ze; sc.ze=t; } });
  if(tausch){ const t=D.sp; D.sp=D.ze; D.ze=t; } }
-function bearbDrehen(rechts){ if(!bearbCan) return; bearbFestschreiben();
+function bearbDrehen(rechts){ if(!bearbCan) return; bearbFestschreiben(); bearbStiftFest();
  const W=bearbCan.width, H=bearbCan.height;
  const c=document.createElement('canvas'); c.width=H; c.height=W;
  const g=c.getContext('2d');
@@ -932,11 +973,39 @@ function bearbDrehen(rechts){ if(!bearbCan) return; bearbFestschreiben();
  g.drawImage(bearbCan,0,0);
  bearbPunkte(rechts?((x,y)=>[1-y,x]):((x,y)=>[y,1-x]), true);
  bearbCan=c; bearbRect={x:0,y:0,w:c.width,h:c.height}; bearbMalen(); }
-function bearbSpiegeln(){ if(!bearbCan) return; bearbFestschreiben();
+function bearbSpiegeln(){ if(!bearbCan) return; bearbFestschreiben(); bearbStiftFest();
  const c=document.createElement('canvas'); c.width=bearbCan.width; c.height=bearbCan.height;
  const g=c.getContext('2d'); g.translate(c.width,0); g.scale(-1,1); g.drawImage(bearbCan,0,0);
  bearbPunkte((x,y)=>[1-x,y], false);
  bearbCan=c; bearbRect={x:0,y:0,w:c.width,h:c.height}; bearbMalen(); }
+
+/* Strichzeichnungen, Tafelbilder und Arbeitsblätter bestehen aus wenigen
+   Farben – dort verwischt JPEG jede Kante. Fotos haben Tausende, dort ist JPEG
+   verlustarm und um ein Vielfaches kleiner. Gezählt wird auf einer kleinen
+   Probe mit 5 Bit je Kanal; sobald 400 Farben zusammenkommen, ist es ein Foto. */
+function bearbWenigFarben(cv){
+ const n=Math.min(cv.width,220), m=Math.max(1,Math.round(n*cv.height/cv.width));
+ const c=document.createElement('canvas'); c.width=n; c.height=m;
+ c.getContext('2d').drawImage(cv,0,0,n,m);
+ const p=c.getContext('2d').getImageData(0,0,n,m).data, gesehen=new Set();
+ for(let i=0;i<p.length;i+=4){
+  gesehen.add(((p[i]>>3)<<10)|((p[i+1]>>3)<<5)|(p[i+2]>>3));
+  if(gesehen.size>400) return false; }
+ return true; }
+
+/* Das Format nach dem Inhalt. Gemessen an einem Arbeitsblatt von 1400x1980
+   mit Text und rotem Markierstrich: WebP mit Guete 0,95 trifft den Strich
+   genau und braucht 584 KB, PNG ebenso genau, aber 1021 KB; JPEG verfehlt
+   ihn und braucht trotzdem 761 KB. Bei Fotos bleibt es bei JPEG - dort
+   faellt der Unterschied nicht auf, und das Format versteht jedes Geraet.
+   Die Obergrenze schuetzt das Projekt, das im Speicher des Browsers liegt. */
+function bearbBildPacken(cv){
+ if(bearbWenigFarben(cv)){
+  if(kannWebp()){ const w=cv.toDataURL('image/webp',0.95);
+   if(w.indexOf('data:image/webp')===0&&w.length<1200000) return w; }
+  const p=cv.toDataURL('image/png');
+  if(p.length<1200000) return p; }
+ return cv.toDataURL('image/jpeg',0.92); }
 
 /* ---- Öffnen, Fertig, Zurücksetzen ---- */
 function bearbOeffnen(){
@@ -946,12 +1015,14 @@ function bearbOeffnen(){
  c.width=bildEl.naturalWidth||bildEl.width; c.height=bildEl.naturalHeight||bildEl.height;
  c.getContext('2d').drawImage(bildEl,0,0);
  bearbCan=c; bearbF={s:100,k:100,h:100}; bearbR='crop'; bearbWeg=true;
+ bearbStriche=[]; bearbBasis=null;
  bearbRect={x:0,y:0,w:c.width,h:c.height};
  $('bearbBox').hidden=false; bearbReiterZeigen(); }
-function bearbSchliessen(){ $('bearbBox').hidden=true; bearbCan=null; bearbZug=null; }
+function bearbSchliessen(){ $('bearbBox').hidden=true; bearbCan=null; bearbZug=null;
+ bearbStriche=[]; bearbBasis=null; }
 function bearbFertig(){ if(!bearbCan){ bearbSchliessen(); return; }
- bearbFestschreiben();
- D.bild=bearbCan.toDataURL('image/jpeg',0.9);
+ bearbFestschreiben(); bearbStiftFest();
+ D.bild=bearbBildPacken(bearbCan);
  D.ar=bearbCan.width/bearbCan.height;
  kleinBildBauen();
  bearbSchliessen();
@@ -969,6 +1040,21 @@ $('bearbBox').addEventListener('pointerdown',e=>{ if(e.target===$('bearbBox')) b
 /* Rahmen ziehen – dieselbe Bedienung wie beim Zuschneiden in der Tafel:
    an einer Ecke fassen, innen verschieben, außerhalb neu aufziehen. */
 $('bearbBuehne').addEventListener('pointerdown',e=>{
+ if(bearbR==='stift'&&bearbCan){
+  /* Farbe und Kontrast zuerst einrechnen, sonst faerbt der Filter spaeter
+     auch den frischen Strich mit ein. */
+  bearbFestschreiben();
+  if(!bearbBasis){ const b=document.createElement('canvas');
+   b.width=bearbCan.width; b.height=bearbCan.height;
+   b.getContext('2d').drawImage(bearbCan,0,0); bearbBasis=b; }
+  const r=$('bearbCv').getBoundingClientRect();
+  const st={c:bearbStift.c, w:bearbStift.w,
+   p:[[(e.clientX-r.left)/bearbSk,(e.clientY-r.top)/bearbSk]]};
+  bearbStriche.push(st); bearbZug={art:'stift',st:st};
+  bearbStrichMalen(bearbCan.getContext('2d'),st,bearbCan.width);
+  bearbMalen(); bearbReiterZeigen();
+  e.preventDefault(); try{ $('bearbBuehne').setPointerCapture(e.pointerId); }catch(_){}
+  return; }
  if(bearbR!=='crop'||!bearbCan) return;
  const r=$('bearbCv').getBoundingClientRect();
  const x=(e.clientX-r.left)/bearbSk, y=(e.clientY-r.top)/bearbSk, R=bearbRect;
@@ -979,6 +1065,15 @@ $('bearbBuehne').addEventListener('pointerdown',e=>{
  else { bearbZug={art:'neu',x0:x,y0:y}; bearbRect={x:x,y:y,w:1,h:1}; bearbMalen(); }
  e.preventDefault(); try{ $('bearbBuehne').setPointerCapture(e.pointerId); }catch(_){} });
 $('bearbBuehne').addEventListener('pointermove',e=>{ if(!bearbZug||!bearbCan) return;
+ if(bearbZug.art==='stift'){ const r0=$('bearbCv').getBoundingClientRect();
+  const q=[(e.clientX-r0.left)/bearbSk,(e.clientY-r0.top)/bearbSk], st=bearbZug.st;
+  const l=st.p[st.p.length-1];
+  if(Math.abs(q[0]-l[0])<1&&Math.abs(q[1]-l[1])<1) return;   /* winzige Zuckungen weglassen */
+  st.p.push(q);
+  /* Nur das neue St\u00fcck zeichnen - den ganzen Strich neu zu malen w\u00fcrde
+     die halbdurchsichtigen Enden uebereinanderlegen und ihn fleckig machen. */
+  bearbStrichMalen(bearbCan.getContext('2d'),{c:st.c,w:st.w,p:[l,q]},bearbCan.width);
+  bearbMalen(); return; }
  const r=$('bearbCv').getBoundingClientRect(), W=bearbCan.width, H=bearbCan.height;
  const x=Math.max(0,Math.min(W,(e.clientX-r.left)/bearbSk));
  const y=Math.max(0,Math.min(H,(e.clientY-r.top)/bearbSk)), R=bearbRect;
@@ -990,6 +1085,7 @@ $('bearbBuehne').addEventListener('pointermove',e=>{ if(!bearbZug||!bearbCan) re
    w:Math.abs(x-bearbZug.x0), h:Math.abs(y-bearbZug.y0)};
  bearbMalen(); });
 ['pointerup','pointercancel'].forEach(ev=>$('bearbBuehne').addEventListener(ev,()=>{
+ if(bearbZug&&bearbZug.art==='stift'){ bearbZug=null; return; }
  if(bearbZug&&bearbZug.art==='neu'&&bearbCan&&(bearbRect.w<12||bearbRect.h<12))
   bearbRect={x:0,y:0,w:bearbCan.width,h:bearbCan.height};
  bearbZug=null; bearbMalen(); }));

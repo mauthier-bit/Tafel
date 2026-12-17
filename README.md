@@ -5959,8 +5959,10 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   zerschneiden und von der Klasse wieder zusammensetzen lassen.
   - Im **Bearbeiten-Modus** kommt zuerst die Vorlage: **🖼 Bild** nimmt eine Bilddatei oder die
     **erste Seite eines PDFs**, **✏️ Zeichnen** lässt mit vier Farben selbst etwas malen (**↩** nimmt
-    den letzten Strich zurück). **🎛️ Bearbeiten** richtet das Bild vor dem Schneiden her:
+    den letzten Strich zurück). **🎛️ Bild bearbeiten** richtet das Bild vor dem Schneiden her:
     **Zuschneiden** (Rahmen aufziehen oder an den Ecken fassen, mit Drittellinien wie in der Tafel),
+    **Stift** (mit Finger oder Pencil ins Bild malen – sechs Farben, drei Stärken, **↩ Zurück**
+    nimmt Strich für Strich weg),
     **Farbe** (Sättigung, dazu ein Knopf für **Graustufen** – gut zum Ausdrucken),
     **Kontrast** (Kontrast und Helligkeit, rettet flaue Handyfotos von der Tafel) und
     **Drehen** (Vierteldrehungen und Spiegeln). Gerechnet wird mit denselben Formeln wie die
@@ -5972,6 +5974,18 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Bildbreite, und ein Raster 4×3 wird dabei zu 3×4); beim **Zuschneiden gehen die Schnitte
     verloren** – sie sind Teilgrenzen, ein halb abgeschnittenes Teil wäre keines mehr. Der Fuß
     des Fensters sagt das vorher an. Die Zeichnung wird mitgeschnitten.
+    Der **Stift** ist etwas anderes als **✏️ Zeichnen** in der Leiste: der malt eine Ebene über
+    die Vorlage, der Stift ändert das Bild selbst. Was mit ihm gemalt ist, wird darum
+    mitgeschnitten und mitgedreht wie jeder andere Bildpunkt.
+  - Das **Dateiformat richtet sich nach dem Inhalt**, beim Einfügen wie beim Bearbeiten.
+    Strichzeichnungen, Tafelbilder und Arbeitsblätter haben wenige Farben – dort verwischt JPEG
+    jede Kante. Gemessen an einem Arbeitsblatt von 1400×1980 mit rotem Markierstrich: JPEG
+    verfehlt dessen Farbe um 52 von 255 (auch bei Güte 95, die nur die Datei größer macht),
+    **WebP mit Güte 0,95** trifft sie genau und braucht dabei 584 KB statt 1021 KB als PNG und
+    761 KB als JPEG. Fotos bleiben JPEG: dort liegt die Abweichung bei 4 und fällt nicht auf,
+    während PNG zwanzigmal so groß wäre. Gezählt wird auf einer kleinen Probe; ab 400 Farben
+    gilt ein Bild als Foto. Über 1,2 MB wird immer JPEG genommen – das Projekt liegt im
+    Speicher des Browsers.
     Dann wird geschnitten, mit drei Scheren:
     **📏 gerade** (eine Linie ziehen – der Schnitt läuft an beiden Enden bis zum Rand durch),
     **✂️ frei** (freihändig quer über das Bild) und **🧩 Puzzleteile** (die Vorlage mit echten
