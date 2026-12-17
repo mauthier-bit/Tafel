@@ -990,6 +990,25 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Werkzeuge, die wirklich eine Tonspur anfordern (Audio-Physik, Motion-Tracker mit
   Start/Stopp-Klatschen, Messwert-Analyse, Versuchsprotokoll), melden das schon **beim
   Einfügen**, statt stumm nichts anzuzeigen.
+- **In den Werkzeugen steht nur noch der Vorname.** In der Klassenliste bleibt der volle Name
+  stehen – danach wird sortiert und benotet –, aber was an der Wand erscheint, heißt jetzt
+  „Anna“ statt „Meier, Anna“: Namen aufrufen, Gruppen bilden, Sozialform (Rollen,
+  Expertengruppen, Speeddating), Sitzplan samt Ausdruck, Dienstplan, Geburtstagsgruß,
+  Klassenmemory, Punkte-Teams, Adventskalender und Pinnwand. Der volle Name bleibt überall
+  der Schlüssel, nur die Anzeige wird gekürzt; der Notenbogen und die Pflegeliste der
+  Geburtstage zeigen ihn weiter.
+  Zwei Kinder mit demselben Vornamen bekommen so viele Anfangsbuchstaben des Nachnamens
+  dazu, wie sie **selbst** zum Unterscheiden brauchen: unter drei Annas heißt Schmidt
+  „Anna S.“, während Meier und Müller „Anna Me.“ und „Anna Mü.“ brauchen. Ist ein
+  Nachname der Anfang des anderen, wird entsprechend weitergezählt („Anna Meier“ /
+  „Anna Meierh.“); bleibt es doch gleich, steht wieder der volle Name da.
+  Welcher Teil der Vorname ist, erkennt die Tafel am Komma: „Meier, Anna“ hat ihn hinten.
+  Ohne Komma entscheidet der Umschalter **Namensform** unter der Klassenliste
+  („Anna Meier“ / „Meier Anna“) – aus der Schulverwaltung kommt oft die zweite Form.
+  Die Zeile darunter zeigt an echten Namen der Klasse, wie es in den Werkzeugen aussieht.
+  Die Einstellung gehört zum Projekt und wird mitgespeichert.
+  Nebenbei behoben: Aufzählungen wie „Noch ohne Platz: …“ waren in Listenform nicht lesbar,
+  weil die Kommas in den Namen mit den Trennkommas verschwammen.
 - **Die eigentliche Ursache: die Audio-Sitzung stand auf „nur abspielen“.** iPadOS und macOS
   führen je Seite eine **Audio-Sitzung**. Steht die auf `playback`, lehnt WebKit **jede**
   Mikrofonanfrage ab – mit `InvalidStateError` und der Konsolenmeldung „AudioSession category is
