@@ -2907,6 +2907,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   verschiedenen Namen** auftauchen: die Monotonie von f ist das Vorzeichen von f′, und die
   Krümmung von f ist die Monotonie von f′ und zugleich das Vorzeichen von f″.
 
+  Bei der **beliebigen Art** gibt es als Beispiel auch den **oberen Halbkreis** wurzel(a² − x²)
+  mit dem Radius am Regler. Ein Beispiel darf sein Fenster mitbringen; mit `gleich:true` bekommen
+  beide Achsen denselben Maßstab (die obere y-Grenze wird aus dem Seitenverhältnis gerechnet,
+  feste Werte passen nicht auf jedes Gerät) – sonst sähe der Kreis wie eine Ellipse aus.
+
   Die Bereiche werden Bildpunkt für Bildpunkt abgetastet, deshalb stimmen sie auch bei der
   beliebigen Art und brechen an Polstellen richtig. Die vier Felder für den Bildausschnitt klappen
   mit ↔ auf und zu, damit die Leiste auf dem iPad einzeilig bleibt.
