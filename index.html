@@ -562,6 +562,9 @@
   .win.gross>.body{flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;
     display:flex;flex-direction:column;}
   .win.gross>.body>iframe{flex:1 1 auto;height:auto!important;min-height:0;}
+  /* Bild bearbeiten im Vollbild: die Bühne nimmt den Platz, die Reiter bleiben unten */
+  #win-crop.gross>.body{gap:0;}
+  #win-crop.gross #cropStage{flex:1 1 auto;min-height:0;align-items:center;}
   .win h3 .xmax{cursor:pointer;font-size:15px;line-height:1;padding:2px 7px;color:#666;font-weight:700;}
   /* Kamera/Scan: Breite so begrenzen, dass Bild UND Bedienknöpfe auf den Schirm passen */
   #win-cam .body,#win-scan .body{max-height:86vh;}
@@ -6774,7 +6777,8 @@ $('fs').onclick=()=>{ const d=document.documentElement; if(!document.fullscreenE
 document.querySelectorAll('.x[data-close]').forEach(x=>x.onclick=()=>{ const id=x.dataset.close;
   $(id).classList.remove('show');
   if(id==='win-zoo'&&typeof zooStopp==='function') zooStopp($('zooFrame'));
-  if(id==='win-crop'){ cropObj=null; cropImg=null; cropBasis=null; cropStriche=[]; } });
+  if(id==='win-crop'){ winGross('win-crop',false);
+    cropObj=null; cropImg=null; cropBasis=null; cropStriche=[]; } });
 /* Werkzeugfenster bekommen neben dem × einen Knopf zum Minimieren */
 Object.keys(MIN_WIN).forEach(id=>{ const w=$(id); if(!w) return;
   const x=w.querySelector('h3 .x[data-close]'); if(!x) return;
@@ -6791,6 +6795,19 @@ function winGross(id,an){ const w=$(id), k=w.querySelector('h3 .xmax');
   if(k){ k.textContent=auf?'⤡':'⤢';
     k.title=auf?'Fenster wieder verkleinern':'Fenster auf Vollbild vergrößern'; }
   return auf; }
+/* Dasselbe fürs Bild-bearbeiten-Fenster – zum Zuschneiden und Malen zählt Fläche.
+   Es gehört nicht zu MIN_WIN, hat also noch keine Knopfgruppe. */
+(function(){ const w=$('win-crop'); if(!w) return;
+  const x=w.querySelector('h3 .x[data-close]'); if(!x) return;
+  const grp=document.createElement('span'); grp.className='wbtns';
+  x.parentNode.insertBefore(grp,x); grp.append(x);
+  const k=document.createElement('span'); k.className='x xmax'; k.textContent='⤢';
+  k.title='Fenster auf Vollbild vergrößern';
+  k.onclick=()=>{ winGross('win-crop');
+    /* Die Bühne hat jetzt eine andere Größe – erst nach dem Umbau messen */
+    requestAnimationFrame(()=>{ cropDraw(); }); };
+  grp.insertBefore(k,x); })();
+
 (function(){ const w=$('win-spiele'), grp=w&&w.querySelector('h3 .wbtns'); if(!grp) return;
   const k=document.createElement('span'); k.className='x xmax'; k.textContent='⤢';
   k.title='Fenster auf Vollbild vergrößern';
@@ -10529,7 +10546,14 @@ function openCrop(o){ if(!o||o.type!=='image'||!o.src){ toast('Nur Bilder lassen
   im.src=o.src; }
 function cropDraw(){ if(!cropImg||!cropRect) return; const cv2=$('cropCv'), stage=$('cropStage');
   const W=cropImg.width, H=cropImg.height;
-  const maxW=Math.min(520,(stage.clientWidth||460)), k=Math.min(1, maxW/W, 420/H);
+  /* Im Vollbild gibt die Bühne ihre Höhe selbst vor (Flex); sonst bleibt es bei
+     den festen Grenzen, weil sich clientHeight dort im Kreis drehen würde. */
+  const voll=$('win-crop').classList.contains('gross');
+  const maxW=voll ? Math.max(200,(stage.clientWidth||460)-8) : Math.min(520,(stage.clientWidth||460));
+  const maxH=voll ? Math.max(160,(stage.clientHeight||300)-8) : 420;
+  /* Im Fenster nie vergrößern – das würde nur unscharf. Im Vollbild schon:
+     dort will man zum Zuschneiden und Malen genau treffen. Höchstens dreifach. */
+  const k=Math.min(voll?3:1, maxW/W, maxH/H);
   cv2.width=Math.round(W*k); cv2.height=Math.round(H*k);
   const g=cv2.getContext('2d'); g.drawImage(cropImg,0,0,cv2.width,cv2.height);
   cropFilter(cv2,cropF);                       // dieselbe Rechnung wie später im Bild
@@ -10724,6 +10748,7 @@ $('cropOk').onclick=()=>{ const o=cropObj, im=cropImg, R=cropRect;
   scheduleAutosave(); markDirty(); refreshProps();
   toast(schnitt?'Bild zugeschnitten':'Bild bearbeitet'); };
 function cropSchliessen(){ $('win-crop').classList.remove('show');
+  winGross('win-crop',false);
   cropObj=null; cropImg=null; cropBasis=null; cropStriche=[]; }
 $('pr-crop').onclick=()=>{ if(selection.length===1) openCrop(selection[0]); };
 $('pr-docPrev').onclick=()=>{ const o=singleSel(); if(o) docTurn(o,-1); };

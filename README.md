@@ -2332,6 +2332,10 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   bleiben JPEG, dort fällt der Unterschied nicht auf. Vorher entschied das Ausgangsformat – ein Arbeitsblatt, das
   einmal als JPEG hereinkam, verwischte bei jedem Zuschnitt weiter. Bilder aus dem Netz sperrt der Browser fürs
   Auslesen; das sagt das Werkzeug jetzt beim Öffnen statt erst beim Übernehmen.
+  **⤢** in der Kopfzeile schaltet das Fenster auf **Vollbild** – zum Zuschneiden und Malen zählt
+  Fläche: die Vorschau wächst von 520×325 auf 784×490 Bildpunkte. Ein **kleines Bild wird dort bis
+  zum Dreifachen vergrößert** (im Fenster nie – das wäre nur unscharf), damit man die Bildpunkte
+  groß sieht und genau trifft. Beim Schließen geht das Fenster wieder auf seine normale Größe.
   **Rückgängig** (↶) stellt das ganze Bild wieder her. Das gilt für **alle Bilder**: eingefügte
   Dateien, Kamerafotos, Scans, Screenshots, QR-Codes und Bilder, die Werkzeuge auf die Tafel legen.
 - **Seitenfüllende Inhalte** (Bild oder Scan „als Seite", Werkzeug über **„📄 Als eigene Seite anzeigen"** bzw.
