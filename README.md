@@ -2893,14 +2893,23 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   die Parameterbuchstaben), die Tastatur des iPads bleibt weg. sin, ln und Wurzel fehlen dort
   absichtlich – die rechnet dieses Werkzeug noch nicht. Im zweiten Reiter ist der Knopf weg,
   weil es dort kein Termfeld gibt.
-  **Drei Knöpfe unter dem Graphen färben den Hintergrund streifenweise ein** und zeigen darunter
-  eine Zeile mit Zeichen: **VZ** das Vorzeichen von f (+ / −, grün über, rot unter der x-Achse),
-  **M** die Monotonie (↗ / ↘, nur wenn die 1. Ableitung eingeschaltet ist) und **K** die Krümmung
-  (☺ / ☹ für links- und rechtsgekrümmt, nur bei der 2. Ableitung). Es ist immer höchstens eines
-  aktiv – übereinandergelegte Streifen wären nicht mehr lesbar. Die Bereiche werden Bildpunkt für
-  Bildpunkt abgetastet, deshalb stimmen sie auch bei der beliebigen Art und brechen an Polstellen
-  richtig. Die vier Felder für den Bildausschnitt klappen mit ↔ auf und zu, damit die Leiste auf
-  dem iPad einzeilig bleibt.
+  **Unter dem Graphen steht je Funktion eine Knopfgruppe** – `f:` G VZ M K, `f′:` G VZ M und
+  `f″:` G VZ. **G** zeichnet den Graphen dieser Funktion, die übrigen färben den Hintergrund
+  streifenweise ein und zeigen darunter eine Zeile mit Zeichen: **VZ** das Vorzeichen (+ / −),
+  **M** die Monotonie (↗ / ↘) und **K** die Krümmung (☺ / ☹). Grün heißt positiv, rot negativ.
+  Die Gruppen zu f′ und f″ erscheinen nur, wenn die Ableitung in den Einstellungen eingeschaltet
+  ist; das frühere Häkchen „Graphen der eingeschalteten Ableitungen einzeichnen" ist dafür
+  entfallen.
+
+  Aktiv sind **immer höchstens ein Graph und höchstens ein Bereich**: ein neuer Knopf löst den
+  alten derselben Sorte ab, ein zweiter Druck schaltet ihn aus. So lässt sich etwa der Graph von f
+  mit dem Vorzeichen von f′ zeigen. Didaktisch wichtig ist dabei, dass **dieselben Bänder unter
+  verschiedenen Namen** auftauchen: die Monotonie von f ist das Vorzeichen von f′, und die
+  Krümmung von f ist die Monotonie von f′ und zugleich das Vorzeichen von f″.
+
+  Die Bereiche werden Bildpunkt für Bildpunkt abgetastet, deshalb stimmen sie auch bei der
+  beliebigen Art und brechen an Polstellen richtig. Die vier Felder für den Bildausschnitt klappen
+  mit ↔ auf und zu, damit die Leiste auf dem iPad einzeilig bleibt.
 
   **Im Koordinatensystem** zoomen zwei Finger wie im Funktionsplotter: waagrecht nur die
   x-Achse, senkrecht nur die y-Achse, schräg beide zugleich – entschieden wird nach dem Winkel
