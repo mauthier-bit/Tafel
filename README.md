@@ -2313,13 +2313,26 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   durchgeblättert. Ist das Dokument **ausgewählt**, erscheinen unten am Objekt zusätzlich zwei kleine runde
   **Blätter-Knöpfe ‹ ›** (am Anfang bzw. Ende ausgegraut); ein **Doppeltipp** auf das Objekt blättert ebenfalls weiter. **„📄 Als PDF sichern"** im
   Kontextmenü schreibt alle Seiten wieder in eine PDF-Datei (A4, Hoch- oder Querformat je Seite).
-- **✂ Zuschneiden** (Kontextmenü, nur bei **Bildern**): öffnet das Fenster **„Bild zuschneiden"** mit dem Bild in
-  Originalauflösung. Der Ausschnitt wird als Rahmen gezeigt (alles außerhalb ist abgedunkelt, Drittellinien helfen
+- **🎛️ Bild bearbeiten** (Kontextmenü, nur bei **Bildern**): öffnet das Fenster **„Bild bearbeiten“** mit dem
+  Bild in Originalauflösung und vier Reitern.
+  **✂ Zuschneiden:** Der Ausschnitt wird als Rahmen gezeigt (alles außerhalb ist abgedunkelt, Drittellinien helfen
   beim Ausrichten): **Ecken ziehen** verändert ihn, **in der Mitte ziehen** verschiebt ihn, **außerhalb aufziehen**
-  setzt einen neuen Rahmen, **⤢ Ganzes Bild** nimmt alles zurück; die Größe des Ausschnitts steht in Pixeln darunter.
-  **✂ Zuschneiden** ersetzt das Bild durch den Ausschnitt – er bleibt genau an der Stelle liegen, an der er vorher
-  im Bild war (auch bei gedrehten Bildern), und die Größe auf der Tafel passt sich an. JPEG-Bilder bleiben JPEG,
-  PNG bleibt PNG. **Rückgängig** (↶) stellt das ganze Bild wieder her. Das gilt für **alle Bilder**: eingefügte
+  setzt einen neuen Rahmen, **⤢ Ganzes Bild** nimmt alles zurück; die Größe des Ausschnitts steht darunter.
+  Der Ausschnitt bleibt genau an der Stelle liegen, an der er vorher im Bild war (auch bei gedrehten Bildern),
+  und die Größe auf der Tafel passt sich an.
+  **✏️ Stift:** mit Finger oder Pencil ins Bild malen – sechs Farben, drei Stärken, **↩ Zurück** nimmt Strich für
+  Strich weg. Das ist etwas anderes als der Stift der Tafel: der malt auf die Tafel über das Bild, dieser ändert das
+  Bild selbst – beim Zuschneiden und Verschieben bleibt der Strich deshalb da, wo er hingehört.
+  **🎨 Farbe** stellt die Sättigung (oder **Graustufen**), **◐ Kontrast** stellt Kontrast und Helligkeit –
+  gerechnet wie die CSS-Filter, damit es aussieht wie in jedem anderen Programm. **✓ Übernehmen** schreibt alles
+  ins Bild. Gedreht wird weiter mit dem Griff am Objekt selbst, das kann die Tafel schon.
+  Das **Dateiformat richtet sich nach dem Inhalt**: Strichzeichnungen, Tafelbilder und Arbeitsblätter haben wenige
+  Farben, dort verwischt JPEG jede Kante – sie werden als **verlustfreies WebP** gespeichert. An einem Arbeitsblatt
+  von 1400×1980 mit rotem Markierstrich gemessen: 70 KB statt 1023 KB als PNG, und Pixel für Pixel gleich. Fotos
+  bleiben JPEG, dort fällt der Unterschied nicht auf. Vorher entschied das Ausgangsformat – ein Arbeitsblatt, das
+  einmal als JPEG hereinkam, verwischte bei jedem Zuschnitt weiter. Bilder aus dem Netz sperrt der Browser fürs
+  Auslesen; das sagt das Werkzeug jetzt beim Öffnen statt erst beim Übernehmen.
+  **Rückgängig** (↶) stellt das ganze Bild wieder her. Das gilt für **alle Bilder**: eingefügte
   Dateien, Kamerafotos, Scans, Screenshots, QR-Codes und Bilder, die Werkzeuge auf die Tafel legen.
 - **Seitenfüllende Inhalte** (Bild oder Scan „als Seite", Werkzeug über **„📄 Als eigene Seite anzeigen"** bzw.
   „als eigene Seite" beim Einfügen) hängen nicht mehr in der linken oberen Ecke, sondern beginnen **etwas weiter
