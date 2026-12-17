@@ -990,6 +990,15 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Werkzeuge, die wirklich eine Tonspur anfordern (Audio-Physik, Motion-Tracker mit
   Start/Stopp-Klatschen, Messwert-Analyse, Versuchsprotokoll), melden das schon **beim
   Einfügen**, statt stumm nichts anzuzeigen.
+- **Reiter „Werkzeuge“: die beiden Knöpfe stehen jetzt nebeneinander und immer im Bild.**
+  „Favoriten zurücksetzen“ und „Alle Werkzeuge wieder einblenden“ lagen untereinander
+  **unterhalb** des Fensters – gemessen 85 und 125 px zu tief – und waren nur nach langem
+  Scrollen durch die gut 140 Einträge der Favoritenliste zu erreichen. Der Reiter ist jetzt
+  eine Spalte: die Listen scrollen in sich, die Knopfzeilen bleiben stehen, und das Fenster
+  selbst muss überhaupt nicht mehr scrollen. Die Favoritenliste nimmt den Platz, der übrig
+  bleibt (gemessen 346 px bei vollem Fenster, 111 px bei 440 px Höhe), die Liste der eigenen
+  Werkzeuge darüber höchstens 180 px. Auch mit zwölf eigenen Werkzeugen bleiben die Knöpfe
+  im Bild.
 - **In den Werkzeugen steht nur noch der Vorname.** In der Klassenliste bleibt der volle Name
   stehen – danach wird sortiert und benotet –, aber was an der Wand erscheint, heißt jetzt
   „Anna“ statt „Meier, Anna“: Namen aufrufen, Gruppen bilden, Sozialform (Rollen,
