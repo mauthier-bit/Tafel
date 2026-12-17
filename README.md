@@ -2902,6 +2902,19 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Nullstellen, Polstellen, hebbare Lücken, Asymptoten, Schnittpunkte mit der Asymptote,
   Grenzwerte und der y-Achsenabschnitt.
 
+  **Ist das Fenster breit genug** (ab 861 px), steht der Graph neben der Steuerung und nutzt die
+  **ganze Höhe**; gescrollt wird dann nur die linke Spalte mit Term bzw. Eigenschaften, der Graph
+  bleibt stehen. Im schmalen Fenster bleibt es bei der bisherigen Anordnung untereinander.
+
+  **Asymptoten lassen sich ziehen** (gebrochen rationale Funktionen, Reiter „Eigenschaften → Term"):
+  die **waagrechte** an einer Raute auf der y-Achse, die **schräge** an **zwei freien Rauten** – aus
+  ihnen folgen m und t, der jeweils andere Punkt bleibt stehen.
+
+  Bei den **einfach gebrochen rationalen** Funktionen gibt es als vierte Wahl **„keine Polstelle
+  (Nenner x² + q)"**: Für q > 0 hat der Nenner keine reelle Nullstelle, die Funktion ist auf ganz ℝ
+  definiert und der Graph eine durchgehende Kurve – etwa 1/(x² + 1). Bei q ≤ 0 und bei schräger
+  Asymptote sagt das Werkzeug, warum es nicht geht.
+
 - **Funktionsplotter** (Werkzeug) – **sechs Reiter: Graph, Maschine, Transformationen, lim, f⁻¹, Modellieren.**
   Der Funktionsterm lässt sich im **Graph** und an der **Maschine** eingeben und gilt sofort überall; „＋“ legt eine
   weitere Funktion an (im Graph eine Eingabezeile, sonst eine weitere Maschine).
