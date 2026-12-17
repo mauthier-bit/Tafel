@@ -2121,7 +2121,7 @@
     <div id="linRandBox" style="display:none">
       <label class="lbl">Rand der Schreibzeilen</label>
       <div class="seg" id="linRandSeg"><button data-rand="aus" class="active">Kein Rand</button><button data-rand="links">Links</button><button data-rand="rechts">Rechts</button><button data-rand="beide">Beide Seiten</button></div>
-      <div class="hint" style="margin-top:6px">Ein senkrechter Strich schließt jede Schreibzeile ab – so sieht man, welche Linien zusammengehören.</div>
+      <div class="hint" style="margin-top:6px">Ein senkrechter Strich schließt jede Schreibzeile ab – so sieht man, welche Linien zusammengehören. Steht die Hauptleiste links, beginnt die erste Zeile neben ihr.</div>
       <div id="linBreiteRow" style="display:none;align-items:center;gap:6px;margin-top:7px;font-size:13px">
         <span style="flex:1;font-size:13px;color:#555">Zeilenbreite</span>
         <button class="stepbtn" id="linBreiteM">−</button><span class="stepv" id="linBreiteV">17 cm</span><button class="stepbtn" id="linBreiteP">+</button>
@@ -2366,28 +2366,45 @@ const LINEATUR={ lin1:{p:4.5,l:[[0,'h'],[1,'m'],[2,'g'],[3,'h']],band:true},  /*
 const RANDPAT={lin1:1,lin2:1,lin3:1,lines:1};
 /* Zeilenbreite und Luft dazwischen, beides in cm gespeichert, damit sie beim
    Kalibrieren des Massstabs mitwandern. */
-const LINRAND_STD={breite:17, luft:1};
+const LINRAND_STD={breite:20, luft:1};
+/* Wo die Werkzeugleiste aufhoert - dort faengt die erste Zeile an, sonst laege
+   ihr linker Rand dahinter. Nur wenn die Leiste wirklich links steht und zu
+   sehen ist; unten, rechts oder ausgeblendet ist links nichts im Weg. */
+function leisteBreite(){
+ try{
+  if(typeof mainbarSide!=='undefined'&&mainbarSide!=='left')return 0;
+  if(typeof barsHidden!=='undefined'&&barsHidden)return 0;
+  const e=document.getElementById('mainbar'); if(!e)return 0;
+  const r=e.getBoundingClientRect();
+  return (r.width>0&&r.right>0)?Math.round(r.right):0;
+ }catch(e){ return 0 } }
 function randMasse(pat){
  const r=(doc.settings.linRand)||'aus';
  if(r==='aus'||!RANDPAT[pat])return null;
  const cm=doc.settings.linRandCm||{};
  const B=(cm.breite||LINRAND_STD.breite)*PXCM, L=(cm.luft||LINRAND_STD.luft)*PXCM;
- return {seite:r, B, L, periode:B+L} }
+ return {seite:r, B, L, periode:B+L, v:leisteBreite()} }
 /* In welchen Abschnitten liegen die Zeilen? Ohne Rand ist es ein einziger. */
 function zeilenStuecke(R,x0,x1){
  if(!R)return [[x0,x1]];
+ /* Steht die Leiste links, faengt das Blatt neben ihr an - davor nichts,
+    sonst bliebe dort ein angeschnittener Zeilenstummel stehen. */
+ if(R.v>0)x0=Math.max(x0,R.v);
+ if(x0>=x1)return [];
  const st=[];
- for(let k=Math.floor(x0/R.periode); k*R.periode<x1; k++){
-  const a=k*R.periode, b=a+R.B;
+ for(let k=Math.floor((x0-R.v)/R.periode); R.v+k*R.periode<x1; k++){
+  const a=R.v+k*R.periode, b=a+R.B;
   if(b<x0||a>x1)continue;
   st.push([Math.max(a,x0),Math.min(b,x1)]) }
  return st }
 /* Die senkrechten Striche eines Abschnitts - je nach Wahl links, rechts oder beide. */
 function randLinien(R,x0,x1){
  if(!R)return [];
+ if(R.v>0)x0=Math.max(x0,R.v);
+ if(x0>=x1)return [];
  const xs=[];
- for(let k=Math.floor(x0/R.periode); k*R.periode<x1+R.periode; k++){
-  const a=k*R.periode, b=a+R.B;
+ for(let k=Math.floor((x0-R.v)/R.periode); R.v+k*R.periode<x1+R.periode; k++){
+  const a=R.v+k*R.periode, b=a+R.B;
   if(R.seite!=='rechts'&&a>=x0&&a<=x1)xs.push(a);
   if(R.seite!=='links' &&b>=x0&&b<=x1)xs.push(b) }
  return xs }
@@ -6692,7 +6709,8 @@ document.querySelectorAll('#setTabs button').forEach(b=>b.onclick=()=>{
 });
 /* Platz der Hauptleiste: links, unten oder rechts */
 document.querySelectorAll('#sideSeg button').forEach(b=>b.onclick=()=>{
-  mainbarSide=b.dataset.side; saveUI(); applyBarsState(); refreshSideSeg(); onViewResize(); });
+  mainbarSide=b.dataset.side; saveUI(); applyBarsState(); refreshSideSeg(); onViewResize();
+  markDirty(); });   /* die Lineatur mit Rand faengt neben der Leiste an */
 function refreshSideSeg(){ document.querySelectorAll('#sideSeg button').forEach(b=>b.classList.toggle('active',b.dataset.side===mainbarSide)); }
 /* Wie das Blatt wächst */
 document.querySelectorAll('#flowSeg button').forEach(b=>b.onclick=()=>{
@@ -6700,7 +6718,8 @@ document.querySelectorAll('#flowSeg button').forEach(b=>b.onclick=()=>{
   toast(b.dataset.flow==='down'?'Das Blatt wächst nur nach unten':'Das Blatt wächst nach rechts und unten'); });
 function refreshFlowSeg(){ const f=doc.settings.flow||'both';
   document.querySelectorAll('#flowSeg button').forEach(b=>b.classList.toggle('active',b.dataset.flow===f)); }
-function applyBarsState(){ document.body.classList.toggle('bars-hidden',barsHidden); document.body.classList.toggle('mainbar-right',mainbarSide==='right'); document.body.classList.toggle('mainbar-bottom',mainbarSide==='bottom'); document.body.classList.toggle('bars-light',barTheme==='light');
+function applyBarsState(){ markDirty();   /* der Rand der Schreibzeilen haengt an der Leiste */
+  document.body.classList.toggle('bars-hidden',barsHidden); document.body.classList.toggle('mainbar-right',mainbarSide==='right'); document.body.classList.toggle('mainbar-bottom',mainbarSide==='bottom'); document.body.classList.toggle('bars-light',barTheme==='light');
   const t=barTintDef(); document.body.style.setProperty('--bar',t[2]); document.body.style.setProperty('--bar2',t[3]); positionAnnoToggle(); placePopovers();
   clearTimeout(applyBarsState._t);                  /* die Leisten gleiten 0,28 s – danach noch einmal messen */
   applyBarsState._t=setTimeout(positionAnnoToggle,320); }

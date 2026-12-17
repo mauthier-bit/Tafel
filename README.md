@@ -737,8 +737,11 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   5 mm**, damit das Karo genau zur Skala von **Lineal und Geodreieck** passt.
 
   **Rand der Schreibzeilen** (nur bei Klasse 1 bis 4): **Kein Rand / Links / Rechts / Beide Seiten**.
-  Mit Rand bekommen die Zeilen eine feste **Zeilenbreite** (5 bis 40 cm, **Standard 17 cm** wie im
-  Heft), dazwischen bleibt **1 cm** frei – es sieht aus wie Heftseiten nebeneinander. Der senkrechte
+  Mit Rand bekommen die Zeilen eine feste **Zeilenbreite** (5 bis 40 cm, **Standard 20 cm**),
+  dazwischen bleibt **1 cm** frei – es sieht aus wie Heftseiten nebeneinander. Steht die
+  **Hauptleiste links**, beginnt die erste Zeile **neben ihr**, und links davon wird nichts
+  gezeichnet – sonst läge der linke Rand hinter der Leiste. Steht sie unten oder rechts oder ist
+  sie ausgeblendet, beginnt das Blatt wie gewohnt. Der senkrechte
   Strich reicht bei Klasse 1 bis 3 **von der Ober- bis zur Unterlinie** und lässt die Lücke zur
   nächsten Zeile frei, so dass man auf einen Blick sieht, **welche Linien zu einer Schreibzeile
   gehören**; bei Klasse 4 läuft er durch. Ohne Rand laufen die Linien durch wie bisher.
