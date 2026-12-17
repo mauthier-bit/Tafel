@@ -389,6 +389,8 @@
           <button type="button" id="dFac" class="on">faktorisiert</button>
           <button type="button" id="dExp">ausmultipliziert</button>
           <button type="button" id="dSch" hidden>Scheitelform</button>
+          <button type="button" id="dBas" hidden>Basis <i>b</i></button>
+          <button type="button" id="dEul" hidden>Basis e</button>
         </div>
       </div>
       <div class="math" id="tout"></div>
@@ -784,6 +786,350 @@ function normExp(e,P){
    return null}
   default:return null}}
 
+/* ---------------------------------------------------------------------------
+   ln und Wurzel: k + a*g(b*x + c), g ist ln oder die Quadratwurzel.
+   Beide haben denselben Bau, also normalisiert eine Funktion beide. Mehr als
+   ein ln bzw. eine Wurzel geht nur, wenn beide dasselbe Argument haben -
+   sonst gibt es keine gemeinsame Normalform.
+   --------------------------------------------------------------------------- */
+function gAdd(A,B,v){
+ if(!A||!B)return null;
+ const aL=Math.abs(A.a)>1e-12, bL=Math.abs(B.a)>1e-12;
+ if(aL&&bL){
+  /* Zwei Logarithmen bzw. zwei Wurzeln: nur zusammenfassbar, wenn das
+     Innere dasselbe ist. */
+  if(Math.abs(A.b-B.b)>1e-9||Math.abs(A.c-B.c)>1e-9)return null;
+  return{k:A.k+v*B.k, a:A.a+v*B.a, b:A.b, c:A.c} }
+ if(aL)return{k:A.k+v*B.k, a:A.a, b:A.b, c:A.c};
+ if(bL)return{k:A.k+v*B.k, a:v*B.a, b:B.b, c:B.c};
+ return{k:A.k+v*B.k, a:0, b:0, c:0} }
+const gScale=(A,f)=>({k:A.k*f, a:A.a*f, b:A.b, c:A.c});
+function normG(e,P,fn){
+ switch(e.o){
+  case'n':return{k:e.v,a:0,b:0,c:0};
+  case'p':return{k:P[e.v],a:0,b:0,c:0};
+  case'x':return null;                       /* ein freies x passt nicht in die Form */
+  case'neg':{const a=normG(e.a,P,fn);return a&&gScale(a,-1)}
+  case'+':return gAdd(normG(e.a,P,fn),normG(e.b,P,fn),1);
+  case'-':return gAdd(normG(e.a,P,fn),normG(e.b,P,fn),-1);
+  case'*':{const a=normG(e.a,P,fn),b=normG(e.b,P,fn);if(!a||!b)return null;
+   const za=Math.abs(a.a)<1e-12, zb=Math.abs(b.a)<1e-12;
+   if(za)return gScale(b,a.k);
+   if(zb)return gScale(a,b.k);
+   return null}                              /* ln(x)*ln(x) ist keine Normalform */
+  case'/':{const a=normG(e.a,P,fn),b=normG(e.b,P,fn);if(!a||!b)return null;
+   if(Math.abs(b.a)>1e-12||!b.k)return null;
+   return gScale(a,1/b.k)}
+  case'^':{const a=normG(e.a,P,fn),b=normG(e.b,P,fn);
+   if(!a||!b||Math.abs(a.a)>1e-12||Math.abs(b.a)>1e-12)return null;
+   return{k:Math.pow(a.k,b.k),a:0,b:0,c:0}}
+  case'f':{
+   const L=linTeil(e.a,P); if(!L)return null;
+   if(!L.m){ const g=FUNK_WERT[e.v]; return g?{k:g(L.t),a:0,b:0,c:0}:null }
+   if(e.v!==fn)return null;
+   return{k:0,a:1,b:L.m,c:L.t}}
+  default:return null}}
+
+/* Gemeinsames Geruest der Analyse: Definitionsrand, Nullstelle, Verhalten. */
+function analyzeG(E,art){
+ const {k,a,b,c}=E;
+ const A={tx:{art,k,a,b,c}, n:[], d:[1], dn:0, dd:0,
+  poles:[], holes:[], gaps:[], cross:[], as:{type:'none'}, mono:[], curv:[],
+  zeros:[], ext:[], wp:[]};
+ const T=A.tx;
+ T.konst=Math.abs(a)<1e-12||Math.abs(b)<1e-12;
+ if(T.konst){
+  /* Ohne x im Inneren ist der Term eine Zahl - sofern sie ueberhaupt existiert. */
+  const w=Math.abs(b)<1e-12&&Math.abs(a)>1e-12
+    ? k+a*(art==='log'?Math.log(c):Math.sqrt(c)) : k;
+  T.konstWert=w; A.f=()=>w; A.f1=()=>0; A.f2=()=>0; A.y0=isFinite(w)?w:null;
+  return A }
+ T.x0=-c/b;                       /* Rand des Definitionsbereichs */
+ T.rechts=b>0;                    /* liegt D rechts von x0? */
+ T.steigt=a*b>0;                  /* streng monoton steigend? */
+ const inD = art==='log' ? (x=>b*x+c>0) : (x=>b*x+c>=0);
+ if(art==='log'){
+  A.f =x=>inD(x)?k+a*Math.log(b*x+c):NaN;
+  A.f1=x=>inD(x)?a*b/(b*x+c):NaN;
+  A.f2=x=>inD(x)?-a*b*b/((b*x+c)*(b*x+c)):NaN;
+  /* k + a*ln(bx+c) = 0  ->  bx+c = e^(-k/a) */
+  const u=Math.exp(-k/a);
+  A.zeros=[{x:(u-c)/b,m:1}];
+ }else{
+  A.f =x=>inD(x)?k+a*Math.sqrt(b*x+c):NaN;
+  A.f1=x=>(b*x+c>1e-300&&inD(x))?a*b/(2*Math.sqrt(b*x+c)):NaN;
+  A.f2=x=>(b*x+c>1e-300&&inD(x))?-a*b*b/(4*Math.pow(b*x+c,1.5)):NaN;
+  /* k + a*sqrt(bx+c) = 0  ->  sqrt(bx+c) = -k/a, nur fuer -k/a >= 0 */
+  const w=-k/a;
+  A.zeros = w>=-1e-12 ? [{x:(w*w-c)/b,m:1}] : [];
+ }
+ T.randY=k;                       /* nur bei der Wurzel ein echter Punkt */
+ /* Die senkrechte Asymptote geht denselben Weg wie eine Polstelle - dann
+    zeichnet und beschriftet die Zeichnung sie von selbst. */
+ if(art==='log')A.poles=[{x:T.x0,m:1}];
+ A.y0 = inD(0) ? A.f(0) : null;
+ return A}
+const analyzeLog =(E)=>analyzeG(E,'log');
+const analyzeWurz=(E)=>analyzeG(E,'wurz');
+
+/* ---------------------------------------------------------------------------
+   Beliebige Terme: numerisch auswerten, symbolisch ableiten.
+   --------------------------------------------------------------------------- */
+/* Den Term an einer Stelle ausrechnen. Teilen durch null gibt unendlich,
+   die Wurzel aus einer negativen Zahl gibt NaN - beides ist erwuenscht:
+   das eine ist eine Polstelle, das andere eine Luecke im Definitionsbereich. */
+function nEval(e,P,x){
+ switch(e.o){
+  case'n':return e.v;
+  case'p':return P[e.v];
+  case'x':return x;
+  case'neg':return -nEval(e.a,P,x);
+  case'+':return nEval(e.a,P,x)+nEval(e.b,P,x);
+  case'-':return nEval(e.a,P,x)-nEval(e.b,P,x);
+  case'*':return nEval(e.a,P,x)*nEval(e.b,P,x);
+  case'/':return nEval(e.a,P,x)/nEval(e.b,P,x);
+  case'^':return Math.pow(nEval(e.a,P,x),nEval(e.b,P,x));
+  case'f':{const g=FUNK_WERT[e.v]; return g?g(nEval(e.a,P,x)):NaN}
+  default:return NaN}}
+
+/* Baustellen mit eingebauter Vereinfachung: ohne sie staende da
+   1*cos(1*x+0)+0 statt cos(x). */
+const aZ=v=>({o:'n',v});
+const istZ=(e,v)=>e.o==='n'&&Math.abs(e.v-v)<1e-12;
+const nurZahl=e=>e.o==='n';
+/* Sind zwei Teilterme Zeichen fuer Zeichen gleich? Nur dafuer gedacht,
+   a + a zu 2a zusammenzuziehen - keine Termumformung. */
+function aGleich(a,b){
+ if(!a||!b||a.o!==b.o)return false;
+ if(a.o==='n')return Math.abs(a.v-b.v)<1e-12;
+ if(a.o==='p'||a.o==='x')return a.v===b.v;
+ if(a.o==='neg')return aGleich(a.a,b.a);
+ if(a.o==='f')return a.v===b.v&&aGleich(a.a,b.a);
+ return aGleich(a.a,b.a)&&aGleich(a.b,b.b) }
+function aAdd(a,b){ if(istZ(a,0))return b; if(istZ(b,0))return a;
+ if(nurZahl(a)&&nurZahl(b))return aZ(a.v+b.v);
+ if(b.o==='neg')return aSub(a,b.a);          /* "plus minus" ist minus */
+ if(a.o==='neg')return aSub(b,a.a);
+ if(aGleich(a,b))return aMul(aZ(2),a);       /* a + a = 2a */
+ return{o:'+',a,b} }
+function aSub(a,b){ if(istZ(b,0))return a; if(nurZahl(a)&&nurZahl(b))return aZ(a.v-b.v);
+ if(b.o==='neg')return aAdd(a,b.a);          /* "minus minus" ist plus */
+ if(aGleich(a,b))return aZ(0);
+ if(istZ(a,0))return aNeg(b); return{o:'-',a,b} }
+function aNeg(a){ if(nurZahl(a))return aZ(-a.v); if(a.o==='neg')return a.a; return{o:'neg',a} }
+function aMul(a,b){ if(istZ(a,0)||istZ(b,0))return aZ(0);
+ if(istZ(a,1))return b; if(istZ(b,1))return a;
+ if(istZ(a,-1))return aNeg(b); if(istZ(b,-1))return aNeg(a);
+ if(nurZahl(a)&&nurZahl(b))return aZ(a.v*b.v);
+ /* Ein Minus gehoert vor das ganze Produkt, nicht mitten hinein. */
+ if(a.o==='neg')return aNeg(aMul(a.a,b));
+ if(b.o==='neg')return aNeg(aMul(a,b.a));
+ /* Zahlen nach vorn - so liest man 2*x statt x*2 */
+ if(nurZahl(b)&&!nurZahl(a))return{o:'*',a:b,b:a};
+ return{o:'*',a,b} }
+function aDiv(a,b){ if(istZ(a,0))return aZ(0); if(istZ(b,1))return a;
+ if(nurZahl(a)&&nurZahl(b)&&Math.abs(b.v)>1e-12)return aZ(a.v/b.v);
+ if(a.o==='neg')return aNeg(aDiv(a.a,b));
+ if(b.o==='neg')return aNeg(aDiv(a,b.a));
+ return{o:'/',a,b} }
+function aPow(a,b){ if(istZ(b,0))return aZ(1); if(istZ(b,1))return a;
+ if(nurZahl(a)&&nurZahl(b))return aZ(Math.pow(a.v,b.v)); return{o:'^',a,b} }
+/* Eine Funktion von einer festen Zahl ist selbst eine Zahl: ln(e) ist 1,
+   und genau das stand sonst als ln(e) im Term der Ableitung. */
+function aFn(v,a){
+ if(nurZahl(a)&&FUNK_WERT[v]){ const w=FUNK_WERT[v](a.v); if(isFinite(w))return aZ(w) }
+ return{o:'f',v,a} }
+
+/* Die aeussere Ableitung der bekannten Funktionen. */
+const ABL_FN={
+ sin:u=>aFn('cos',u),
+ cos:u=>aNeg(aFn('sin',u)),
+ tan:u=>aDiv(aZ(1),aPow(aFn('cos',u),aZ(2))),
+ exp:u=>aFn('exp',u),
+ ln:u=>aDiv(aZ(1),u),
+ log10:u=>aDiv(aZ(1),aMul(u,aFn('ln',aZ(10)))),
+ sqrt:u=>aDiv(aZ(1),aMul(aZ(2),aFn('sqrt',u))),
+ sinh:u=>aFn('cosh',u),
+ cosh:u=>aFn('sinh',u),
+ tanh:u=>aSub(aZ(1),aPow(aFn('tanh',u),aZ(2))),
+ arcsin:u=>aDiv(aZ(1),aFn('sqrt',aSub(aZ(1),aPow(u,aZ(2))))),
+ arccos:u=>aNeg(aDiv(aZ(1),aFn('sqrt',aSub(aZ(1),aPow(u,aZ(2)))))),
+ arctan:u=>aDiv(aZ(1),aAdd(aZ(1),aPow(u,aZ(2))))};
+
+/* Symbolisch ableiten. Der Betrag hat bei 0 keine Ableitung - dort gibt es
+   keinen Term, also wird er abgelehnt statt falsch beantwortet. */
+function ableiten(e){
+ switch(e.o){
+  case'n': case'p': return aZ(0);
+  case'x': return aZ(1);
+  case'neg': return aNeg(ableiten(e.a));
+  case'+': return aAdd(ableiten(e.a),ableiten(e.b));
+  case'-': return aSub(ableiten(e.a),ableiten(e.b));
+  case'*': return aAdd(aMul(ableiten(e.a),e.b),aMul(e.a,ableiten(e.b)));
+  case'/': return aDiv(aSub(aMul(ableiten(e.a),e.b),aMul(e.a,ableiten(e.b))),aPow(e.b,aZ(2)));
+  case'^':{
+   const uK=ohneX(e.a), vK=ohneX(e.b);
+   if(vK) return aMul(aMul(e.b,aPow(e.a,aSub(e.b,aZ(1)))),ableiten(e.a));   /* Potenzregel */
+   if(uK) return aMul(aMul(e,aFn('ln',e.a)),ableiten(e.b));                 /* a^u */
+   /* u^v = e^(v*ln u) - die allgemeine Form */
+   return aMul(e,aAdd(aMul(ableiten(e.b),aFn('ln',e.a)),aDiv(aMul(e.b,ableiten(e.a)),e.a)))}
+  case'f':{
+   const g=ABL_FN[e.v];
+   if(!g)throw new Error('\u201e'+e.v+'\u201c l\u00e4sst sich hier nicht ableiten.');
+   return aMul(g(e.a),ableiten(e.a))}
+  default: throw new Error('Dieser Term l\u00e4sst sich nicht ableiten.')}}
+/* Steht in diesem Teilterm ueberhaupt ein x? */
+function ohneX(e){
+ switch(e.o){ case'x':return false; case'n': case'p':return true;
+  case'neg': case'f':return ohneX(e.a);
+  default:return ohneX(e.a)&&ohneX(e.b)}}
+
+/* Den Baum wieder als Term schreiben, mit so wenig Klammern wie moeglich. */
+const VORRANG={'+':1,'-':1,'*':2,'/':2,'neg':3,'^':4};
+function astStr(e,html,aussen){
+ const k=(t,v)=>(v<(aussen||0))?'('+t+')':t;
+ const Z=v=>{ const t=dec(Math.abs(v)); return v<0?(html?MI:'-')+t:t };
+ const xx=html?'<i>x</i>':'x';
+ switch(e.o){
+  case'n':return Math.abs(e.v-Math.E)<1e-12?'e':Z(e.v);
+  case'p':return html?'<i>'+e.v+'</i>':e.v;
+  case'x':return xx;
+  case'neg':return k((html?MI:'-')+astStr(e.a,html,3),3);
+  case'+':return k(astStr(e.a,html,1)+' + '+astStr(e.b,html,1),1);
+  case'-':return k(astStr(e.a,html,1)+' '+(html?MI:'-')+' '+astStr(e.b,html,2),1);
+  case'*':return k(astStr(e.a,html,2)+(html?'\u00b7':'*')+astStr(e.b,html,2),2);
+  case'/':return k(astStr(e.a,html,2)+(html?' / ':'/')+astStr(e.b,html,3),2);
+  case'^':{
+   /* Hochgestellt gruppiert schon - da braucht -x keine Klammern.
+      Im Klartext dagegen sind sie sicherer. */
+   const b=astStr(e.b,html,html?0:5);
+   return k(astStr(e.a,html,5)+(html?'<sup>'+b+'</sup>':'^('+b+')'),4)}
+  case'f':return (e.v==='sqrt'&&html?'\u221a<span class="rad">'+astStr(e.a,html,0)+'</span>'
+    :(e.v==='sqrt'?'wurzel(':e.v+'(')+astStr(e.a,html,0)+(e.v==='sqrt'&&html?'':')'));
+  default:return '?'}}
+
+/* Waechst der Betrag von g, je naeher man an x herangeht? Das unterscheidet
+   eine Polstelle von einer Nullstelle, ohne eine feste Schwelle zu brauchen. */
+function waechstAn(g,x,v){
+ const sk=Math.max(1,Math.abs(x));
+ const a=g(x+v*1e-4*sk), b=g(x+v*1e-7*sk);
+ if(!isFinite(a))return true;
+ if(!isFinite(b))return true;
+ return Math.abs(b)>10*Math.abs(a)+1e-9 }
+/* Eine Stelle einschachteln, an der g das Vorzeichen wechselt. Das kann eine
+   Nullstelle sein oder ein Sprung ueber eine Polstelle - beides sieht beim
+   Abtasten gleich aus, darum wird am Ende gefragt, wohin der Betrag laeuft. */
+function einschachteln(g,a,b){
+ let fa=g(a);
+ for(let i=0;i<60;i++){ const m=(a+b)/2, fm=g(m);
+  if(!isFinite(fm))return{x:m,pol:true};
+  if(fa*fm<=0){ b=m } else { a=m; fa=fm } }
+ const x=(a+b)/2, y=g(x);
+ return{x, pol:!isFinite(y)||waechstAn(g,x,-1)||waechstAn(g,x,1)} }
+/* Alle Vorzeichenwechsel von g im Fenster suchen: die einen sind Nullstellen,
+   die anderen Pole. */
+function wechselSuchen(g,x0,x1){
+ const N=1400, h=(x1-x0)/N, nullen=[], pole=[];
+ let xv=x0, yv=g(x0);
+ for(let i=1;i<=N;i++){ const xn=x0+h*i, yn=g(xn);
+  if(isFinite(yv)&&isFinite(yn)&&yv*yn<=0&&!(yv===0&&yn===0)){
+   const r=(Math.abs(yv)<1e-14)?{x:xv,pol:false}
+          :(Math.abs(yn)<1e-14)?{x:xn,pol:false}
+          :einschachteln(g,xv,xn);
+   const z=r.pol?pole:nullen;
+   if(!z.some(t=>Math.abs(t-r.x)<Math.abs(h)))z.push(r.x) }
+  xv=xn; yv=yn }
+ return{nullen,pole} }
+/* Die Stelle im Intervall suchen, an der |f| am groessten ist. Bei einem Pol
+   laeuft sie genau darauf zu. */
+function gipfel(f,a,b){
+ for(let i=0;i<60;i++){ const m1=a+(b-a)/3, m2=b-(b-a)/3;
+  const y1=Math.abs(f(m1)), y2=Math.abs(f(m2));
+  if(!isFinite(y1))return m1;
+  if(!isFinite(y2))return m2;
+  if(y1<y2)a=m1; else b=m2 }
+ return (a+b)/2 }
+/* Wo ist die Funktion gar nicht definiert? Die Grenze zwischen "geht" und
+   "geht nicht" wird eingeschachtelt; zwei Grenzen dicht beieinander sind
+   dieselbe Stelle und werden zusammengefasst. */
+function lueckenSuchen(f,x0,x1){
+ const N=1400, h=(x1-x0)/N, grenzen=[];
+ let vorGut=isFinite(f(x0));
+ for(let i=1;i<=N;i++){ const x=x0+h*i, gut=isFinite(f(x));
+  if(gut!==vorGut){ let a=x-h,b=x;
+   for(let j=0;j<60;j++){ const m=(a+b)/2; if(isFinite(f(m))===vorGut)a=m; else b=m }
+   grenzen.push((a+b)/2); vorGut=gut } }
+ /* Eine Luecke hat zwei Raender - das ist eine Stelle, nicht zwei. */
+ const stellen=[];
+ for(const g of grenzen)
+  if(!stellen.some(t=>Math.abs(t-g)<2*Math.abs(h)))stellen.push(g);
+ const pole=[], rand=[], loch=[];
+ /* Pole ohne Vorzeichenwechsel: eine Spitze im Betrag, die beim Eingrenzen
+    weiter waechst. */
+ for(let i=1;i<N;i++){
+  const xl=x0+h*(i-1), xm=x0+h*i, xr=x0+h*(i+1);
+  const yl=Math.abs(f(xl)), ym=Math.abs(f(xm)), yr=Math.abs(f(xr));
+  if(!(isFinite(yl)&&isFinite(ym)&&isFinite(yr)))continue;
+  /* Liegt der Pol genau in der Mitte, sind beide Nachbarpunkte gleich hoch -
+     darum reicht hier "nicht niedriger", solange eine Seite abfaellt. */
+  if(!(ym>=yl&&ym>=yr&&(ym>yl||ym>yr)))continue;
+  const g=gipfel(f,xl,xr), yg=Math.abs(f(g));
+  if(!isFinite(yg)||yg>1e3*ym)
+   if(!pole.some(p=>Math.abs(p-g)<2*Math.abs(h))&&!stellen.some(t=>Math.abs(t-g)<2*Math.abs(h)))
+    pole.push(g) }
+ const nahWert=(x,v)=>{ const sk=Math.max(1,Math.abs(x));
+  for(const d of [1e-5,1e-6,1e-7]){ const y=f(x+v*d*sk); if(isFinite(y))return y }
+  return NaN };
+ for(const x of stellen){
+  const li=nahWert(x,-1), re=nahWert(x,1);
+  if(!isFinite(li)||!isFinite(re)){ rand.push(x); continue }
+  if(waechstAn(f,x,-1)||waechstAn(f,x,1)){ pole.push(x); continue }
+  /* Beide Seiten laufen auf denselben Wert zu: eine hebbare Luecke. */
+  if(Math.abs(li-re)<=1e-4*(1+Math.abs(li)))loch.push({x,y:(li+re)/2});
+  else pole.push(x) }
+ pole.sort((a,b)=>a-b);
+ return{pole,rand,loch} }
+
+/* Ein beliebiger Term, im sichtbaren Fenster untersucht. Alles hier ist
+   numerisch bestimmt - die Werte sind Naeherungen, und das steht auch dabei. */
+function analyzeFrei(e,Pm,fen){
+ const f =x=>nEval(e,Pm,x);
+ let e1=null,e2=null,fehler=null;
+ try{ e1=ableiten(e); e2=ableiten(e1); }catch(err){ fehler=err.message }
+ const f1=e1?(x=>nEval(e1,Pm,x)):null;
+ const f2=e2?(x=>nEval(e2,Pm,x)):null;
+ const x0=fen.x0, x1=fen.x1;
+ const L=lueckenSuchen(f,x0,x1);
+ const W=wechselSuchen(f,x0,x1);
+ /* Ein Sprung ueber eine Polstelle sieht beim Abtasten aus wie eine
+    Nullstelle - beide Wege finden sie, darum hier zusammenfuehren. */
+ const pole=L.pole.slice();
+ for(const p of W.pole) if(!pole.some(q=>Math.abs(q-p)<1e-6*Math.max(1,Math.abs(p))))pole.push(p);
+ pole.sort((a,b)=>a-b);
+ const A={ frei:{ast:e, a1:e1, a2:e2, fehler, pole, rand:L.rand, loch:L.loch, fen:{x0,x1}},
+  n:[], d:[1], dn:0, dd:0, gaps:[], cross:[], as:{type:'none'},
+  mono:[], curv:[], ext:[], wp:[],
+  f, f1:f1||(()=>NaN), f2:f2||(()=>NaN) };
+ A.poles=pole.map(x=>({x,m:1}));
+ A.holes=L.loch.map(p=>({x:p.x,y:p.y}));
+ A.zeros=W.nullen.map(x=>({x,m:1}));
+ const y0=f(0);
+ A.y0=(0>=x0&&0<=x1&&isFinite(y0))?y0:null;
+ if(f1){
+  /* Extrempunkte: dort wechselt f' das Vorzeichen. Ohne Wechsel ist es ein
+     Terrassenpunkt - den erkennt man an f' links und rechts gleichen Zeichens. */
+  for(const x of wechselSuchen(f1,x0,x1).nullen){
+   const d=Math.max(1e-6,Math.abs(x)*1e-6)*50;
+   const li=f1(x-d), re=f1(x+d), y=f(x);
+   if(!isFinite(y))continue;
+   const t=(li<0&&re>0)?'T':(li>0&&re<0)?'H':'S';
+   A.ext.push({x,y,t,m:1}) } }
+ if(f2){
+  for(const x of wechselSuchen(f2,x0,x1).nullen){
+   const y=f(x); if(!isFinite(y))continue;
+   A.wp.push({x,y,m:1,tp:A.ext.some(q=>Math.abs(q.x-x)<1e-6)}) } }
+ return A }
+
 /* ============================================================================
    Die Funktionsarten.
    Jede Art sagt, welche Terme zu ihr gehoeren (pruef), welche Beispiele es gibt
@@ -886,6 +1232,54 @@ const ARTEN={
   okText:A=>'Exponentialfunktion: '+expoArt(A.tx)+
     ', Asymptote y = '+dec(A.tx.yAs)+'.'},
 
+ log:{name:'Logarithmusfunktion (ln)', kurz:'logarithmisch', tx:'log',
+  hint:'Zum Beispiel a\u00b7ln(b\u00b7x + c) + d. ln ist der nat\u00fcrliche Logarithmus, '+
+       'also der Logarithmus zur Basis e.',
+  std:'a ln(x - c) + d', par:{a:1,c:0,d:0,b:1},
+  bsp:[['a ln(x - c) + d',{a:1,c:0,d:0},'Grundform'],
+       ['ln(x)',{},'nat\u00fcrlicher Logarithmus'],
+       ['a ln(x)',{a:2},'gestreckt um a'],
+       ['ln(x - c)',{c:2},'verschoben: Asymptote x = c'],
+       ['ln(b x)',{b:3},'ln(bx) = ln(x) + ln(b) \u2013 nur nach oben verschoben'],
+       ['a ln(x) + d',{a:-1,d:2},'gespiegelt und verschoben'],
+       ['ln(-x)',{},'an der y-Achse gespiegelt']],
+  pruef:A=>!A.tx?'Der Term ist keine Logarithmusfunktion \u2013 es fehlt das ln.'
+        :A.tx.art!=='log'?'Das ist keine Logarithmusfunktion.'
+        :A.tx.konst?'Der Term ist konstant \u2013 im ln steht kein x.':null,
+  okText:A=>'Logarithmusfunktion, senkrechte Asymptote <i>x</i> = '+dec(A.tx.x0)+
+    ', '+(A.tx.steigt?'streng monoton steigend':'streng monoton fallend')+'.'},
+
+ wurz:{name:'Wurzelfunktion', kurz:'Wurzel-', tx:'wurz',
+  hint:'Zum Beispiel a\u00b7wurzel(b\u00b7x + c) + d. Die Wurzel hei\u00dft wurzel(\u2026) oder sqrt(\u2026).',
+  std:'a wurzel(x - c) + d', par:{a:1,c:0,d:0,b:1},
+  bsp:[['a wurzel(x - c) + d',{a:1,c:0,d:0},'Grundform'],
+       ['wurzel(x)',{},'Quadratwurzel'],
+       ['a wurzel(x)',{a:2},'gestreckt um a'],
+       ['wurzel(x - c)',{c:2},'verschoben: Rand bei x = c'],
+       ['a wurzel(x) + d',{a:-1,d:3},'nach unten ge\u00f6ffnet, Rand (0 | 3)'],
+       ['wurzel(b x)',{b:4},'gestaucht \u2013 wurzel(4x) = 2\u00b7wurzel(x)'],
+       ['wurzel(-x)',{},'an der y-Achse gespiegelt']],
+  pruef:A=>!A.tx?'Der Term ist keine Wurzelfunktion \u2013 es fehlt die Wurzel.'
+        :A.tx.art!=='wurz'?'Das ist keine Wurzelfunktion.'
+        :A.tx.konst?'Der Term ist konstant \u2013 unter der Wurzel steht kein x.':null,
+  okText:A=>'Wurzelfunktion, Rand des Definitionsbereichs bei <i>x</i> = '+dec(A.tx.x0)+
+    ', '+(A.tx.steigt?'streng monoton steigend':'streng monoton fallend')+'.'},
+
+ frei:{name:'beliebige Funktion', kurz:'beliebig', frei:true,
+  hint:'Hier geht jede Kombination: x\u00b7sin(x), e^x/(x\u22121), ln(x)+wurzel(x). '+
+       'Nullstellen, Extrem- und Wendepunkte werden im gezeigten Fenster gesucht \u2013 '+
+       'die Werte sind N\u00e4herungen.',
+  std:'x sin(x)', par:{a:1,b:1,c:0},
+  bsp:[['x sin(x)',{},'Produkt aus Gerade und Welle'],
+       ['e^x / (x - 1)',{},'e-Funktion durch Gerade'],
+       ['ln(x) + wurzel(x)',{},'Summe zweier Arten'],
+       ['x e^(-x)',{},'ged\u00e4mpftes Wachstum'],
+       ['sin(x) / x',{},'L\u00fccke bei x = 0'],
+       ['wurzel(x) sin(x)',{},'Welle mit wachsender Amplitude'],
+       ['x^2 e^(-x^2)',{},'zwei Hochpunkte'],
+       ['a sin(b x) + c x',{a:2,b:2,c:0.5},'Welle auf einer Geraden']],
+  pruef:()=>null, okText:()=>''},
+
  grat:{name:'einfach gebrochen rationale Funktion', kurz:'gebrochen rational',
   hint:'Z\u00e4hler- und Nennergrad h\u00f6chstens 2, keine hebbare L\u00fccke.',
   std:'(x^2 - a)/(x - b)', par:{a:4,b:1},
@@ -901,7 +1295,7 @@ const ARTEN={
     return w.length?w.join(' '):null;},
   okText:A=>'Einfach gebrochen rational: Z\u00e4hlergrad '+gradN(A)+', Nennergrad '+A.dd+', keine hebbare L\u00fccke.'}
 };
-const ARTL=['lin','quad','pot','ganz','elem','grat','trig','expo'];
+const ARTL=['lin','quad','pot','ganz','elem','grat','trig','expo','log','wurz','frei'];
 /* Die beiden Arten mit Normalform statt Polynomen. */
 const istTX=k=>!!(ARTEN[k]&&ARTEN[k].tx);
 /* Die Periode als Vielfaches von pi, wenn es aufgeht - sonst als Dezimalzahl. */
@@ -919,7 +1313,7 @@ function perText(p){
    ============================================================================ */
 let D={v:1, art:'quad', reiter:1, form:'allg', dar:'fac', fontSize:15,
        terme:{}, params:{}, vorg:{}, fenster:null, snap:true,
-       set:{d1:false,d2:false,gd:false}};
+       ebase:'auto', set:{d1:false,d2:false,gd:false}};
 let cur=null, ast=null, pKey='', bereit=false, syncT=null;
 const art=()=>ARTEN[D.art];
 
@@ -961,28 +1355,41 @@ const FNAM={sin:'sin',cos:'cos',tan:'tan',asin:'asin',acos:'acos',atan:'atan',
  sqrt:'sqrt',wurzel:'wurzel',abs:'abs',betrag:'betrag'};
 /* Was eine Art rechnen kann, haengt von der Art ab: die beiden
    transzendenten koennen sin und e hoch x, die uebrigen nicht. */
+/* Welche Funktionsnamen stehen wirklich im Term? Nicht im Text suchen, sondern
+   den Zerleger fragen - er liest "a sin(b x)" als a mal sin, und genau das soll
+   auch hier gelten. Kommt der Zerleger nicht durch, liefert die Funktion null;
+   dann meldet der Rechenweg den eigentlichen Fehler. */
+function funkNamenIm(t){
+ try{ return (tokenize(t)||[]).filter(k=>k.t==='fn').map(k=>String(k.v).toLowerCase()); }
+ catch(e){ return null } }
+/* Welche Namen darf eine Art? Leere Menge heisst: gar keine. */
+const ART_FUNK={trig:['sin','cos'], expo:['exp'], log:['ln'], wurz:['sqrt']};
 function nochNicht(t,art){
  const a=art||D.art;
+ if(a==='frei')return null;                 /* dort ist alles erlaubt */
+ const namen=funkNamenIm(t);
  if(istTX(a)){
-  /* Erlaubt sind hier nur sin und cos (trig) bzw. exp (expo) - alles andere
-     bringt der Term-Zerleger zwar durch, die Normalform aber nicht. */
-  const erl=(a==='trig')?/^(sin|cos)$/:/^exp$/;
-  const alle=t.replace(/\s+/g,'').match(/[a-z]{2,6}(?=\()/gi)||[];
-  const fremd=alle.filter(n=>FNAM[n.toLowerCase()]&&!erl.test(n.toLowerCase()));
+  /* Erlaubt ist nur, was die Normalform dieser Art tragen kann. */
+  const erl=ART_FUNK[a]||[];
+  if(namen===null)return null;              /* Zerleger meldet den Fehler selbst */
+  const fremd=namen.filter(n=>erl.indexOf(n)<0);
   if(fremd.length)
-   return '\u201e'+fremd[0]+'\u201c geht bei dieser Funktionsart nicht \u2013 '+
-    (a==='trig'?'hier sind sin und cos m\u00f6glich.':'hier ist e hoch x m\u00f6glich.');
+   return '\u201e'+fremd[0]+'\u201c geht bei dieser Funktionsart nicht \u2013 hier '+
+    (erl.length>1?'sind '+erl.join(' und ')+' m\u00f6glich.':'ist '+erl[0]+' m\u00f6glich.')+
+    ' Mit \u201ebeliebige Funktion\u201c geht beides zusammen.';
   return null }
- const m=/([a-z]{2,6})\s*\(/i.exec(t.replace(/\s+/g,''));
- if(m&&FNAM[m[1].toLowerCase()])
-  return '\u201e'+FNAM[m[1].toLowerCase()]+'\u201c kennt dieses Werkzeug noch nicht \u2013 '+
-   'es rechnet mit Polynomen und Br\u00fcchen aus Polynomen. '+
-   'Im Funktionsplotter sind sin, cos, ln, e\u02e3 und Wurzeln schon m\u00f6glich.';
+ /* Die rationalen Arten rechnen mit Polynomen - jeder Funktionsname ist zu viel. */
+ if(namen&&namen.length)
+  return '\u201e'+namen[0]+'\u201c kennt diese Funktionsart nicht \u2013 '+
+   'sie rechnet mit Polynomen und Br\u00fcchen aus Polynomen. '+
+   'Mit \u201ebeliebige Funktion\u201c geht der Term.';
  if(/\u221a/.test(t))
-  return 'Das Wurzelzeichen kennt dieses Werkzeug noch nicht \u2013 im Funktionsplotter geht es schon.';
+  return 'Das Wurzelzeichen bitte als wurzel(\u2026) schreiben \u2013 '+
+   'und als Funktionsart \u201eWurzelfunktion\u201c oder \u201ebeliebige Funktion\u201c w\u00e4hlen.';
  if(/\^-?[a-z]/i.test(t.replace(/\s+/g,''))||/\^\([^)]*[a-z]/i.test(t.replace(/\s+/g,'')))
-  return 'Ein x oder ein Parameter im Exponenten geht hier noch nicht \u2013 '+
-   'Potenzen brauchen eine ganze Zahl als Hochzahl. Im Funktionsplotter sind a\u02e3 und e\u02e3 m\u00f6glich.';
+  return 'Ein x oder ein Parameter im Exponenten geht bei dieser Art nicht \u2013 '+
+   'Potenzen brauchen eine ganze Zahl als Hochzahl. '+
+   'Daf\u00fcr gibt es \u201eExponentialfunktion\u201c und \u201ebeliebige Funktion\u201c.';
  return null}
 
 function onTerm(){const t=$('term').value;D.terme[termKey()]=t;
@@ -1056,9 +1463,78 @@ function solve3(rows){const M=rows.map(c=>[...c.r,c.rhs]);
  return M.map((r,i)=>r[3]/r[i])}
 
 const F=(id,lab,std,step)=>({id,lab,std,step:step||0.5});
+/* " + 3" oder " \u2212 4" - nie "+ \u22124". */
+const plusMin=v=>(v<0?' '+MI+' ':' + ')+dec(Math.abs(v));
 const vg=id=>{const v=D.vorg[id];return v===undefined?null:v};
 
 const VORG={
+
+ /* ---- Logarithmus aus Asymptote und zwei Punkten --------------------- */
+ log:{
+  titel:'Asymptote und zwei Punkte',
+  felder:[F('lp',null,0),F('lx1',null,1),F('ly1',null,0),F('lx2',null,Math.E),F('ly2',null,1)],
+  bau(){const p=vg('lp'), x1=vg('lx1'), y1=vg('ly1'), x2=vg('lx2'), y2=vg('ly2'), notes=[];
+   if(!(x1>p+1e-9)||!(x2>p+1e-9))
+    return{err:'Beide Punkte m\u00fcssen rechts von der Asymptote liegen \u2013 '+
+      'links davon ist die Funktion nicht definiert.'};
+   if(Math.abs(x1-x2)<1e-9)return{err:'Die beiden Punkte brauchen verschiedene <i>x</i>-Werte.'};
+   const l1=Math.log(x1-p), l2=Math.log(x2-p);
+   if(Math.abs(l1-l2)<1e-12)return{err:'Aus diesen beiden Punkten l\u00e4sst sich <i>a</i> nicht bestimmen.'};
+   const a=(y1-y2)/(l1-l2), d=y1-a*l1;
+   if(!(Math.abs(a)>1e-9))return{err:'Beide Punkte liegen gleich hoch \u2013 das ergibt keine Logarithmusfunktion.'};
+   notes.push('Die senkrechte Asymptote <i>x</i> = '+dec(p)+' steht in der Klammer: '+
+     'ln(<i>x</i> '+(p>0?MI:'+')+' '+dec(Math.abs(p))+').');
+   notes.push('Die beiden Punkte geben zwei Gleichungen: <i>a</i>\u00b7ln('+dec(x1-p)+') + <i>d</i> = '+
+     dec(y1)+' und <i>a</i>\u00b7ln('+dec(x2-p)+') + <i>d</i> = '+dec(y2)+'.');
+   notes.push('Die Asymptote selbst steht nicht in der Rechnung \u2013 sie ist schon eingesetzt: '+
+     'statt <i>x</i> wird jeweils <i>x</i> '+MI+' '+dec(p)+' genommen.');
+   notes.push('Zieht man sie voneinander ab, f\u00e4llt <i>d</i> weg: '+
+     '<i>a</i> = ('+dec(y1)+' '+(y2>=0?MI:'+')+' '+dec(Math.abs(y2))+') / (ln('+dec(x1-p)+
+     ') '+MI+' ln('+dec(x2-p)+')) = '+dec(a)+'.');
+   notes.push('Eingesetzt folgt <i>d</i> = '+dec(y1)+' '+MI+' '+dec(a)+'\u00b7ln('+dec(x1-p)+') = '+dec(d)+'.');
+   return{W:{k:d, a, b:1, c:-p}, notes}},
+  griffe(){const p=vg('lp');
+   return[{id:'A', x:vg('lx1'), y:vg('ly1'), k:'p', dr:1, xy:['lx1','ly1']},
+          {id:'B', x:vg('lx2'), y:vg('ly2'), k:'p', dr:1, xy:['lx2','ly2']},
+          {id:'p', x:p, y:0, k:'e', dr:1, setz:x=>({lp:x})}]},
+  bedien(){return '<div class="grp"><h3>Asymptote und zwei Punkte</h3>'+
+    '<div class="zeile"><label>senkrechte Asymptote <i>x</i> = <input id="v_lp" type="number" step="0.5"></label></div>'+
+    '<div class="zeile"><label><i>A</i>(<input id="v_lx1" type="number" step="0.5">'+
+    ' | <input id="v_ly1" type="number" step="0.5">)</label>'+
+    '<label><i>B</i>(<input id="v_lx2" type="number" step="0.5">'+
+    ' | <input id="v_ly2" type="number" step="0.5">)</label></div>'+
+    '<p class="hint">Der Term entsteht als <i>a</i>\u00b7ln(<i>x</i> \u2212 <i>p</i>) + <i>d</i>. '+
+    'Ein Faktor vor dem <i>x</i> w\u00e4re \u00fcberfl\u00fcssig: ln(<i>b</i>\u00b7<i>x</i>) = '+
+    'ln(<i>x</i>) + ln(<i>b</i>) verschiebt nur nach oben, und das tut <i>d</i> schon.</p></div>'},
+  hint:'Vorgegeben wird die senkrechte Asymptote und zwei Punkte des Graphen.'},
+
+ /* ---- Wurzel aus Randpunkt und einem weiteren Punkt ------------------- */
+ wurz:{
+  titel:'Randpunkt und ein Punkt',
+  felder:[F('wp',null,0),F('wq',null,0),F('wx1',null,4),F('wy1',null,2)],
+  bau(){const p=vg('wp'), q=vg('wq'), x1=vg('wx1'), y1=vg('wy1'), notes=[];
+   if(!(x1>p+1e-9))
+    return{err:'Der Punkt muss rechts vom Randpunkt liegen \u2013 links davon gibt es die Wurzel nicht.'};
+   const w=Math.sqrt(x1-p);
+   const a=(y1-q)/w;
+   if(!(Math.abs(a)>1e-9))
+    return{err:'Der Punkt liegt genauso hoch wie der Randpunkt \u2013 das ergibt eine waagrechte Gerade.'};
+   notes.push('Der Randpunkt <i>R</i>('+dec(p)+' | '+dec(q)+') legt die Verschiebung fest: '+
+     'wurzel(<i>x</i> '+(p>0?MI:'+')+' '+dec(Math.abs(p))+')'+plusMin(q)+'.');
+   notes.push('Den Punkt einsetzen: <i>a</i>\u00b7\u221a('+dec(x1)+' '+(p>0?MI:'+')+' '+
+     dec(Math.abs(p))+')'+plusMin(q)+' = '+dec(y1)+', also <i>a</i>\u00b7'+dec(w)+' = '+dec(y1-q)+'.');
+   notes.push('Daraus <i>a</i> = '+dec(y1-q)+' / '+dec(w)+' = '+dec(a)+'.');
+   return{W:{k:q, a, b:1, c:-p}, notes}},
+  griffe(){return[{id:'R', x:vg('wp'), y:vg('wq'), k:'e', dr:1, xy:['wp','wq']},
+          {id:'A', x:vg('wx1'), y:vg('wy1'), k:'p', dr:1, xy:['wx1','wy1']}]},
+  bedien(){return '<div class="grp"><h3>Randpunkt und ein Punkt</h3>'+
+    '<div class="zeile"><label>Randpunkt <i>R</i>(<input id="v_wp" type="number" step="0.5">'+
+    ' | <input id="v_wq" type="number" step="0.5">)</label></div>'+
+    '<div class="zeile"><label>Punkt <i>A</i>(<input id="v_wx1" type="number" step="0.5">'+
+    ' | <input id="v_wy1" type="number" step="0.5">)</label></div>'+
+    '<p class="hint">Der Term entsteht als <i>a</i>\u00b7wurzel(<i>x</i> \u2212 <i>p</i>) + <i>q</i> \u2013 '+
+    'die Grundfunktion \u221a<i>x</i>, verschoben zum Randpunkt und mit <i>a</i> gestreckt.</p></div>'},
+  hint:'Vorgegeben wird der Randpunkt und ein weiterer Punkt des Graphen.'},
 
  /* ---- Welle aus Amplitude, Periode, Mittellinie und Verschiebung ----- */
  trig:{
@@ -1634,6 +2110,8 @@ function ganzZeigen(){
 const VSTD={
  lin:{ax:-2,ay:-1,bx:2,by:3},
  trig:{tA:2,tP:2*Math.PI,tM:0,tV:0},
+ log:{lp:0,lx1:1,ly1:0,lx2:Math.E,ly2:1},
+ wurz:{wp:0,wq:0,wx1:4,wy1:2},
  expo:{eAs:0,ex1:0,ey1:1,ex2:2,ey2:4},
  quad:{allg:{ax:-1,ay:0,bx:1,by:-4,cx:3,cy:0},
        null:{z1:-1,z2:3,a:1,via:'a',px:1,py:-4,wrand:-4},
@@ -1667,16 +2145,22 @@ let letzteVorg=null;
 
 function rechne(){
  if(D.reiter===1){ if(!ast)return null;
+  /* Beliebige Terme gehen weder durch den Polynomkern noch durch eine
+     Normalform - sie werden im Fenster numerisch untersucht. */
+  if(D.art==='frei'){
+   try{ const P={}; for(const p of ast.params)P[p]=parStd(p).v;
+    const A=analyzeFrei(ast.e,P,W2());
+    $('err1').textContent=A.frei.fehler||'';
+    return A }
+   catch(e){ $('err1').textContent=e.message; return null } }
   /* Sinus und e hoch x gehen nicht durch den rationalen Kern - sie bekommen
      ihre eigene Normalform, aus der sich alles exakt ablesen laesst. */
   if(istTX(D.art)){
    try{ const P={}; for(const p of ast.params)P[p]=parStd(p).v;
-    const W=D.art==='trig'?normTrig(ast.e,P):normExp(ast.e,P);
-    if(!W)throw new Error(D.art==='trig'
-     ?'Der Term l\u00e4sst sich nicht auf a\u00b7sin(b\u00b7x + c) + d bringen.'
-     :'Der Term l\u00e4sst sich nicht auf a\u00b7e^(b\u00b7x) + c bringen.');
+    const W=txNorm(D.art,ast.e,P);
+    if(!W)throw new Error('Der Term l\u00e4sst sich nicht auf '+TXFORM[D.art]+' bringen.');
     $('err1').textContent='';
-    return D.art==='trig'?analyzeTrig(W,W2()):analyzeExp(W,W2()) }
+    return txAnalyse(D.art,W) }
    catch(e){ $('err1').textContent=e.message; return null } }
   try{const P={};for(const p of ast.params)P[p]=parStd(p).v;
    const r=ev(ast.e,P);
@@ -1685,13 +2169,42 @@ function rechne(){
   catch(e){$('err1').textContent=e.message;return null}}
  const V=VORG[D.art];if(!V)return null;
  const b=V.bau();letzteVorg=b;
- if(istTX(D.art))return b.err?null:(D.art==='trig'?analyzeTrig(b.W,W2()):analyzeExp(b.W,W2()));
+ if(istTX(D.art))return b.err?null:txAnalyse(D.art,b.W);
  return b.err?null:analyze(b.n,b.d)}
+/* Welche Normalform gehoert zu welcher Art - an einer Stelle, damit eine neue
+   Art nicht an drei Stellen nachgetragen werden muss. */
+const TXFORM={trig:'a\u00b7sin(b\u00b7x + c) + d', expo:'a\u00b7e^(b\u00b7x) + c',
+              log:'a\u00b7ln(b\u00b7x + c) + d', wurz:'a\u00b7wurzel(b\u00b7x + c) + d'};
+function txNorm(art,e,P){
+ return art==='trig'?normTrig(e,P)
+      : art==='expo'?normExp(e,P)
+      : art==='log' ?normG(e,P,'ln')
+      : art==='wurz'?normG(e,P,'sqrt') : null }
+function txAnalyse(art,W){
+ return art==='trig'?analyzeTrig(W,W2())
+      : art==='expo'?analyzeExp(W,W2())
+      : art==='log' ?analyzeLog(W) : analyzeWurz(W) }
+
 /* Das sichtbare Fenster - danach richtet sich, welche Nullstellen und
    Extrema gezeigt werden. Bei sin sind es unendlich viele. */
 function W2(){ return {x0:W.x0, x1:W.x1} }
 
+/* Aus der gezeigten Schreibweise wieder einen Term machen, den dieses
+   Werkzeug selbst lesen kann: Hochzahlen als ^(...), die Wurzel als
+   wurzel(...), Minus und Malpunkt als gewoehnliche Zeichen. */
+function klartext(h){
+ return String(h)
+  .replace(/\u221a<span class="rad">([\s\S]*?)<\/span>/g,'wurzel($1)')
+  .replace(/<sup>([\s\S]*?)<\/sup>/g,(m,t)=>'^('+t.replace(/<[^>]+>/g,'')+')')
+  .replace(/<[^>]+>/g,'')
+  .replace(/\u2212/g,'-').replace(/\u00b7/g,'*')
+  .replace(/\s+/g,' ').trim() }
 function termText(){
+ if(!cur)return '';
+ /* Sinus, e-Funktion, ln und Wurzel haben keinen Zaehler und keinen Nenner -
+    ihr Term steht nur in der Anzeige. */
+ if(cur.frei)return astStr(cur.frei.ast,0,0);
+ if(cur.tx)return klartext(txTerm(cur.tx,0));
  if(D.dar==='sch'){const t=alsScheitel(cur,0);if(t)return t.replace(/<[^>]+>/g,'')}
  return D.dar==='fac'?factorStr(cur.n,cur.d,0):expStr(cur.n,cur.d,0)}
 
@@ -1699,13 +2212,21 @@ function zeigeErgebnis(){const A=cur;
  if(!A){$('tout').innerHTML='<span style="color:var(--mut)">\u2013</span>';
   $('tsub').innerHTML='';$('props').innerHTML='';$('status').innerHTML='';return}
  const lab='<i>f</i>(<i>x</i>) = ';
+ if(A.frei){ freiArtZeigen(A); return }
  if(A.tx){ $('tout').innerHTML=lab+txTerm(A.tx,1); $('tsub').innerHTML=txSub(A.tx);
   $('dSch').hidden=true; for(const i of ['dFac','dExp'])$(i).hidden=true;
+  /* Die Wahl der Basis gibt es nur bei der Exponentialfunktion. */
+  const zeigB=A.tx.art==='expo'&&!A.tx.konst;
+  $('dBas').hidden=!zeigB; $('dEul').hidden=!zeigB;
+  if(zeigB){const bf=istBForm(A.tx);
+   $('dBas').classList.toggle('on',bf); $('dEul').classList.toggle('on',!bf);
+   $('dBas').innerHTML='Basis '+dec(Math.exp(A.tx.b))}
   const Ar0=art(), w0=Ar0.pruef(A);
   $('status').innerHTML=w0?`<p class="stat no">Das passt nicht zur gew\u00e4hlten Funktionsart (${Ar0.name}): ${w0}</p>`
    :`<p class="stat ok">${Ar0.okText(A)}</p>`;
   txProps(A); return }
  for(const i of ['dFac','dExp'])$(i).hidden=false;
+ $('dBas').hidden=true; $('dEul').hidden=true;
  const sch=alsScheitel(A,1);
  $('dSch').hidden=!sch;
  if(D.dar==='sch'&&!sch)D.dar='fac';
@@ -1776,6 +2297,9 @@ function zeigeErgebnis(){const A=cur;
 /* ---------------------------------------------------------------------------
    Term und Eigenschaften der transzendenten Arten.
    --------------------------------------------------------------------------- */
+/* Ein Wurzelzeichen mit Ueberstrich - das Zeichen allein laesst offen, wie
+   weit die Wurzel reicht. */
+const wz=inner=>'\u221a<span class="rad">'+inner+'</span>';
 /* Eine Zahl im Term: 1 und -1 vor einem Faktor entfallen. */
 const txZ=(v,vor)=>{ const a=Math.abs(v);
  if(vor&&Math.abs(a-1)<1e-12)return v<0?MI:'';
@@ -1796,11 +2320,22 @@ function txTerm(T,gross){
   let t=txZ(T.a,1)+'sin('+txArg(T.b,T.c)+')';
   if(Math.abs(T.k)>1e-12)t+=' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k));
   return t }
+ if(T.art==='log'||T.art==='wurz'){
+  if(T.konst)return dec(T.konstWert!==undefined?T.konstWert:T.k);
+  let t=txZ(T.a,1)+(T.art==='log'?'ln('+txArg(T.b,T.c)+')':wz(txArg(T.b,T.c)));
+  if(Math.abs(T.k)>1e-12)t+=' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k));
+  return t }
  if(T.konst)return dec(T.konstWert!==undefined?T.konstWert:T.k);
- let t=txZ(T.a,1)+'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':
-   Math.abs(T.b+1)<1e-12?MI+'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>';
+ let t=istBForm(T)?qTerm(T):eTerm(T);
  if(Math.abs(T.k)>1e-12)t+=' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k));
  return t}
+/* a\u00b7e^(bx) - die Form, in der man ableitet. */
+const eTerm=T=>txZ(T.a,1)+'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':
+   Math.abs(T.b+1)<1e-12?MI+'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>';
+/* a\u00b7q^x - die Form, in der die Aufgabe meist dasteht. Zwischen Zahl und
+   Zahl muss ein Malpunkt stehen, sonst liest man 4 und 0,607 als 40,607. */
+function qTerm(T){ const q=Math.exp(T.b), vor=txZ(T.a,1);
+ return vor+(vor&&vor!==MI?'\u00b7':'')+dec(q)+'<sup><i>x</i></sup>' }
 /* Die zweite Zeile: dieselbe Funktion in der anderen ueblichen Schreibweise. */
 function txSub(T){
  const lab='<i>f</i>(<i>x</i>) = ';
@@ -1820,18 +2355,158 @@ function txSub(T){
   return '<small>Verschobene Form</small>'+lab+txZ(T.a,1)+'sin('+txZ(T.b,1)+
    '(<i>x</i> '+(v<0?'+':MI)+' '+dec(Math.abs(v))+'))'+
    (Math.abs(T.k)>1e-12?' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k)):'') }
+ if(T.art==='log'){
+  if(T.konst)return '';
+  /* ln(b\u00b7x) = ln(x) + ln(b): der Faktor im Inneren verschiebt nur nach oben.
+     Das sieht man dem Term nicht an - darum die zweite Zeile. */
+  if(Math.abs(T.b-1)>1e-12&&T.b>0&&Math.abs(T.c)<1e-12){
+   const d=T.a*Math.log(T.b), g=T.k+d;
+   /* Steht vor dem ln keine Zahl und dahinter nichts, ist der Summand genau
+      ln(b) - und so soll er auch dastehen, nicht als Dezimalzahl. */
+   const genau=Math.abs(T.a-1)<1e-12&&Math.abs(T.k)<1e-12;
+   const summand=genau?' + ln('+dec(T.b)+')'
+    :(Math.abs(g)>1e-12?' '+(g<0?MI:'+')+' '+dec(Math.abs(g)):'');
+   return '<small>Ausgerechnet mit ln(<i>b</i>\u00b7<i>x</i>) = ln(<i>x</i>) + ln(<i>b</i>)</small>'+lab+
+    txZ(T.a,1)+'ln(<i>x</i>)'+summand+
+    ' <small>also nur um '+dec(d)+' nach oben verschoben</small>' }
+  return '' }
+ if(T.art==='wurz'){
+  if(T.konst)return '';
+  /* wurzel(b\u00b7x + c) = wurzel(b)\u00b7wurzel(x + c/b) fuer b > 0: der Faktor im
+     Inneren wirkt wie eine Streckung nach oben. */
+  if(Math.abs(T.b-1)>1e-12&&T.b>0){
+   const f=T.a*Math.sqrt(T.b), v=T.c/T.b;
+   return '<small>Ausgerechnet mit '+wz('<i>b</i>\u00b7<i>x</i>')+' = '+wz('<i>b</i>')+'\u00b7'+wz('<i>x</i>')+'</small>'+lab+
+    txZ(f,1)+wz('<i>x</i>'+(Math.abs(v)<1e-12?'':(v<0?' '+MI+' ':' + ')+dec(Math.abs(v))))+
+    (Math.abs(T.k)>1e-12?' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k)):'') }
+  return '' }
  if(T.konst)return '';
- /* a\u00b7q^x statt a\u00b7e^(bx) - so steht es im Schulbuch beim Wachstum */
+ /* Immer die jeweils andere Schreibweise - damit beide nebeneinander stehen. */
  const q=Math.exp(T.b);
  if(Math.abs(q-1)<1e-9)return '';
- /* Zwischen 4 und 0,607 muss ein Malzeichen stehen - sonst liest man 40,607. */
+ if(istBForm(T))
+  return '<small>Mit der Basis e: q<sup><i>x</i></sup> = e<sup>ln(q)\u00b7<i>x</i></sup></small>'+lab+eTerm(T)+
+   (Math.abs(T.k)>1e-12?' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k)):'');
  const vor=txZ(T.a,1);
  return '<small>Mit der Basis q = e<sup>b</sup></small>'+lab+vor+(vor&&vor!==MI?'\u00b7':'')+
   dec(q)+'<sup><i>x</i></sup>'+
   (Math.abs(T.k)>1e-12?' '+(T.k<0?MI:'+')+' '+dec(Math.abs(T.k)):'')}
 
+/* Die Eigenschaften von k + a*ln(bx + c) bzw. k + a*wurzel(bx + c).
+   Beide haben einen Rand statt eines vollen Definitionsbereichs, beide sind
+   streng monoton und haben weder Extrem- noch Wendepunkte - der Unterschied
+   steckt im Rand: der Logarithmus laeuft dort ins Unendliche, die Wurzel hat
+   einen Punkt. */
+function gProps(A,rows){
+ const T=A.tx, log=T.art==='log', lab='<i>f</i>(<i>x</i>) = ';
+ const inner=txArg(T.b,T.c), g=t=>log?('ln('+t+')'):wz(t);
+ if(T.konst){
+  rows.push(['Definitionsmenge','<i>D</i> = \u211d']);
+  rows.push(['Term',isFinite(T.konstWert)
+    ?'konstant: <i>f</i>(<i>x</i>) = '+dec(T.konstWert)
+    :'nicht definiert \u2013 '+(log?'der Logarithmus braucht ein positives Argument.'
+                                  :'unter der Wurzel steht eine negative Zahl.')]);
+  return }
+ const x0=T.x0, r=T.rechts;
+ /* Beim Logarithmus gehoert der Rand nicht dazu (ln 0 gibt es nicht),
+    bei der Wurzel schon (wurzel(0) = 0). */
+ rows.push(['Definitionsmenge', r
+   ? '<i>D</i> = '+(log?']':'[')+dec(x0)+'; +\u221e['
+   : '<i>D</i> = ]'+MI+'\u221e; '+dec(x0)+(log?'[':']')]);
+ rows.push(['Wertemenge', log
+   ? '<i>W</i> = \u211d <small>der Logarithmus nimmt jeden Wert an</small>'
+   : (T.a>0?'<i>W</i> = ['+dec(T.k)+'; +\u221e[':'<i>W</i> = ]'+MI+'\u221e; '+dec(T.k)+']')+
+     ' <small>kleinster bzw. gr\u00f6\u00dfter Wert am Rand</small>']);
+ if(log){
+  rows.push(['Senkrechte Asymptote','<i>x</i> = '+dec(x0)+
+    ' <small>dort geht der Graph nach '+((T.a>0)===r?MI+'\u221e':'+\u221e')+'</small>']);
+ }else{
+  rows.push(['Randpunkt','('+dec(x0)+' | '+dec(T.k)+')'+
+    ' <small>der Graph beginnt hier mit senkrechter Tangente</small>']);
+ }
+ rows.push(['Verhalten f\u00fcr <i>x</i> \u2192 '+(r?'+\u221e':MI+'\u221e'),
+   (T.a>0?'+\u221e':MI+'\u221e')+' <small>'+(log
+     ?'der Logarithmus w\u00e4chst unbeschr\u00e4nkt, aber immer langsamer'
+     :'die Wurzel w\u00e4chst unbeschr\u00e4nkt, aber immer langsamer')+'</small>']);
+ rows.push(['Nullstellen', A.zeros.length
+   ? '<i>x</i> = '+dec(A.zeros[0].x)+' <small>genau eine, denn '+(log?'ln':'die Wurzel')+
+     ' ist streng monoton</small>'
+   : 'keine <small>der Graph erreicht die x-Achse nicht \u2013 er bleibt ganz '+
+       (T.k>0?'oberhalb':'unterhalb')+'</small>']);
+ rows.push(['Schnittpunkt mit der <i>y</i>-Achse', A.y0===null
+   ? 'keiner <small>x = 0 liegt nicht in D</small>'
+   : '<i>S<sub>y</sub></i>(0 | '+dec(A.y0)+')']);
+ rows.push(['Symmetrie','weder achsensymmetrisch zur <i>y</i>-Achse noch '+
+   'punktsymmetrisch zum Ursprung <small>schon der Definitionsbereich liegt nur auf einer Seite</small>']);
+ if(SET().d1){
+  rows.push(['1. Ableitung', log
+    ? '<i>f</i>\u2032(<i>x</i>) = '+fr(txZ(T.a*T.b,0), inner)
+    : '<i>f</i>\u2032(<i>x</i>) = '+fr(txZ(T.a*T.b,0), '2'+wz(inner))]);
+  rows.push(['Monotonie',(T.steigt?'streng monoton steigend':'streng monoton fallend')+
+    ' <small>in ganz D \u2013 f\u2032 hat dort immer dasselbe Vorzeichen</small>']);
+  rows.push(['Extrempunkte', log
+    ? 'keine <small>f\u2032 wird nie 0</small>'
+    : 'keine im Inneren von D <small>der '+(T.a>0?'kleinste':'gr\u00f6\u00dfte')+
+      ' Wert wird am Rand ('+dec(x0)+' | '+dec(T.k)+') angenommen</small>']) }
+ else {
+  rows.push(['Monotonie',(T.steigt?'streng monoton steigend':'streng monoton fallend')+
+    ' <small>in ganz D</small>']) }
+ if(SET().d2){
+  rows.push(['2. Ableitung', log
+    ? '<i>f</i>\u2033(<i>x</i>) = '+fr(txZ(-T.a*T.b*T.b,0), '('+inner+')\u00b2')
+    : '<i>f</i>\u2033(<i>x</i>) = '+fr(txZ(-T.a*T.b*T.b,0), '4'+wz('('+inner+')\u00b3'))]);
+  rows.push(['Kr\u00fcmmung',(T.a>0?'rechtsgekr\u00fcmmt':'linksgekr\u00fcmmt')+
+    ' <small>f\u2033 hat in ganz D dasselbe Vorzeichen</small>']);
+  rows.push(['Wendepunkte','keine']) }
+}
+/* Term, Ableitungen und was im Fenster gefunden wurde.
+   Nicht freiZeigen nennen - so heisst schon die Anzeige der freien
+   Koeffizienten im zweiten Reiter. */
+function freiArtZeigen(A){
+ const F=A.frei, lab='<i>f</i>(<i>x</i>) = ';
+ for(const i of ['dFac','dExp','dSch','dBas','dEul'])$(i).hidden=true;
+ $('tout').innerHTML=lab+astStr(F.ast,1,0);
+ $('tsub').innerHTML='';
+ $('status').innerHTML=F.fehler
+  ? `<p class="stat no">${F.fehler} \u2013 Nullstellen und der Graph gehen trotzdem.</p>`
+  : `<p class="stat ok">Beliebiger Term \u2013 im Fenster von ${dec(F.fen.x0)} bis ${dec(F.fen.x1)} untersucht. `+
+    `Die Werte sind N\u00e4herungen.</p>`;
+ const rows=[], um=' <small>im gezeigten Fenster, N\u00e4herung</small>';
+ const pkt=(p,n)=>`<i>${n}</i>(${dec(p.x)} | ${dec(p.y)})`;
+ const teile=[];
+ if(F.pole.length)teile.push('Polstellen bei <i>x</i> = '+F.pole.map(x=>dec(x)).join('; '));
+ if(F.loch&&F.loch.length)teile.push('hebbare L\u00fccken bei <i>x</i> = '+F.loch.map(p=>dec(p.x)).join('; '));
+ if(F.rand.length)teile.push('Rand des Definitionsbereichs bei <i>x</i> = '+F.rand.map(x=>dec(x)).join('; '));
+ rows.push(['Definitionsmenge', teile.length
+   ? 'nicht \u00fcberall \u2013 '+teile.join(', ')+um
+   : 'im Fenster \u00fcberall definiert'+um]);
+ if(F.loch&&F.loch.length)
+  rows.push(['Hebbare L\u00fccken',F.loch.map(p=>
+    'Loch im Graphen bei ('+dec(p.x)+' | '+dec(p.y)+') <small>beide Seiten laufen auf denselben Wert zu</small>'
+   ).join('<br>')]);
+ rows.push(['Nullstellen', A.zeros.length
+   ? A.zeros.map(z=>'<i>x</i> = '+dec(z.x)).join('; ')+um : 'keine'+um]);
+ rows.push(['Schnittpunkt mit der <i>y</i>-Achse', A.y0===null
+   ? 'keiner <small>x = 0 liegt nicht im Fenster oder nicht in D</small>'
+   : '<i>S<sub>y</sub></i>(0 | '+dec(A.y0)+')']);
+ if(SET().d1&&F.a1){
+  rows.push(['1. Ableitung','<i>f</i>\u2032(<i>x</i>) = '+astStr(F.a1,1,0)+
+    ' <small>mit Produkt-, Quotienten- und Kettenregel gebildet</small>']);
+  rows.push(['Extrempunkte', A.ext.length
+    ? A.ext.map(p=>p.t==='S'
+       ? '<small>Terrassenpunkt</small> ('+dec(p.x)+' | '+dec(p.y)+')'
+       : '<small>'+(p.t==='H'?'Hochpunkt':'Tiefpunkt')+'</small> '+pkt(p,p.t)).join('<br>')+um
+    : 'keine'+um]) }
+ if(SET().d2&&F.a2){
+  rows.push(['2. Ableitung','<i>f</i>\u2033(<i>x</i>) = '+astStr(F.a2,1,0)]);
+  rows.push(['Wendepunkte', A.wp.length
+    ? A.wp.map(p=>pkt(p,'W')).join('<br>')+um : 'keine'+um]) }
+ $('props').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('') }
+
 function txProps(A){
  const T=A.tx, rows=[], lab='<i>f</i>(<i>x</i>) = ';
+ if(T.art==='log'||T.art==='wurz'){ gProps(A,rows); 
+  $('props').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join(''); return }
  rows.push(['Definitionsmenge','<i>D</i> = \u211d']);
  if(T.art==='trig'){
   const u=T.k-Math.abs(T.a), o=T.k+Math.abs(T.a);
@@ -1872,7 +2547,7 @@ function txProps(A){
   rows.push(['Waagrechte Asymptote','<i>y</i> = '+dec(T.k)+
     ' <small>f\u00fcr x \u2192 '+(T.b>0?MI+'\u221e':'+\u221e')+'</small>']);
   rows.push(['Wachstumsfaktor','<i>q</i> = e<sup>'+dec(T.b)+'</sup> = '+dec(q)+
-    ' <small>je Schritt um 1 nach rechts '+(q>1?'mal':'mal')+' '+dec(q)+'</small>']);
+    ' <small>je Schritt um 1 nach rechts mal '+dec(q)+'</small>']);
   rows.push(['Verhalten',(T.waechst?'streng monoton steigend':'streng monoton fallend')+
     ' <small>'+expoArt(T)+'</small>']);
   rows.push([q<1?'Halbwertszeit':'Verdopplungszeit',
@@ -1883,20 +2558,44 @@ function txProps(A){
     :'keine <small>'+(Math.abs(T.k)<1e-12?'e<sup>bx</sup> wird nie 0'
       :'der Graph bleibt ganz '+(T.k>0?'oberhalb':'unterhalb')+' der x-Achse')+'</small>']);
   rows.push(['Schnittpunkt mit der <i>y</i>-Achse','<i>S<sub>y</sub></i>(0 | '+dec(A.y0)+')']);
+  /* In der b-Form lautet die Ableitung a\u00b7ln(q)\u00b7q^x - genau die Regel, die
+     im Unterricht zur e-Funktion hinfuehrt. */
+  const bf=istBForm(T);
+  const abl=f=>{
+   if(!bf) return txZ(T.a*Math.pow(T.b,f),1)+
+     'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>';
+   /* In der q-Form ist a der ganze Zahlenfaktor - ln(q)^n kommt dazu, nicht
+      noch einmal als Zahl. */
+   const vor=txZ(T.a,1);
+   const log=f?'ln('+dec(q)+')'+(f>1?'<sup>'+f+'</sup>':''):'';
+   return vor+(vor&&vor!==MI&&log?'\u00b7':'')+log+(log?'\u00b7':'')+
+     dec(q)+'<sup><i>x</i></sup>' };
   if(SET().d1){
-   rows.push(['1. Ableitung','<i>f</i>\u2032(<i>x</i>) = '+txZ(T.a*T.b,1)+
-     'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>'+
-     ' <small>dieselbe Gestalt \u2013 die e-Funktion bleibt beim Ableiten erhalten</small>']);
+   rows.push(['1. Ableitung','<i>f</i>\u2032(<i>x</i>) = '+abl(1)+
+     ' <small>'+(bf?'die Ableitung von q<sup>x</sup> ist ln(q)\u00b7q<sup>x</sup>'
+                   :'dieselbe Gestalt \u2013 die e-Funktion bleibt beim Ableiten erhalten')+'</small>']);
    rows.push(['Extrempunkte','keine <small>f\u2032 wird nie 0</small>']) }
   if(SET().d2){
-   rows.push(['2. Ableitung','<i>f</i>\u2033(<i>x</i>) = '+txZ(T.a*T.b*T.b,1)+
-     'e<sup>'+(Math.abs(T.b-1)<1e-12?'<i>x</i>':txZ(T.b,1)+'<i>x</i>')+'</sup>']);
+   rows.push(['2. Ableitung','<i>f</i>\u2033(<i>x</i>) = '+abl(2)]);
    rows.push(['Kr\u00fcmmung',(T.a>0?'linksgekr\u00fcmmt':'rechtsgekr\u00fcmmt')+
      ' <small>f\u2033 hat \u00fcberall dasselbe Vorzeichen</small>']);
    rows.push(['Wendepunkte','keine']) }
  }
  $('props').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}
 
+/* Ist die Basis q = e^b eine glatte Zahl? Dann stand sie so im Term und wird
+   auch so gezeigt. 2^x bleibt 2^x, e^x bleibt e^x. */
+function glatteBasis(q){
+ if(!isFinite(q)||q<=0)return false;
+ const r=Math.round(q*1000)/1000;
+ return Math.abs(q-r)<1e-9 && Math.abs(q-Math.E)>1e-6 };
+/* b-Form oder e-Form? 'auto' entscheidet nach der Basis, sonst der Umschalter. */
+function istBForm(T){
+ if(!T||T.art!=='expo'||T.konst)return false;
+ const q=Math.exp(T.b);
+ if(D.ebase==='b')return true;
+ if(D.ebase==='e')return false;
+ return glatteBasis(q) }
 /* Waechst eine e-Funktion ueber alle Grenzen oder laeuft sie auf eine
    Schranke zu? Mit Asymptote y \u2260 0 heisst das im Lehrplan beschraenktes
    Wachstum bzw. beschraenkte Abnahme. */
@@ -2057,7 +2756,7 @@ function malen(){ if(!cw)return;
    ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('x = '+lbl(p.x),px+5,22)}
   /* Die waagrechte Linie der beiden neuen Arten: Mittellinie der Welle
      bzw. Asymptote der e-Funktion. */
-  if(A.tx&&!A.tx.konst){
+  if(A.tx&&!A.tx.konst&&(A.tx.art==='trig'||A.tx.art==='expo')){
    const T=A.tx, yl=(T.art==='trig')?T.k:T.yAs;
    if(yl>=W.y0&&yl<=W.y1){ const py=Y(yl);
     ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(cw,py);ctx.stroke();
@@ -2081,11 +2780,16 @@ function malen(){ if(!cw)return;
   const br=[W.x0,...A.poles.map(p=>p.x).filter(x=>x>W.x0&&x<W.x1),W.x1];
   const plot=(g,c,w,name)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin='round';let lp=null;
    for(let i=0;i<br.length-1;i++){const a=br[i],b=br[i+1],n=Math.max(4,Math.ceil((X(b)-X(a))*1.5));
-    ctx.beginPath();
+    ctx.beginPath();let neuAn=true;
     for(let j=0;j<=n;j++){let x=a+(b-a)*j/n;
      if(j===0&&i>0)x=a+(b-a)*1e-7;if(j===n&&i<br.length-2)x=b-(b-a)*1e-7;
-     const y=g(x),py=isFinite(y)?Math.max(-6*ch,Math.min(7*ch,Y(y))):(y>0?-6*ch:7*ch);
-     j?ctx.lineTo(X(x),py):ctx.moveTo(X(x),py);
+     const y=g(x);
+     /* NaN heisst: hier ist die Funktion nicht definiert. Die Kurve setzt ab
+        und beginnt erst beim naechsten Punkt wieder - sonst entstuende am Rand
+        des Definitionsbereichs eine senkrechte Linie, die es nicht gibt. */
+     if(Number.isNaN(y)){neuAn=true;continue}
+     const py=isFinite(y)?Math.max(-6*ch,Math.min(7*ch,Y(y))):(y>0?-6*ch:7*ch);
+     if(neuAn){ctx.moveTo(X(x),py);neuAn=false}else ctx.lineTo(X(x),py);
      if(py>18&&py<ch-8&&X(x)<cw-30)lp=[X(x),py]}ctx.stroke()}
    if(name&&lp){ctx.fillStyle=c;ctx.font='italic 600 '+(fs+3)+'px "Times New Roman",serif';
     ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(name,lp[0]+4,lp[1]-4)}};
@@ -2095,17 +2799,39 @@ function malen(){ if(!cw)return;
   ctx.lineWidth=2;ctx.strokeStyle=COL.fn;
   for(const h of A.holes){ctx.beginPath();ctx.arc(X(h.x),Y(h.y),5,0,7);
    ctx.fillStyle=COL.cv;ctx.fill();ctx.stroke()}
+  /* Der Rand der Wurzel gehoert zum Definitionsbereich - also ein voller Punkt. */
+  if(A.tx&&A.tx.art==='wurz'&&!A.tx.konst){const T=A.tx;
+   ctx.fillStyle=COL.fn;ctx.beginPath();ctx.arc(X(T.x0),Y(T.k),5,0,7);ctx.fill();
+   ctx.font='600 '+(fs+.5)+'px -apple-system,sans-serif';ctx.textBaseline='bottom';
+   ctx.textAlign=X(T.x0)>cw-90?'right':'left';
+   ctx.fillText('('+dec(T.x0)+' | '+dec(T.k)+')',X(T.x0)+(X(T.x0)>cw-90?-9:9),Y(T.k)-7)}
   ctx.fillStyle=COL.ze;ctx.font='600 '+(fs+.5)+'px -apple-system,sans-serif';
   ctx.textAlign='center';ctx.textBaseline='bottom';
+  /* Beschriftungen duerfen sich nicht ueberdecken: was keinen Platz mehr
+     findet, bleibt weg. Der Punkt selbst wird immer gezeichnet. */
+  const belegt=[];
+  const passt=(px,py,t,ax,ab)=>{
+   const m=ctx.measureText(t);
+   /* Die echte Hoehe der Schrift, wo der Browser sie nennt - sonst geschaetzt.
+      Ringsum etwas Luft, damit zwei Beschriftungen sich nicht beruehren. */
+   const auf=m.actualBoundingBoxAscent||fs*0.8, unt=m.actualBoundingBoxDescent||fs*0.25;
+   const w=m.width+4, h=auf+unt+4;
+   const x=(ax==='right'?px-m.width:ax==='center'?px-m.width/2:px)-2;
+   const y=(ab==='bottom'?py-auf:ab==='middle'?py-(auf+unt)/2:py)-2;
+   if(belegt.some(b=>x<b.x+b.w&&b.x<x+w&&y<b.y+b.h&&b.y<y+h))return false;
+   belegt.push({x,y,w,h}); return true };
+  /* Text nur schreiben, wenn er frei steht. */
+  const txtFrei=(t,px,py)=>{ if(passt(px,py,t,ctx.textAlign,ctx.textBaseline))ctx.fillText(t,px,py) };
   for(const z of A.zeros){ctx.beginPath();ctx.arc(X(z.x),Y(0),5,0,7);ctx.fill();
-   ctx.fillText(rootTxt(z,2),X(z.x),Y(0)-(D.reiter===2?12:8))}
+   txtFrei(rootTxt(z,2),X(z.x),Y(0)-(D.reiter===2?12:8))}
   const mark=(x,y,t,hohl,oben,seite)=>{const px=X(x),py=Y(y);
    ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fillStyle=hohl?COL.cv:COL.fn;
    ctx.strokeStyle=COL.fn;ctx.lineWidth=2;ctx.fill();ctx.stroke();ctx.fillStyle=COL.fn;
+   if(!t)return;
    if(seite){const r=px>cw-130;ctx.textAlign=r?'right':'left';ctx.textBaseline='middle';
-    ctx.fillText(t,px+(r?-10:10),py);return}
+    txtFrei(t,px+(r?-10:10),py);return}
    ctx.textAlign=px>cw-90?'right':px<90?'left':'center';ctx.textBaseline=oben?'bottom':'top';
-   ctx.fillText(t,px,py+(oben?-9:9))};
+   txtFrei(t,px,py+(oben?-9:9))};
   ctx.font='600 '+(fs+.5)+'px -apple-system,sans-serif';
   if(SET().d1)for(const e of A.ext)
    mark(e.x,e.y,`${e.t==='H'?'H':e.t==='T'?'T':'TeP'}(${rootTxt(e,2)} | ${ptY(e.y,2)})`,0,e.t!=='T');
@@ -2363,11 +3089,17 @@ function reiterSetzen(r){D.reiter=r;
  neu();sync()}
 $('rT').onclick=()=>reiterSetzen(1);
 $('rE').onclick=()=>reiterSetzen(2);
+/* Aus Eigenschaften laesst sich kein beliebiger Term aufstellen - der
+   zweite Reiter verschwindet bei dieser Art ganz. */
+function reiterZeigen(){
+ const aus=!!art().frei;
+ $('rE').hidden=aus;
+ if(aus&&D.reiter===2)reiterSetzen(1) }
 $('art').onchange=()=>{D.art=$('art').value;D.vorg={};
  if(D.art==='lin')D.dar='exp';
  else if(!art().formen)D.dar='fac';
  else if(D.dar==='sch'&&D.art!=='quad')D.dar='fac';
- artSetzen();darZeigen();
+ artSetzen();darZeigen();reiterZeigen();
  if(D.reiter===2){vKey='';vorgBau()}sync()};
 $('term').addEventListener('input',()=>{onTerm();sync()});
 $('bsp').onchange=()=>{const e=art().bsp[$('bsp').value];if(!e)return;
@@ -2376,6 +3108,8 @@ $('snap').onchange=()=>{D.snap=$('snap').checked;sync()};
 $('dFac').onclick=()=>{D.dar='fac';darZeigen();sync()};
 $('dExp').onclick=()=>{D.dar='exp';darZeigen();sync()};
 $('dSch').onclick=()=>{D.dar='sch';darZeigen();sync()};
+$('dBas').onclick=()=>{D.ebase='b';zeigeErgebnis();sync()};
+$('dEul').onclick=()=>{D.ebase='e';zeigeErgebnis();sync()};
 function darMarken(){for(const[i,k]of[['dFac','fac'],['dExp','exp'],['dSch','sch']])
  $(i).classList.toggle('on',D.dar===k)}
 function darZeigen(){darMarken();zeigeErgebnis()}
@@ -2614,6 +3348,7 @@ addEventListener('message',e=>{const d=e.data;
 
 function neu(){cur=rechne();
  zeigeErgebnis();
+ reiterZeigen();
  if(D.reiter===2){vorgZeigen();
   $('notes').innerHTML=letzteVorg&&letzteVorg.err?`<p class="e">${letzteVorg.err}</p>`:
    ((letzteVorg&&letzteVorg.notes)||[]).map(n=>`<p>${n}</p>`).join('')+
