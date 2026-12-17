@@ -40,6 +40,32 @@
   #box{position:relative;flex:1 1 auto;min-height:0;background:#f4f7fb;border:1px solid #e6eaf0;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;}
   #msg{font-size:calc(var(--k)*12.5px);color:#475569;flex:none;padding:3px 10px 6px;min-height:1.3em;}
+
+  /* ---- Bild bearbeiten ----
+     Eigene Ebene ueber der Seite: das Bild braucht Platz, und waehrend man
+     den Ausschnitt zieht, soll kein Puzzleteil im Weg sein. */
+  #bearbBox{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);
+    display:flex;align-items:center;justify-content:center;padding:12px;}
+  #bearbKarte{background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.3);
+    display:flex;flex-direction:column;max-width:min(680px,96vw);max-height:94vh;overflow:hidden;}
+  #bearbKopf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e2e8f0;
+    font:800 calc(var(--k)*15px) -apple-system,sans-serif;color:#1f2430;flex:none;}
+  #bearbKopf .x{margin-left:auto;border:none;background:none;font-size:calc(var(--k)*22px);
+    line-height:1;color:#64748b;cursor:pointer;padding:0 4px;}
+  #bearbBuehne{flex:1 1 auto;overflow:auto;padding:10px;display:flex;align-items:center;
+    justify-content:center;background:#f1f5f9;min-height:140px;touch-action:none;}
+  #bearbCv{max-width:100%;border-radius:8px;box-shadow:0 2px 10px rgba(15,23,42,.14);display:block;}
+  #bearbReiter{display:flex;gap:4px;padding:8px 10px 0;flex-wrap:wrap;flex:none;}
+  #bearbReiter .btn.on{background:#2563eb;border-color:#2563eb;color:#fff;}
+  #bearbFelder{padding:8px 12px;min-height:calc(var(--k)*40px);flex:none;
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  #bearbFelder .reg{display:inline-flex;align-items:center;gap:6px;}
+  #bearbFelder input[type=range]{width:calc(var(--k)*130px);}
+  #bearbFelder b{font:700 calc(var(--k)*12.5px) -apple-system,sans-serif;min-width:calc(var(--k)*42px);
+    text-align:right;color:#1f2430;}
+  #bearbFuss{display:flex;align-items:center;gap:8px;padding:8px 12px 12px;border-top:1px solid #e2e8f0;flex:none;}
+  #bearbInfo{font:600 calc(var(--k)*12.5px) -apple-system,sans-serif;color:#64748b;flex:1 1 auto;}
+  #bearbInfo.warn{color:#b45309;}
   #msg.ok{color:#15803d;font-weight:700;} #msg.err{color:#b91c1c;font-weight:700;}
   body.nurBenutzen .tafelEdit{display:none!important;}
   body.nurBenutzen #bar{display:none;}
@@ -235,6 +261,7 @@
     <span class="sep"></span>
     <button class="btn" id="bBild" title="Bild oder PDF-Seite einfügen">🖼<span class="t"> Bild</span></button>
     <button class="btn" id="bMalen" title="Selbst zeichnen – noch einmal tippen beendet das Zeichnen">✏️<span class="t"> Zeichnen</span></button>
+    <button class="btn" id="bBearb" title="Bild zuschneiden, aufhellen, drehen">🎛️<span class="t"> Bearbeiten</span></button>
     <span id="malRow" style="display:none;gap:4px;align-items:center">
       <span class="farbe on" data-f="#1f2430" style="background:#1f2430"></span>
       <span class="farbe" data-f="#dc2626" style="background:#dc2626"></span>
@@ -260,6 +287,21 @@
     <span id="shotBtns" style="display:inline-flex;gap:5px"></span>
     <input type="file" id="fBild" accept="image/*,application/pdf" hidden>
   </div>
+
+  <div id="bearbBox" hidden><div id="bearbKarte">
+    <div id="bearbKopf">Bild bearbeiten<button class="x" id="bearbX" title="Schließen">×</button></div>
+    <div id="bearbBuehne"><canvas id="bearbCv"></canvas></div>
+    <div id="bearbReiter">
+      <button class="btn on" data-r="crop">✂️<span class="t"> Zuschneiden</span></button>
+      <button class="btn" data-r="farbe">🎨<span class="t"> Farbe</span></button>
+      <button class="btn" data-r="kontrast">◐<span class="t"> Kontrast</span></button>
+      <button class="btn" data-r="dreh">↻<span class="t"> Drehen</span></button>
+    </div>
+    <div id="bearbFelder"></div>
+    <div id="bearbFuss"><span id="bearbInfo"></span>
+      <button class="btn" id="bearbUndo" title="Alle Änderungen verwerfen">Zurücksetzen</button>
+      <button class="btn pri" id="bearbFertig">Fertig</button></div>
+  </div></div>
   <div id="bar2" hidden>
     <b id="b2t" style="font-size:calc(var(--k)*13px);color:#475569">Teile an die richtige Stelle schieben</b>
     <span class="grow"></span>
@@ -749,6 +791,208 @@ function bildNehmen(url){ const im=new Image();
     kleinBildBauen();
     bildLaden(()=>{ neu(); toast('Bild eingefügt – jetzt zerschneiden'); }); };
   im.onerror=()=>toast('Dieses Bild lässt sich nicht lesen'); im.src=url; }
+
+/* ---------- Bild bearbeiten ----------
+   Das Panel arbeitet auf einer eigenen Kopie in voller Größe. Zuschneiden und
+   Drehen ändern sie sofort; Farbe und Kontrast bleiben Werte und werden erst
+   eingerechnet, wenn es sein muss – würde jeder Reglerschritt gleich ins Bild
+   gerechnet, wäre es nach ein paar Zügen verwaschen.
+   Erst „Fertig“ schreibt das Ergebnis nach D.bild. */
+let bearbCan=null;                  /* Arbeitsstand, volle Größe */
+let bearbR='crop';                  /* offener Reiter */
+let bearbF={s:100,k:100,h:100};     /* Sättigung, Kontrast, Helligkeit in Prozent */
+let bearbRect=null;                 /* Ausschnitt in Bildpunkten */
+let bearbZug=null, bearbSk=1, bearbWeg=false;   /* bearbWeg: Schnitte gehen verloren */
+
+/* Dieselben Formeln wie die CSS-Filter saturate(), contrast() und brightness()
+   aus der Filter-Effects-Spezifikation, in dieser Reihenfolge angewandt. So
+   sieht das Ergebnis aus wie überall sonst, und die Vorschau stimmt, weil sie
+   durch dieselbe Funktion geht. */
+function bearbFilter(cv,f){
+ if(f.s===100&&f.k===100&&f.h===100) return cv;
+ const g=cv.getContext('2d'), d=g.getImageData(0,0,cv.width,cv.height), p=d.data;
+ const s=f.s/100, k=f.k/100, h=f.h/100;
+ const r0=0.213+0.787*s, r1=0.715-0.715*s, r2=0.072-0.072*s;
+ const g0=0.213-0.213*s, g1=0.715+0.285*s, g2=0.072-0.072*s;
+ const b0=0.213-0.213*s, b1=0.715-0.715*s, b2=0.072+0.928*s;
+ for(let i=0;i<p.length;i+=4){ const R=p[i], G=p[i+1], B=p[i+2];
+  let r=r0*R+r1*G+r2*B, q=g0*R+g1*G+g2*B, b=b0*R+b1*G+b2*B;
+  r=((r-127.5)*k+127.5)*h; q=((q-127.5)*k+127.5)*h; b=((b-127.5)*k+127.5)*h;
+  p[i]=r<0?0:r>255?255:r; p[i+1]=q<0?0:q>255?255:q; p[i+2]=b<0?0:b>255?255:b; }
+ g.putImageData(d,0,0); return cv; }
+
+/* Farbe und Kontrast fest ins Arbeitsbild rechnen und die Regler zurücksetzen –
+   immer bevor etwas anderes am Bild geschieht. */
+function bearbFestschreiben(){ if(!bearbCan) return;
+ if(bearbF.s===100&&bearbF.k===100&&bearbF.h===100) return;
+ bearbFilter(bearbCan,bearbF); bearbF={s:100,k:100,h:100}; }
+
+function bearbMalen(){ if(!bearbCan) return;
+ const cv=$('bearbCv'), W=bearbCan.width, H=bearbCan.height;
+ const platz=Math.min(560,($('bearbBuehne').clientWidth||480)-20);
+ /* Die Hoehe richtet sich nach dem Fenster: am iPad hochkant ist viel Platz,
+    auf einem flachen Bildschirm wenig. */
+ const hoch=Math.max(260,Math.min(520,Math.round(innerHeight*0.46)));
+ const k=Math.min(1, platz/W, hoch/H);
+ cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k)); bearbSk=k;
+ const g=cv.getContext('2d'); g.drawImage(bearbCan,0,0,cv.width,cv.height);
+ bearbFilter(cv,bearbF);                       /* dieselbe Rechnung wie später im Bild */
+ if(bearbR==='crop'&&bearbRect){ const R={x:bearbRect.x*k,y:bearbRect.y*k,w:bearbRect.w*k,h:bearbRect.h*k};
+  g.save(); g.fillStyle='rgba(15,23,42,.45)';
+  g.fillRect(0,0,cv.width,R.y); g.fillRect(0,R.y+R.h,cv.width,cv.height-R.y-R.h);
+  g.fillRect(0,R.y,R.x,R.h); g.fillRect(R.x+R.w,R.y,cv.width-R.x-R.w,R.h);
+  g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=1;
+  for(let i=1;i<3;i++){ g.beginPath(); g.moveTo(R.x+R.w*i/3,R.y); g.lineTo(R.x+R.w*i/3,R.y+R.h); g.stroke();
+   g.beginPath(); g.moveTo(R.x,R.y+R.h*i/3); g.lineTo(R.x+R.w,R.y+R.h*i/3); g.stroke(); }
+  g.strokeStyle='#2563eb'; g.lineWidth=2; g.strokeRect(R.x,R.y,R.w,R.h);
+  bearbEcken(R).forEach(q=>{ g.beginPath(); g.arc(q.x,q.y,9,0,7); g.fillStyle='#fff'; g.fill();
+   g.lineWidth=3; g.strokeStyle='#2563eb'; g.stroke(); });
+  g.restore(); }
+ bearbInfoZeigen(); }
+const bearbEcken=R=>[{x:R.x,y:R.y},{x:R.x+R.w,y:R.y},{x:R.x+R.w,y:R.y+R.h},{x:R.x,y:R.y+R.h}];
+
+function bearbInfoZeigen(){ const i=$('bearbInfo'); if(!bearbCan){ i.textContent=''; return; }
+ let t=bearbCan.width+' × '+bearbCan.height+' Bildpunkte';
+ if(bearbR==='crop'&&bearbRect) t='Ausschnitt: '+Math.round(bearbRect.w)+' × '+Math.round(bearbRect.h)+' Bildpunkte';
+ const n=(D.schnitte||[]).length;
+ if(bearbWeg&&n) t+=' – die '+n+' Schnitte gehen beim Zuschneiden verloren';
+ i.textContent=t; i.className=(bearbWeg&&n)?'warn':''; }
+
+/* ---- Reiter ---- */
+function bearbReiterZeigen(){
+ $('bearbReiter').querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',b.dataset.r===bearbR));
+ const f=$('bearbFelder'); f.innerHTML='';
+ const reg=(nam,sch,von,bis,wert,ein)=>{ const w=document.createElement('span'); w.className='reg';
+  const l=document.createElement('span'); l.className='lbl'; l.textContent=nam; w.appendChild(l);
+  const r=document.createElement('input'); r.type='range'; r.min=von; r.max=bis; r.step=1; r.value=wert;
+  const b=document.createElement('b'); b.textContent=wert+'\u2009%';
+  r.oninput=()=>{ b.textContent=r.value+'\u2009%'; ein(+r.value); bearbMalen(); };
+  w.appendChild(r); w.appendChild(b); f.appendChild(w); };
+ const knopf=(txt,tit,tu)=>{ const b=document.createElement('button'); b.className='btn';
+  b.textContent=txt; b.title=tit||''; b.onclick=tu; f.appendChild(b); return b; };
+ if(bearbR==='crop'){
+  knopf('\u2922 Ganzes Bild','Den Ausschnitt auf das ganze Bild setzen',()=>{
+   bearbRect={x:0,y:0,w:bearbCan.width,h:bearbCan.height}; bearbMalen(); });
+  const b=knopf('\u2702\ufe0f Zuschneiden','Auf den gew\u00e4hlten Ausschnitt zuschneiden',bearbSchneiden);
+  b.className='btn pri';
+  const h=document.createElement('span'); h.className='lbl';
+  h.textContent='Rahmen ziehen oder an den Ecken fassen';
+  f.appendChild(h); }
+ else if(bearbR==='farbe'){
+  reg('S\u00e4ttigung',null,0,200,bearbF.s,v=>bearbF.s=v);
+  knopf('Graustufen','Alle Farben zu Grautoenen \u2013 gut zum Ausdrucken',()=>{
+   bearbF.s=0; bearbReiterZeigen(); bearbMalen(); }); }
+ else if(bearbR==='kontrast'){
+  reg('Kontrast',null,50,200,bearbF.k,v=>bearbF.k=v);
+  reg('Helligkeit',null,50,150,bearbF.h,v=>bearbF.h=v); }
+ else if(bearbR==='dreh'){
+  knopf('\u21ba 90\u00b0 links','Eine Vierteldrehung gegen den Uhrzeigersinn',()=>bearbDrehen(false));
+  knopf('\u21bb 90\u00b0 rechts','Eine Vierteldrehung im Uhrzeigersinn',()=>bearbDrehen(true));
+  knopf('\u21c4 Spiegeln','Das Bild waagerecht spiegeln',bearbSpiegeln);
+  const h=document.createElement('span'); h.className='lbl';
+  h.textContent='Schnitte und Zeichnung drehen mit';
+  f.appendChild(h); }
+ bearbMalen(); }
+
+/* ---- Zuschneiden ---- */
+function bearbSchneiden(){ const R=bearbRect;
+ if(!bearbCan||!R||R.w<8||R.h<8){ toast('Der Ausschnitt ist zu klein'); return; }
+ if(R.w>=bearbCan.width-1&&R.h>=bearbCan.height-1){ toast('Hier ist nichts abzuschneiden'); return; }
+ bearbFestschreiben();
+ const W=bearbCan.width, H=bearbCan.height;
+ const c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(R.w)); c.height=Math.max(1,Math.round(R.h));
+ c.getContext('2d').drawImage(bearbCan,Math.round(R.x),Math.round(R.y),c.width,c.height,0,0,c.width,c.height);
+ /* Die Zeichnung steht in Anteilen der Bildbreite, lässt sich also umrechnen.
+    Striche ganz außerhalb fallen weg. Die Schnitte nicht: sie sind Teilgrenzen,
+    und ein halb abgeschnittenes Teil wäre kein Teil mehr. */
+ const u=(x,y)=>[(x*W-R.x)/R.w,(y*H-R.y)/R.h];
+ D.striche=(D.striche||[]).map(st=>({...st,p:st.p.map(q=>u(q[0],q[1]))}))
+   .filter(st=>st.p.some(q=>q[0]>-0.05&&q[0]<1.05&&q[1]>-0.05&&q[1]<1.05));
+ const weg=(D.schnitte||[]).length; D.schnitte=[];
+ bearbCan=c; bearbRect={x:0,y:0,w:c.width,h:c.height}; bearbWeg=false;
+ bearbMalen();
+ toast(weg? ('Zugeschnitten – die '+weg+' Schnitte sind entfallen') : 'Zugeschnitten'); }
+
+/* ---- Drehen und Spiegeln ----
+   Striche und Schnitte stehen in Anteilen der Bildbreite: rechtsherum wird aus
+   (x|y) der Punkt (1−y|x). So wandert alles mit und nichts geht verloren. */
+function bearbPunkte(f,tausch){
+ (D.striche||[]).forEach(st=>{ st.p=st.p.map(q=>f(q[0],q[1])); });
+ (D.schnitte||[]).forEach(sc=>{
+  if(sc.art==='linie'){ const a=f(sc.p[0],sc.p[1]), b=f(sc.p[2],sc.p[3]); sc.p=[a[0],a[1],b[0],b[1]]; }
+  else if(sc.art==='frei'){ sc.p=sc.p.map(q=>f(q[0],q[1])); }
+  else if(sc.art==='raster'&&tausch){ const t=sc.sp; sc.sp=sc.ze; sc.ze=t; } });
+ if(tausch){ const t=D.sp; D.sp=D.ze; D.ze=t; } }
+function bearbDrehen(rechts){ if(!bearbCan) return; bearbFestschreiben();
+ const W=bearbCan.width, H=bearbCan.height;
+ const c=document.createElement('canvas'); c.width=H; c.height=W;
+ const g=c.getContext('2d');
+ if(rechts){ g.translate(H,0); g.rotate(Math.PI/2); } else { g.translate(0,W); g.rotate(-Math.PI/2); }
+ g.drawImage(bearbCan,0,0);
+ bearbPunkte(rechts?((x,y)=>[1-y,x]):((x,y)=>[y,1-x]), true);
+ bearbCan=c; bearbRect={x:0,y:0,w:c.width,h:c.height}; bearbMalen(); }
+function bearbSpiegeln(){ if(!bearbCan) return; bearbFestschreiben();
+ const c=document.createElement('canvas'); c.width=bearbCan.width; c.height=bearbCan.height;
+ const g=c.getContext('2d'); g.translate(c.width,0); g.scale(-1,1); g.drawImage(bearbCan,0,0);
+ bearbPunkte((x,y)=>[1-x,y], false);
+ bearbCan=c; bearbRect={x:0,y:0,w:c.width,h:c.height}; bearbMalen(); }
+
+/* ---- Öffnen, Fertig, Zurücksetzen ---- */
+function bearbOeffnen(){
+ if(!D.bild){ toast('Erst ein Bild einfügen – dann lässt es sich bearbeiten'); return; }
+ if(!bildEl){ toast('Das Bild wird noch geladen'); return; }
+ const c=document.createElement('canvas');
+ c.width=bildEl.naturalWidth||bildEl.width; c.height=bildEl.naturalHeight||bildEl.height;
+ c.getContext('2d').drawImage(bildEl,0,0);
+ bearbCan=c; bearbF={s:100,k:100,h:100}; bearbR='crop'; bearbWeg=true;
+ bearbRect={x:0,y:0,w:c.width,h:c.height};
+ $('bearbBox').hidden=false; bearbReiterZeigen(); }
+function bearbSchliessen(){ $('bearbBox').hidden=true; bearbCan=null; bearbZug=null; }
+function bearbFertig(){ if(!bearbCan){ bearbSchliessen(); return; }
+ bearbFestschreiben();
+ D.bild=bearbCan.toDataURL('image/jpeg',0.9);
+ D.ar=bearbCan.width/bearbCan.height;
+ kleinBildBauen();
+ bearbSchliessen();
+ bildLaden(()=>{ neu(); }); }
+
+$('bBearb').onclick=bearbOeffnen;
+$('bearbX').onclick=bearbSchliessen;
+$('bearbFertig').onclick=bearbFertig;
+$('bearbUndo').onclick=()=>{ bearbSchliessen(); };
+$('bearbReiter').querySelectorAll('.btn').forEach(b=>b.onclick=()=>{
+ if(b.dataset.r!=='crop'&&bearbR==='crop') bearbRect={x:0,y:0,w:bearbCan.width,h:bearbCan.height};
+ bearbR=b.dataset.r; bearbReiterZeigen(); });
+$('bearbBox').addEventListener('pointerdown',e=>{ if(e.target===$('bearbBox')) bearbSchliessen(); });
+
+/* Rahmen ziehen – dieselbe Bedienung wie beim Zuschneiden in der Tafel:
+   an einer Ecke fassen, innen verschieben, außerhalb neu aufziehen. */
+$('bearbBuehne').addEventListener('pointerdown',e=>{
+ if(bearbR!=='crop'||!bearbCan) return;
+ const r=$('bearbCv').getBoundingClientRect();
+ const x=(e.clientX-r.left)/bearbSk, y=(e.clientY-r.top)/bearbSk, R=bearbRect;
+ let bi=-1, bd=Math.pow(26/bearbSk,2);
+ bearbEcken(R).forEach((q,i)=>{ const d2=(q.x-x)*(q.x-x)+(q.y-y)*(q.y-y); if(d2<bd){ bd=d2; bi=i; } });
+ if(bi>=0) bearbZug={art:'ecke',i:bi};
+ else if(x>=R.x&&x<=R.x+R.w&&y>=R.y&&y<=R.y+R.h) bearbZug={art:'schieben',dx:x-R.x,dy:y-R.y};
+ else { bearbZug={art:'neu',x0:x,y0:y}; bearbRect={x:x,y:y,w:1,h:1}; bearbMalen(); }
+ e.preventDefault(); try{ $('bearbBuehne').setPointerCapture(e.pointerId); }catch(_){} });
+$('bearbBuehne').addEventListener('pointermove',e=>{ if(!bearbZug||!bearbCan) return;
+ const r=$('bearbCv').getBoundingClientRect(), W=bearbCan.width, H=bearbCan.height;
+ const x=Math.max(0,Math.min(W,(e.clientX-r.left)/bearbSk));
+ const y=Math.max(0,Math.min(H,(e.clientY-r.top)/bearbSk)), R=bearbRect;
+ if(bearbZug.art==='ecke'){ const g=bearbEcken(R)[(bearbZug.i+2)%4];
+  bearbRect={x:Math.min(g.x,x), y:Math.min(g.y,y), w:Math.max(8,Math.abs(x-g.x)), h:Math.max(8,Math.abs(y-g.y))}; }
+ else if(bearbZug.art==='schieben')
+  bearbRect={x:Math.max(0,Math.min(W-R.w,x-bearbZug.dx)), y:Math.max(0,Math.min(H-R.h,y-bearbZug.dy)), w:R.w, h:R.h};
+ else bearbRect={x:Math.min(bearbZug.x0,x), y:Math.min(bearbZug.y0,y),
+   w:Math.abs(x-bearbZug.x0), h:Math.abs(y-bearbZug.y0)};
+ bearbMalen(); });
+['pointerup','pointercancel'].forEach(ev=>$('bearbBuehne').addEventListener(ev,()=>{
+ if(bearbZug&&bearbZug.art==='neu'&&bearbCan&&(bearbRect.w<12||bearbRect.h<12))
+  bearbRect={x:0,y:0,w:bearbCan.width,h:bearbCan.height};
+ bearbZug=null; bearbMalen(); }));
 async function pdfLesen(f){ if(!window.pdfjsLib){ toast('PDF lässt sich hier nicht öffnen'); return; }
   melde('PDF wird eingelesen …');
   try{ const buf=await f.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise;
@@ -866,7 +1110,7 @@ window.addEventListener('load',()=>{
       .catch(()=>{}).then(()=>TafelTeilen.nurBenutzen('#shotBtns'));
     return; }
   if(window.TafelModus) TafelModus.init({get:()=>D.edit!==false,
-    set:v=>{ D.edit=v; if(!v){ frisch(); lagenPruefen(); } modusUI(); zeichnen(); sync(); }});
+    set:v=>{ D.edit=v; if(!v){ bearbSchliessen(); frisch(); lagenPruefen(); } modusUI(); zeichnen(); sync(); }});
   if(window.parent===window){ ready=true; return; }
   try{ parent.postMessage({type:'embed-ready'},'*'); }catch(e){}
   setTimeout(()=>{ ready=true; },700); });

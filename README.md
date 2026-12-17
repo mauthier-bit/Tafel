@@ -5959,7 +5959,20 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   zerschneiden und von der Klasse wieder zusammensetzen lassen.
   - Im **Bearbeiten-Modus** kommt zuerst die Vorlage: **🖼 Bild** nimmt eine Bilddatei oder die
     **erste Seite eines PDFs**, **✏️ Zeichnen** lässt mit vier Farben selbst etwas malen (**↩** nimmt
-    den letzten Strich zurück). Dann wird geschnitten, mit drei Scheren:
+    den letzten Strich zurück). **🎛️ Bearbeiten** richtet das Bild vor dem Schneiden her:
+    **Zuschneiden** (Rahmen aufziehen oder an den Ecken fassen, mit Drittellinien wie in der Tafel),
+    **Farbe** (Sättigung, dazu ein Knopf für **Graustufen** – gut zum Ausdrucken),
+    **Kontrast** (Kontrast und Helligkeit, rettet flaue Handyfotos von der Tafel) und
+    **Drehen** (Vierteldrehungen und Spiegeln). Gerechnet wird mit denselben Formeln wie die
+    CSS-Filter `saturate()`, `contrast()` und `brightness()`, deshalb sieht es aus wie überall
+    sonst; die Vorschau geht durch dieselbe Funktion und stimmt darum mit dem Ergebnis überein.
+    Farbe und Kontrast bleiben bis „Fertig“ Werte und werden erst dann einmal eingerechnet –
+    sonst wäre das Bild nach ein paar Reglerzügen verwaschen.
+    Beim **Drehen und Spiegeln wandern Schnitte und Zeichnung mit** (sie stehen in Anteilen der
+    Bildbreite, und ein Raster 4×3 wird dabei zu 3×4); beim **Zuschneiden gehen die Schnitte
+    verloren** – sie sind Teilgrenzen, ein halb abgeschnittenes Teil wäre keines mehr. Der Fuß
+    des Fensters sagt das vorher an. Die Zeichnung wird mitgeschnitten.
+    Dann wird geschnitten, mit drei Scheren:
     **📏 gerade** (eine Linie ziehen – der Schnitt läuft an beiden Enden bis zum Rand durch),
     **✂️ frei** (freihändig quer über das Bild) und **🧩 Puzzleteile** (die Vorlage mit echten
     **Nasen**, Anzahl über **− Spalten × Zeilen +** von 2×2 bis 9×9). Die Schnitte lassen sich
