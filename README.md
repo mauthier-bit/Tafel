@@ -2893,6 +2893,15 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   die Parameterbuchstaben), die Tastatur des iPads bleibt weg. sin, ln und Wurzel fehlen dort
   absichtlich – die rechnet dieses Werkzeug noch nicht. Im zweiten Reiter ist der Knopf weg,
   weil es dort kein Termfeld gibt.
+  **Drei Knöpfe unter dem Graphen färben den Hintergrund streifenweise ein** und zeigen darunter
+  eine Zeile mit Zeichen: **VZ** das Vorzeichen von f (+ / −, grün über, rot unter der x-Achse),
+  **M** die Monotonie (↗ / ↘, nur wenn die 1. Ableitung eingeschaltet ist) und **K** die Krümmung
+  (☺ / ☹ für links- und rechtsgekrümmt, nur bei der 2. Ableitung). Es ist immer höchstens eines
+  aktiv – übereinandergelegte Streifen wären nicht mehr lesbar. Die Bereiche werden Bildpunkt für
+  Bildpunkt abgetastet, deshalb stimmen sie auch bei der beliebigen Art und brechen an Polstellen
+  richtig. Die vier Felder für den Bildausschnitt klappen mit ↔ auf und zu, damit die Leiste auf
+  dem iPad einzeilig bleibt.
+
   **Im Koordinatensystem** zoomen zwei Finger wie im Funktionsplotter: waagrecht nur die
   x-Achse, senkrecht nur die y-Achse, schräg beide zugleich – entschieden wird nach dem Winkel
   beim Aufsetzen, damit die Achse während der Geste bleibt.

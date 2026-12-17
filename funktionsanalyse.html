@@ -71,6 +71,18 @@
   .grp{background:var(--pan);border-radius:11px;padding:9px 11px;margin-bottom:9px;}
   .grp select,.grp input[type=text]{width:100%;}
   select.schmal{width:auto;flex:0 0 auto;max-width:48%;}
+  /* Die drei Bandknoepfe zeigen den aktiven Zustand wie ein Umschalter. */
+  .btn.bnd{min-width:34px;font-weight:600;}
+  .btn.bnd.an{background:var(--fn);border-color:var(--fn);color:#fff;}
+  #wfelder{display:contents;}
+  .wsp{flex:0 0 6px;}
+  /* Die Zeile mit den Zeichen unter dem Graphen. */
+  #symz{display:flex;position:relative;height:26px;flex:none;margin:2px 0 0;
+    border:1px solid var(--gr);border-radius:7px;overflow:hidden;background:var(--cv);}
+  #symz>span{position:absolute;top:0;bottom:0;display:flex;align-items:center;
+    justify-content:center;font-size:15px;line-height:1;border-right:1px solid var(--gr);}
+  #symz>span:last-child{border-right:0;}
+  #symz>span b{font-weight:700;font-size:17px;}
   .zeile{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;align-items:center;}
   .zeile label{display:flex;align-items:center;gap:5px;font-weight:400;}
   .zeile input{width:5.6em;}
@@ -406,11 +418,19 @@
  </div>
   <section id="gr">
     <div id="cvw"><canvas id="cv" aria-label="Koordinatensystem mit dem Graphen"></canvas><div id="read"></div></div>
+    <div id="symz" hidden></div>
     <div class="wbar">
-      <label><i>x</i> von <input id="vx0" type="number" step="1"></label>
-      <label>bis <input id="vx1" type="number" step="1"></label>
-      <label><i>y</i> von <input id="vy0" type="number" step="1"></label>
-      <label>bis <input id="vy1" type="number" step="1"></label>
+      <button class="btn bnd" id="bVZ" title="Vorzeichen von f: wo liegt der Graph über, wo unter der x-Achse?">VZ</button>
+      <button class="btn bnd" id="bMO" title="Monotonie: wo steigt der Graph, wo fällt er?">M</button>
+      <button class="btn bnd" id="bKR" title="Krümmung: wo ist der Graph links-, wo rechtsgekrümmt?">K</button>
+      <span class="wsp"></span>
+      <button class="btn ic" id="wauf" title="Bildausschnitt in Zahlen">&#8596;</button>
+      <span id="wfelder" hidden>
+        <label><i>x</i> von <input id="vx0" type="number" step="1"></label>
+        <label>bis <input id="vx1" type="number" step="1"></label>
+        <label><i>y</i> von <input id="vy0" type="number" step="1"></label>
+        <label>bis <input id="vy1" type="number" step="1"></label>
+      </span>
       <button class="btn ic" id="zin" title="Hineinzoomen">+</button>
       <button class="btn ic" id="zout" title="Herauszoomen">&#8722;</button>
       <button class="btn" id="wstd">Standard</button>
@@ -1327,7 +1347,7 @@ function perText(p){
    ============================================================================ */
 let D={v:1, art:'quad', reiter:1, form:'allg', dar:'fac', fontSize:15,
        terme:{}, params:{}, vorg:{}, fenster:null, snap:true,
-       ebase:'auto', set:{d1:false,d2:false,gd:false}};
+       ebase:'auto', band:'', wfeld:false, set:{d1:false,d2:false,gd:false}};
 let cur=null, ast=null, pKey='', bereit=false, syncT=null;
 const art=()=>ARTEN[D.art];
 
@@ -2867,8 +2887,39 @@ const COL={fn:'#2563eb',as:'#b3123f',ze:'#d9480f',d1:'#0d7680',d2:'#9a5b00',
 function griffe(){ if(D.reiter!==2)return[];
  const V=VORG[D.art];return (V&&V.griffe)?V.griffe().filter(h=>h.x!==null&&isFinite(h.x)):[] }
 
+/* Welches Band gerade gemeint ist: f, f' oder f''. */
+const BAND={
+ vz:{fn:A=>A.f,  pos:'+', neg:'\u2212',
+     titel:'Vorzeichen von f', wo:'\u00fcber der x-Achse', wo2:'unter der x-Achse'},
+ mo:{fn:A=>A.f1, pos:'\u2197', neg:'\u2198',
+     titel:'Monotonie', wo:'streng monoton steigend', wo2:'streng monoton fallend'},
+ kr:{fn:A=>A.f2, pos:'\u263a', neg:'\u2639',
+     titel:'Kr\u00fcmmung', wo:'linksgekr\u00fcmmt', wo2:'rechtsgekr\u00fcmmt'}};
+/* Blass genug, dass der Graph darauf lesbar bleibt. */
+const BANDFARBE={p:'#d8efdd', n:'#fbdfe2'};
+
+/* Die Bereiche gleichen Vorzeichens, Pixelspalte fuer Pixelspalte abgetastet.
+   Liefert Stuecke {von,bis,s} in Bildpunkten; s ist +1, -1 oder 0 (kein Wert). */
+function bandStuecke(g){
+ const st=[]; let lauf=null;
+ for(let px=0;px<cw;px++){
+  const y=g(W.x0+(px+0.5)/cw*(W.x1-W.x0));
+  /* Sehr kleine Werte als 0 lesen, sonst flackert das Vorzeichen an Nullstellen. */
+  const s=(!isFinite(y))?0:(Math.abs(y)<1e-9?0:(y>0?1:-1));
+  if(lauf&&lauf.s===s)lauf.bis=px+1;
+  else{lauf={von:px,bis:px+1,s};st.push(lauf)}}
+ /* Einzelne Pixel an den Nullstellen sind kein eigener Bereich. */
+ return st.filter(t=>t.bis-t.von>1||t.s!==0)}
+
 function malen(){ if(!cw)return;
  ctx.fillStyle=COL.cv;ctx.fillRect(0,0,cw,ch);
+ /* Die farbigen Baender liegen hinter Gitter und Graph. */
+ if(D.band&&cur&&BAND[D.band]){
+  const g=BAND[D.band].fn(cur);
+  if(g)for(const t of bandStuecke(g)){
+   if(!t.s)continue;
+   ctx.fillStyle=t.s>0?BANDFARBE.p:BANDFARBE.n;
+   ctx.fillRect(t.von,0,t.bis-t.von,ch)}}
  const sx=nice((W.x1-W.x0)/cw*70),sy=nice((W.y1-W.y0)/ch*55);
  ctx.lineWidth=1;ctx.strokeStyle=COL.gr;ctx.beginPath();
  for(let x=Math.ceil(W.x0/sx)*sx;x<=W.x1;x+=sx){const p=Math.round(X(x))+.5;ctx.moveTo(p,0);ctx.lineTo(p,ch)}
@@ -3001,7 +3052,9 @@ function malen(){ if(!cw)return;
  const rd=$('read');
  if(hov){const x=IX(hov.px);let s=`x = ${dec(x)}`;
   if(cur){const y=cur.f(x);if(isFinite(y))s+=`   f(x) = ${dec(y)}`}rd.textContent=s}
- else rd.textContent=''}
+ else rd.textContent='';
+ /* Die Zeichenzeile gehoert zum Bild und wird mit ihm neu gesetzt. */
+ if(typeof symZeile==='function')symZeile()}
 
 /* Ohne 1. Ableitung wird der Scheitel trotzdem markiert - er kommt aus der
    Scheitelform, nicht aus f'. */
@@ -3080,6 +3133,50 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const[px,py]=pos(e);
 $('zin').onclick=()=>zoomAn((W.x0+W.x1)/2,(W.y0+W.y1)/2,1/1.25);
 $('zout').onclick=()=>zoomAn((W.x0+W.x1)/2,(W.y0+W.y1)/2,1.25);
 $('wstd').onclick=()=>{Object.assign(W,STD);D.fenster=null;fensterZeigen();malen();sync()};
+
+/* ---- Vorzeichen, Monotonie, Kruemmung ---------------------------------- */
+/* Die Zeile unter dem Graphen: je Bereich ein Zeichen, genau unter dem
+   zugehoerigen Streifen. Sie steht im DOM statt im Bild, damit die Zeichen
+   auf jedem Geraet sauber aussehen - ins Tafelbild kommt sie trotzdem,
+   weil shot.js auch DOM zeichnet. */
+function symZeile(){
+ const z=$('symz'); if(!z)return;
+ const b=D.band&&BAND[D.band], g=b&&cur?b.fn(cur):null;
+ if(!b||!g||!cw){z.hidden=true;z.innerHTML='';return}
+ /* Breite in Bildpunkten, die Zeile ist aber CSS-breit - umrechnen. */
+ const skala=100/cw;
+ let h='';
+ for(const t of bandStuecke(g)){
+  if(!t.s)continue;
+  const links=(t.von*skala).toFixed(3), br=((t.bis-t.von)*skala).toFixed(3);
+  const an=t.s>0;
+  h+='<span style="left:'+links+'%;width:'+br+'%;background:'+
+     (an?BANDFARBE.p:BANDFARBE.n)+'" title="'+(an?b.wo:b.wo2)+'">'+
+     '<b>'+(an?b.pos:b.neg)+'</b></span>'}
+ z.innerHTML=h; z.hidden=!h}
+
+/* Nur ein Band zur Zeit: uebereinandergelegte Streifen waeren nicht lesbar. */
+function bandSetzen(k){
+ D.band=(D.band===k)?'':k;
+ bandZeigen(); malen(); sync()}
+function bandZeigen(){
+ const d1=SET().d1, d2=SET().d2;
+ $('bMO').hidden=!d1; $('bKR').hidden=!d2;
+ /* Wird eine Ableitung abgeschaltet, verschwindet auch ihr Band. */
+ if((D.band==='mo'&&!d1)||(D.band==='kr'&&!d2))D.band='';
+ for(const[id,k]of[['bVZ','vz'],['bMO','mo'],['bKR','kr']])
+  $(id).classList.toggle('an',D.band===k);
+ symZeile()}
+$('bVZ').onclick=()=>bandSetzen('vz');
+$('bMO').onclick=()=>bandSetzen('mo');
+$('bKR').onclick=()=>bandSetzen('kr');
+
+/* Die Felder fuer den Bildausschnitt klappen ein, damit die Leiste aufs iPad passt. */
+function wFeldZeigen(){
+ $('wfelder').hidden=!D.wfeld;
+ $('wauf').classList.toggle('an',!!D.wfeld);
+ $('wauf').title=D.wfeld?'Bildausschnitt in Zahlen ausblenden':'Bildausschnitt in Zahlen';}
+$('wauf').onclick=()=>{D.wfeld=!D.wfeld;wFeldZeigen();if(D.wfeld)fensterZeigen();sync()};
 const WI={vx0:'x0',vx1:'x1',vy0:'y0',vy1:'y1'};
 function fensterZeigen(){for(const[i,k]of Object.entries(WI))
  if(document.activeElement!==$(i))$(i).value=+W[k].toFixed(2)}
@@ -3283,7 +3380,8 @@ $('hilfeX').onclick=()=>panelAuf($('hilfe'),false);
 addEventListener('keydown',e=>{if(e.key==='Escape'){panelAuf($('setp'),false);panelAuf($('hilfe'),false)}});
 for(const k of['d1','d2','gd'])$('s_'+k).onchange=()=>{D.set[k]=$('s_'+k).checked;setZeigen();vKey='';if(D.reiter===2)vorgBau();neu();sync()};
 function setZeigen(){for(const k of['d1','d2','gd'])$('s_'+k).checked=!!D.set[k];
- $('s_gd').disabled=!D.set.d1&&!D.set.d2}
+ $('s_gd').disabled=!D.set.d1&&!D.set.d2;
+ if(typeof bandZeigen==='function')bandZeigen()}
 $('setStd').onclick=()=>{D.set={d1:false,d2:false,gd:false};setZeigen();vKey='';if(D.reiter===2)vorgBau();neu();sync()};
 
 function hilfeBau(){$('hilfeText').innerHTML=
@@ -3454,7 +3552,7 @@ addEventListener('resize',()=>{if(tastenAn)
    ============================================================================ */
 function zustand(){const z={v:D.v,art:D.art,reiter:D.reiter,form:D.form,dar:D.dar,
  fontSize:D.fontSize,terme:D.terme,params:D.params,vorg:D.vorg,fenster:D.fenster,
- snap:D.snap,set:D.set};
+ snap:D.snap,set:D.set,band:D.band,wfeld:D.wfeld};
  if(D.edit!==undefined)z.edit=D.edit;
  return z}
 function uebernimm(d){ if(!d||typeof d!=='object')return;
@@ -3476,6 +3574,7 @@ function alles(){
  document.documentElement.style.setProperty('--fs',D.fontSize+'px');
  Object.assign(W,D.fenster||STD);
  $('snap').checked=!!D.snap;setZeigen();darZeigen();fensterZeigen();
+ wFeldZeigen();bandZeigen();
  artBau();artSetzen();
  reiterSetzen(D.reiter);
  groesse()}
