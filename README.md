@@ -736,6 +736,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Die **Kästchenweite wird in Millimetern** angezeigt und in 1-mm-Schritten verstellt; **Standard sind
   5 mm**, damit das Karo genau zur Skala von **Lineal und Geodreieck** passt.
 
+  Im Reiter stehen **Muster, Lineatur, Linienabstand und Rand beieinander**; erst danach kommt,
+  wie das Blatt wächst.
+
   **Rand der Schreibzeilen** (nur bei Klasse 1 bis 4): **Kein Rand / Links / Rechts / Beide Seiten**.
   Mit Rand bekommen die Zeilen eine feste **Zeilenbreite** (5 bis 40 cm, **Standard 20 cm**),
   dazwischen bleibt **1 cm** frei – es sieht aus wie Heftseiten nebeneinander. Steht die
@@ -7034,6 +7037,12 @@ den **Geführten Zugriff** (Einstellungen → Bedienungshilfen → Geführter Zu
 obere Taste drücken). Änderungen an diesen Angaben wirken erst, wenn die App **ganz geschlossen**
 (aus der App-Übersicht wischen) und neu gestartet wird.
 Falls doch einmal etwas über den Leisten liegt, gibt es in **Einstellungen → Bedienung** den Wert
+Die längeren Erklärungen der Reiter **Werkzeugleisten** und **Bedienung** stehen hinter einem
+**„?"** neben der jeweiligen Zeile – Werkzeug-Menüs von selbst ausblenden, Vollbild-Pille,
+Abstand der oberen Leisten, Linie gerade ziehen, Kritzeln löscht, Lupe und Laserpointer. Ein Tipp
+öffnet denselben Text in einem eigenen Fenster, wie im Reiter **Werkzeuge**; die Reiter selbst
+bleiben kurz genug, um sie ohne Scrollen zu überblicken.
+
 **„Abstand der oberen Leisten"** (0–48 px): Damit rücken Seiten- und Einstellungsleiste so weit nach
 unten, dass sie wieder frei stehen – unabhängig davon, was das Betriebssystem oben zeichnet.
 
