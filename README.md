@@ -2910,6 +2910,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   die **waagrechte** an einer Raute auf der y-Achse, die **schräge** an **zwei freien Rauten** – aus
   ihnen folgen m und t, der jeweils andere Punkt bleibt stehen.
 
+  Bei den **ganzrationalen** Funktionen reicht der Grad von 3 bis 7, dazu **„keinen vorgeben"**:
+  dann sucht das Werkzeug den **kleinsten Grad**, der alle Vorgaben widerspruchsfrei erfüllt, und
+  schreibt ihn unter die Auswahl. Eingebbar sind bis zu **fünf Nullstellen mit eigener Vielfachheit**
+  (einfach, doppelt, dreifach – m-fach heißt: f und die ersten m − 1 Ableitungen sind dort 0) sowie
+  bis zu **drei Extrem- und drei Wendepunkte**, wahlweise nur die Stellen oder Stellen und Höhen.
+  Jeder Punkt hat seinen eigenen Griff im Koordinatensystem.
+
   Bei den **einfach gebrochen rationalen** Funktionen gibt es als vierte Wahl **„keine Polstelle
   (Nenner x² + q)"**: Für q > 0 hat der Nenner keine reelle Nullstelle, die Funktion ist auf ganz ℝ
   definiert und der Graph eine durchgehende Kurve – etwa 1/(x² + 1). Bei q ≤ 0 und bei schräger

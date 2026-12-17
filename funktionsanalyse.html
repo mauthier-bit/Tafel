@@ -70,6 +70,7 @@
   h3{font-size:1em;margin:0 0 5px;font-weight:700;}
   .grp{background:var(--pan);border-radius:11px;padding:9px 11px;margin-bottom:9px;}
   .grp select,.grp input[type=text]{width:100%;}
+  select.schmal{width:auto;flex:0 0 auto;max-width:48%;}
   .zeile{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;align-items:center;}
   .zeile label{display:flex;align-items:center;gap:5px;font-weight:400;}
   .zeile input{width:5.6em;}
@@ -2025,47 +2026,100 @@ function solveN(rows,n){
    for(let j=c;j<=n;j++)M[i][j]-=f*M[c][j]}}
  return M.map((r,i)=>Math.abs(r[i])<1e-12?0:r[n]/r[i])}
 
-const NGRAD=[['3','Grad 3 (kubisch)'],['4','Grad 4'],['5','Grad 5']];
+const NGRAD=[['a','keinen vorgeben (kleinster m\u00f6glicher)'],
+             ['3','Grad 3 (kubisch)'],['4','Grad 4'],['5','Grad 5'],
+             ['6','Grad 6'],['7','Grad 7']];
+const NMAX=7;                       /* hoechster Grad, auch beim Suchen */
+const NSMAX=5;                      /* so viele Nullstellen sind eingebbar */
+const NPTMAX=3;                     /* so viele Extrem- bzw. Wendepunkte */
 const NSYM=[['0','keine'],['y','zur y-Achse (nur gerade Hochzahlen)'],
             ['u','zum Ursprung (nur ungerade Hochzahlen)']];
 const NZAHL=[['0','keine vorgeben'],['1','eine Nullstelle'],['2','zwei Nullstellen'],
-             ['3','drei Nullstellen']];
-const NVIEL=[['1','alle einfach'],['2','die erste doppelt'],['3','die erste dreifach']];
+             ['3','drei Nullstellen'],['4','vier Nullstellen'],['5','f\u00fcnf Nullstellen']];
+/* Vielfachheit je Nullstelle - frueher galt eine einzige Angabe fuer die erste. */
+const NVIEL=[['1','einfach'],['2','doppelt'],['3','dreifach']];
+const NANZ=[['0','nicht vorgeben'],['1','einen'],['2','zwei'],['3','drei']];
 const NPKT=[['0','keinen vorgeben'],['1','einen Punkt'],['2','zwei Punkte']];
-const NEXT=[['0','nicht vorgeben'],['x','Extremstelle vorgeben (nur x)'],
-            ['p','Extrempunkt vorgeben (x und y)']];
-const NWEN=[['0','nicht vorgeben'],['x','Wendestelle vorgeben (nur x)'],
-            ['p','Wendepunkt vorgeben (x und y)']];
-const nsel=(id,wahl)=>'<select id="g_'+id+'" data-vg="'+id+'">'+
+const NEXT=[['x','nur die Stellen (x)'],['p','Stellen und H\u00f6hen (x und y)']];
+const NWEN=[['x','nur die Stellen (x)'],['p','Stellen und H\u00f6hen (x und y)']];
+const nsel=(id,wahl,cls)=>'<select id="g_'+id+'" data-vg="'+id+'"'+(cls?' class="'+cls+'"':'')+'>'+
   wahl.map(o=>'<option value="'+o[0]+'"'+(String(vg(id))===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+
   '</select>';
 
+/* Feldnamen: der erste Punkt heisst wie frueher (nex/ney, nwx/nwy), der
+   zweite und dritte bekommen eine Nummer. So laufen alte Aufgaben weiter. */
+const exF=i=>['nex'+(i===1?'':i),'ney'+(i===1?'':i)];
+const wpF=i=>['nwx'+(i===1?'':i),'nwy'+(i===1?'':i)];
+
 function ganzBedien(){
- const grd=+vg('grad'), nz=+vg('nz');
+ const nz=+vg('nz');
  const grp=(t,inner)=>'<div class="grp"><h3>'+t+'</h3>'+inner+'</div>';
- return grp('Grad und Symmetrie',nsel('grad',NGRAD)+' '+nsel('sym',NSYM))+
-  grp('Nullstellen',nsel('nz',NZAHL)+(nz>0?' '+nsel('viel',NVIEL):'')+
-    '<div class="zeile">'+gz('n1','<i>x</i><sub>1</sub>')+gz('n2','<i>x</i><sub>2</sub>')+
-    gz('n3','<i>x</i><sub>3</sub>')+'</div>')+
+ /* Eine Nullstelle mit ihrer Vielfachheit daneben. */
+ const nsZeile=i=>'<div class="zeile" id="l_ns'+i+'">'+
+   '<label><i>x</i><sub>'+i+'</sub> = <input id="v_n'+i+'" type="number" step="0.5">'+
+   '<span class="tag" id="t_n'+i+'"></span></label>'+
+   nsel('m'+i,NVIEL,'schmal')+'</div>';
+ const ptZeile=(i,f,lab)=>'<div class="zeile" id="l_'+f[0]+'">'+
+   '<label><i>x</i><sub>'+lab+i+'</sub> = <input id="v_'+f[0]+'" type="number" step="0.5"></label>'+
+   '<label id="l_'+f[1]+'"><i>y</i><sub>'+lab+i+'</sub> = <input id="v_'+f[1]+'" type="number" step="0.5"></label>'+
+   '</div>';
+ let ns=''; for(let i=1;i<=NSMAX;i++)ns+=nsZeile(i);
+ let ex=''; for(let i=1;i<=NPTMAX;i++)ex+=ptZeile(i,exF(i),'E');
+ let wp=''; for(let i=1;i<=NPTMAX;i++)wp+=ptZeile(i,wpF(i),'W');
+ return grp('Grad und Symmetrie',nsel('grad',NGRAD)+' '+nsel('sym',NSYM)+
+    '<p class="hint" id="gradHint"></p>')+
+  grp('Nullstellen',nsel('nz',NZAHL)+ns)+
   grp('Punkte des Graphen',nsel('np',NPKT)+
     '<div class="zeile"><label id="l_q1"><i>P</i>(<input id="v_q1x" type="number" step="0.5">'+
     ' | <input id="v_q1y" type="number" step="0.5">)</label>'+
     '<label id="l_q2"><i>Q</i>(<input id="v_q2x" type="number" step="0.5">'+
     ' | <input id="v_q2y" type="number" step="0.5">)</label></div>')+
-  (SET().d1?grp('Extrempunkt',nsel('nem',NEXT)+'<div class="zeile">'+
-    gz('nex','<i>x</i><sub>E</sub>')+gz('ney','<i>y</i><sub>E</sub>')+'</div>'):'')+
-  (SET().d2?grp('Wendepunkt',nsel('nwm',NWEN)+'<div class="zeile">'+
-    gz('nwx','<i>x</i><sub>W</sub>')+gz('nwy','<i>y</i><sub>W</sub>')+'</div>'):'')+
+  (SET().d1?grp('Extrempunkte',nsel('ne',NANZ)+' '+nsel('nem',NEXT)+ex):'')+
+  (SET().d2?grp('Wendepunkte',nsel('nw',NANZ)+' '+nsel('nwm',NWEN)+wp):'')+
   '<p class="hint">Jede Vorgabe wird eine Gleichung f\u00fcr die Koeffizienten. Ist eine '+
   'Vorgabe durch die vorherigen schon erf\u00fcllt, z\u00e4hlt sie nicht noch einmal; bleibt '+
   'etwas offen, erscheinen Regler.</p>'+
   '<div id="frei"></div>'; }
 
+/* Vielfachheit einer Nullstelle: frueher galt eine einzige Angabe fuer die
+   erste Nullstelle ("viel"), jetzt hat jede ihre eigene (m1 ... m5). Alte
+   Aufgaben kennen nur "viel" - das gilt dann fuer die erste. */
+function vielAn(i){
+ const m=vg('m'+i);
+ if(m!==null&&m!==undefined)return Math.max(1,Math.min(3,+m));
+ if(i===1&&vg('viel')!==null)return Math.max(1,Math.min(3,+vg('viel')));
+ return 1}
+/* Wie viele Extrem- bzw. Wendepunkte sind vorgegeben? Frueher war es hoechstens
+   einer, erkennbar an nem/nwm ungleich '0'. */
+function anzPkt(welche){
+ const art=vg(welche==='e'?'nem':'nwm'), anz=vg(welche==='e'?'ne':'nw');
+ if(art==='0')return 0;                         /* alte Aufgabe: keiner */
+ if(anz===null||anz===undefined)return 1;       /* alte Aufgabe: genau einer */
+ return Math.max(0,Math.min(NPTMAX,+anz))}
+
 function ganzBau(){
+ /* Ohne Gradvorgabe aufsteigend suchen: der kleinste Grad, der alle Vorgaben
+    widerspruchsfrei erfuellt und wirklich diesen Grad hat. */
+ if(vg('grad')==='a'){
+  let letzter=null;
+  for(let n=1;n<=NMAX;n++){
+   const r=ganzBau1(n,true);
+   if(!r.err&&!(r.warn||[]).some(w=>w.indexOf('wird \u00fcbergangen')>=0||
+       w.indexOf('h\u00f6chste Koeffizient ist 0')>=0)){
+    r.notes.unshift('Kein Grad vorgegeben: Grad '+n+' ist der kleinste, der alle '+
+      'Vorgaben erf\u00fcllt.');
+    return r}
+   letzter=r}
+  if(letzter){letzter.notes.unshift('Auch mit Grad '+NMAX+' lassen sich nicht alle Vorgaben '+
+    'erf\u00fcllen \u2013 gezeigt wird der Versuch mit Grad '+NMAX+'.');return letzter}
+ }
+ return ganzBau1(+vg('grad'))}
+
+function ganzBau1(n,suche){
  const notes=[],warn=[],comp={},drop={},free=[];
  const out=o=>Object.assign({notes,warn,comp,drop,free},o), fail=e=>out({err:e});
- const n=+vg('grad'), K=n+1;            /* a0 ... an */
- const sym=vg('sym'), nz=+vg('nz'), viel=+vg('viel'), np=+vg('np');
+ const K=n+1;                           /* a0 ... an */
+ const sym=vg('sym'), nz=+vg('nz'), np=+vg('np');
  const acc=[];
  const add=(r,rhs)=>{const k={r,rhs},r0=rankOf(acc),r1=rankOf([...acc,k]);
   if(r1>r0){acc.push(k);return true}
@@ -2076,21 +2130,31 @@ function ganzBau(){
  const fW=x=>{const r=zeile();for(let i=0;i<K;i++)r[i]=Math.pow(x,i);return r};
  const f1=x=>{const r=zeile();for(let i=1;i<K;i++)r[i]=i*Math.pow(x,i-1);return r};
  const f2=x=>{const r=zeile();for(let i=2;i<K;i++)r[i]=i*(i-1)*Math.pow(x,i-2);return r};
+ /* k-te Ableitung als Zeile - fuer Vielfachheiten ueber 3 hinaus und einheitlich. */
+ const fD=(k,x)=>{const r=zeile();
+  for(let i=k;i<K;i++){let c=1;for(let j=0;j<k;j++)c*=(i-j);r[i]=c*Math.pow(x,i-k)}
+  return r};
  /* 1. Symmetrie */
  if(sym==='y'||sym==='u'){const weg=sym==='y'?1:0;
   for(let i=0;i<K;i++)if(i%2===weg){const r=zeile();r[i]=1;add(r,0)}
   notes.push(sym==='y'?'Symmetrie zur y-Achse: alle ungeraden Hochzahlen fallen weg.'
                       :'Symmetrie zum Ursprung: alle geraden Hochzahlen fallen weg.')}
  /* 2. Nullstellen, mit Vielfachheit bei der ersten */
- const NS=['n1','n2','n3'].slice(0,nz).map(k=>vg(k));
+ const NS=[]; for(let i=1;i<=nz;i++)NS.push(vg('n'+i));
  if(nz>1&&NS.some((x,i)=>NS.findIndex(y=>near6(x,y))!==i))
   return fail('Zwei Nullstellen fallen zusammen \u2013 w\u00e4hle weniger Nullstellen oder '+
     'eine h\u00f6here Vielfachheit.');
- NS.forEach((x,i)=>nimm(fW(x),0,'die Nullstelle x = '+fmt(x,1)));
- if(nz>0&&viel>1){nimm(f1(NS[0]),0,'die doppelte Nullstelle');
-  if(viel>2)nimm(f2(NS[0]),0,'die dreifache Nullstelle');
-  notes.push(viel>2?'Eine dreifache Nullstelle hei\u00dft f(x\u2081) = 0, f\u2032(x\u2081) = 0 und f\u2033(x\u2081) = 0.'
-                   :'Eine doppelte Nullstelle hei\u00dft f(x\u2081) = 0 und f\u2032(x\u2081) = 0.')}
+ let summe=0, mehrfach=false;
+ NS.forEach((x,i)=>{const m=vielAn(i+1); summe+=m; if(m>1)mehrfach=true;
+  nimm(fW(x),0,'die Nullstelle x = '+fmt(x,1));
+  /* m-fach heisst: auch die ersten m-1 Ableitungen verschwinden dort. */
+  for(let k=1;k<m;k++)nimm(fD(k,x),0,(m===2?'die doppelte':'die dreifache')+
+    ' Nullstelle x = '+fmt(x,1))});
+ if(mehrfach)notes.push('Eine m-fache Nullstelle hei\u00dft: f und die ersten m \u2212 1 '+
+   'Ableitungen sind dort 0.');
+ if(summe>n)return fail('Die Nullstellen z\u00e4hlen mit ihrer Vielfachheit zusammen '+summe+' \u2013 '+
+   'eine Funktion vom Grad '+n+' kann h\u00f6chstens '+n+' haben. W\u00e4hle einen h\u00f6heren Grad, '+
+   'weniger Nullstellen oder kleinere Vielfachheiten.');
  /* 3. Punkte */
  for(let i=1;i<=np;i++){const x=vg('q'+i+'x'),y=vg('q'+i+'y');
   if(nz>0&&NS.some(z=>near6(z,x))&&Math.abs(y)>1e-12)
@@ -2098,30 +2162,42 @@ function ganzBau(){
      'das widerspricht sich. Verschiebe ihn.');
   nimm(fW(x),y,'den Punkt '+(i===1?'P':'Q'))}
  /* 4. Extrem- und Wendepunkt */
- const em=SET().d1?vg('nem'):'0', wm=SET().d2?vg('nwm'):'0';
- if(em!=='0'){const x=vg('nex');nimm(f1(x),0,'die Extremstelle x = '+fmt(x,1));
-  if(em==='p')nimm(fW(x),vg('ney'),'die H\u00f6he des Extrempunkts')}
- if(wm!=='0'){const x=vg('nwx');nimm(f2(x),0,'die Wendestelle x = '+fmt(x,1));
-  if(wm==='p')nimm(fW(x),vg('nwy'),'die H\u00f6he des Wendepunkts')}
+ const nE=SET().d1?anzPkt('e'):0, nW=SET().d2?anzPkt('w'):0;
+ const em=vg('nem')==='0'?'x':vg('nem'), wm=vg('nwm')==='0'?'x':vg('nwm');
+ for(let i=1;i<=nE;i++){const f=exF(i), x=vg(f[0]);
+  nimm(f1(x),0,'die Extremstelle x = '+fmt(x,1));
+  if(em==='p')nimm(fW(x),vg(f[1]),'die H\u00f6he des Extrempunkts bei x = '+fmt(x,1))}
+ for(let i=1;i<=nW;i++){const f=wpF(i), x=vg(f[0]);
+  nimm(f2(x),0,'die Wendestelle x = '+fmt(x,1));
+  if(wm==='p')nimm(fW(x),vg(f[1]),'die H\u00f6he des Wendepunkts bei x = '+fmt(x,1))}
  if(wid.length)warn.push('Mit den \u00fcbrigen Vorgaben l\u00e4sst sich '+wid.join(' und ')+
    ' nicht zus\u00e4tzlich erf\u00fcllen \u2013 die Vorgabe wird \u00fcbergangen.');
  /* 5. Was offen bleibt, kommt aus den Reglern - oben beginnend, damit der
        Leitkoeffizient zuerst frei wird. */
- for(let i=K-1;i>=0;i--){const r=zeile();r[i]=1;const k={r,rhs:vg('k'+i)};
-  if(rankOf([...acc,k])>rankOf(acc)){acc.push(k);free.push('k'+i)}}
+ let ersterFrei=true;
+ for(let i=K-1;i>=0;i--){const r=zeile();
+  r[i]=1;
+  /* Beim Suchen nach dem kleinsten Grad darf der Leitkoeffizient nicht aus
+     Versehen 0 sein - sonst faellt dieser Grad durch und der naechste gewinnt. */
+  let w=vg('k'+i);
+  if(suche&&ersterFrei&&!w)w=1;
+  const k={r,rhs:w};
+  if(rankOf([...acc,k])>rankOf(acc)){acc.push(k);free.push('k'+i);ersterFrei=false}}
  if(free.length)notes.push('Nicht alles ist festgelegt: Die Regler unten setzen die noch '+
    'freien Koeffizienten.');
  const roh=solveN(acc,K), Z=trim(roh.map(snapV));
- if(deg(Z)<0)return fail('Alle Koeffizienten w\u00e4ren 0 \u2013 das ist keine Funktion vom Grad '+n+'.');
+ if(deg(Z)<0)return fail('Alle Koeffizienten w\u00e4ren 0 \u2013 die Vorgaben lassen sich mit Grad '+n+
+   ' nicht erf\u00fcllen. W\u00e4hle einen anderen Grad oder \u201ekeinen vorgeben\u201c, dann sucht '+
+   'das Werkzeug selbst einen passenden.');
  if(deg(Z)<n)warn.push('Der h\u00f6chste Koeffizient ist 0: Der Graph geh\u00f6rt zu einer Funktion '+
    'vom Grad '+deg(Z)+', nicht '+n+'.');
  const A=analyze(Z,[1]);
  /* 6. Nachkontrolle: Ist die vorgegebene Stelle wirklich Extrem- bzw. Wendepunkt? */
- if(em!=='0'){const x=vg('nex'), o=A.ext.find(r=>near6(r.x,x));
+ for(let i=1;i<=nE;i++){const x=vg(exF(i)[0]), o=A.ext.find(r=>near6(r.x,x));
   if(!o)warn.push('Bei x = '+fmt(x,1)+' hat der Graph keine waagrechte Tangente mehr.');
   else if(o.t==='S')warn.push('Bei x = '+fmt(x,1)+' liegt ein Terrassenpunkt, kein Extrempunkt \u2013 '+
     'f\u2032 wechselt dort nicht das Vorzeichen.')}
- if(wm!=='0'){const x=vg('nwx'), o=A.wp.find(r=>near6(r.x,x));
+ for(let i=1;i<=nW;i++){const x=vg(wpF(i)[0]), o=A.wp.find(r=>near6(r.x,x));
   if(!o)warn.push('Bei x = '+fmt(x,1)+' ist f\u2033 = 0, wechselt dort aber nicht das Vorzeichen \u2013 '+
     'kein Wendepunkt.')}
  return out({n:Z,d:[1],A})}
@@ -2131,22 +2207,35 @@ function ganzGriffe(){const g=[], nz=+vg('nz'), np=+vg('np');
  for(let i=1;i<=nz;i++)g.push({id:'n'+i,x:vg('n'+i),y:0,k:'z',dr:1,xy:['n'+i,null]});
  for(let i=1;i<=np;i++)g.push({id:i===1?'P':'Q',x:vg('q'+i+'x'),y:vg('q'+i+'y'),k:'p',dr:1,
    xy:['q'+i+'x','q'+i+'y']});
- if(SET().d1&&vg('nem')!=='0'){const x=vg('nex');
-  const y=vg('nem')==='p'?vg('ney'):(letzteVorg&&letzteVorg.A?letzteVorg.A.f(x):0);
-  g.push({id:'E',x,y,k:'e',dr:1,xy:['nex',vg('nem')==='p'?'ney':null]})}
- if(SET().d2&&vg('nwm')!=='0'){const x=vg('nwx');
-  const y=vg('nwm')==='p'?vg('nwy'):(letzteVorg&&letzteVorg.A?letzteVorg.A.f(x):0);
-  g.push({id:'W',x,y,k:'w',dr:1,xy:['nwx',vg('nwm')==='p'?'nwy':null]})}
+ const nE=SET().d1?anzPkt('e'):0, nW=SET().d2?anzPkt('w'):0;
+ const em=vg('nem')==='0'?'x':vg('nem'), wm=vg('nwm')==='0'?'x':vg('nwm');
+ /* Wird nur die Stelle vorgegeben, sitzt der Griff auf dem Graphen. */
+ for(let i=1;i<=nE;i++){const f=exF(i), x=vg(f[0]);
+  const y=em==='p'?vg(f[1]):(letzteVorg&&letzteVorg.A?letzteVorg.A.f(x):0);
+  g.push({id:'E'+(nE>1?i:''),x,y,k:'e',dr:1,xy:[f[0],em==='p'?f[1]:null]})}
+ for(let i=1;i<=nW;i++){const f=wpF(i), x=vg(f[0]);
+  const y=wm==='p'?vg(f[1]):(letzteVorg&&letzteVorg.A?letzteVorg.A.f(x):0);
+  g.push({id:'W'+(nW>1?i:''),x,y,k:'w',dr:1,xy:[f[0],wm==='p'?f[1]:null]})}
  return g}
 
 /* Was bei den ganzrationalen Funktionen sichtbar ist. */
 function ganzZeigen(){
  const nz=+vg('nz'), np=+vg('np');
  const zeig=(id,an)=>{const e=$('l_'+id);if(e)e.hidden=!an};
- zeig('n1',nz>0); zeig('n2',nz>1); zeig('n3',nz>2);
+ for(let i=1;i<=NSMAX;i++)zeig('ns'+i,nz>=i);
  zeig('q1',np>0); zeig('q2',np>1);
- zeig('nex',SET().d1&&vg('nem')!=='0'); zeig('ney',SET().d1&&vg('nem')==='p');
- zeig('nwx',SET().d2&&vg('nwm')!=='0'); zeig('nwy',SET().d2&&vg('nwm')==='p');
+ const nE=SET().d1?anzPkt('e'):0, nW=SET().d2?anzPkt('w'):0;
+ const em=vg('nem')==='0'?'x':vg('nem'), wm=vg('nwm')==='0'?'x':vg('nwm');
+ for(let i=1;i<=NPTMAX;i++){const f=exF(i);
+  zeig(f[0],nE>=i); zeig(f[1],nE>=i&&em==='p')}
+ for(let i=1;i<=NPTMAX;i++){const f=wpF(i);
+  zeig(f[0],nW>=i); zeig(f[1],nW>=i&&wm==='p')}
+ /* Welcher Grad wirklich gilt - bei "keinen vorgeben" steht er erst nach dem Rechnen fest. */
+ const gh=$('gradHint');
+ if(gh){const A=letzteVorg&&letzteVorg.n;
+  gh.textContent=vg('grad')!=='a'?'':
+   (A?'Gew\u00e4hlt wird Grad '+deg(A)+'.':'');
+  gh.hidden=!gh.textContent}
  freiZeigen((letzteVorg&&letzteVorg.free)||[])}
 
 /* Standardwerte der Vorgaben je Art und Form. */
@@ -2163,9 +2252,12 @@ const VSTD={
     Extrem- und Wendepunkt. a2/a1/a0 sind die Zaehlerkoeffizienten, die uebrig
     bleiben, wenn die Vorgaben den Zaehler noch nicht festlegen. */
  /* Ganzrational: Grad 3 mit drei Nullstellen - die Aufgabe, mit der man anfaengt. */
- ganz:{grad:'3',sym:'0',nz:'3',viel:'1',n1:-2,n2:0,n3:2,np:'0',
-       q1x:1,q1y:-1,q2x:3,q2y:2,nem:'0',nex:1,ney:-2,nwm:'0',nwx:0,nwy:0,
-       k0:0,k1:0,k2:0,k3:1,k4:1,k5:1},
+ ganz:{grad:'3',sym:'0',nz:'3',m1:'1',m2:'1',m3:'1',m4:'1',m5:'1',
+       n1:-2,n2:0,n3:2,n4:3,n5:4,np:'0',
+       q1x:1,q1y:-1,q2x:3,q2y:2,
+       ne:'0',nem:'x',nex:1,ney:-2,nex2:-1,ney2:2,nex3:3,ney3:0,
+       nw:'0',nwm:'x',nwx:0,nwy:0,nwx2:2,nwy2:1,nwx3:-2,nwy3:-1,
+       k0:0,k1:0,k2:0,k3:1,k4:1,k5:1,k6:1,k7:1},
  grat:{pm:'2',p1:-2,p2:2,zm:'2',z1:-1,z2:3,at:'h',c:1,m:1,t:0,sax1:-3,sax2:3,pq:1,
        em:'0',ex1:0,ey1:-1,wm:'0',wx1:0,wy1:0,a0:1,a1:1,a2:1},
  elem:{pm:'1',p1:-1,zm:'1',z1:1,at:'h',c:1,m:1,t:0,sax1:-3,sax2:3,pq:1,
@@ -2177,7 +2269,15 @@ function vorgStd(){const s=VSTD[D.art];if(!s)return{};
  if(ARTEN[D.art].formen&&s[D.form]&&typeof s[D.form]==='object')return s[D.form];
  const direkt=Object.values(s).every(v=>typeof v!=='object');
  return direkt?s:{}}
-function vorgSetzen(){const s=vorgStd();for(const[k,v]of Object.entries(s))if(D.vorg[k]===undefined)D.vorg[k]=v}
+/* Alte Aufgaben auf die neuen Felder bringen - vor den Standardwerten, sonst
+   ueberschreiben die Standardwerte, was die Aufgabe eigentlich sagt. */
+function vorgAlt(){
+ const v=D.vorg; if(!v)return;
+ if(v.viel!==undefined&&v.m1===undefined)v.m1=String(v.viel);
+ for(const[art,anz]of[['nem','ne'],['nwm','nw']]){
+  if(v[art]===undefined||v[anz]!==undefined)continue;
+  if(v[art]==='0'){v[anz]='0';v[art]='x'}else v[anz]='1'}}
+function vorgSetzen(){vorgAlt();const s=vorgStd();for(const[k,v]of Object.entries(s))if(D.vorg[k]===undefined)D.vorg[k]=v}
 
 /* ============================================================================
    Ausgabe: Term und Eigenschaften
@@ -3030,7 +3130,8 @@ function vorgBau(){const V=VORG[D.art],host=$('vorgaben');
   e.addEventListener('change',()=>{D.vorg[e.dataset.vg]=e.value;
    /* Mit dem Grad waechst die Zahl der Koeffizienten - der hoechste darf nicht
       0 bleiben, sonst waere der Grad kleiner als gewaehlt. */
-   if(e.dataset.vg==='grad'){const n=+e.value;
+   /* 'a' heisst "keinen Grad vorgeben" - dann gibt es keinen festen Leitkoeffizienten. */
+   if(e.dataset.vg==='grad'&&e.value!=='a'){const n=+e.value;
     if(!D.vorg['k'+n])D.vorg['k'+n]=1}
    vKey='';vorgBau();sync()})});
  const seg=host.querySelector('#vSeg');
