@@ -48,9 +48,18 @@
     display:flex;align-items:center;justify-content:center;padding:12px;}
   #bearbKarte{background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.3);
     display:flex;flex-direction:column;max-width:min(680px,96vw);max-height:94vh;overflow:hidden;}
+  /* Vollbild: oben 18 px frei lassen, dort sitzt in der Homebildschirm-App
+     der deckende Streifen gegen den Verlauf der Statusleiste. */
+  #bearbBox.voll{padding:18px 0 0;}
+  #bearbBox.voll #bearbKarte{max-width:100%;width:100%;max-height:100%;height:100%;
+    border-radius:0;box-shadow:none;}
+  #bearbBox.voll #bearbBuehne{min-height:0;}
+  #bearbVoll{border:none;background:none;font-size:calc(var(--k)*17px);line-height:1;
+    color:#64748b;cursor:pointer;padding:0 4px;margin-left:auto;}
+
   #bearbKopf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e2e8f0;
     font:800 calc(var(--k)*15px) -apple-system,sans-serif;color:#1f2430;flex:none;}
-  #bearbKopf .x{margin-left:auto;border:none;background:none;font-size:calc(var(--k)*22px);
+  #bearbKopf .x{margin-left:2px;border:none;background:none;font-size:calc(var(--k)*22px);
     line-height:1;color:#64748b;cursor:pointer;padding:0 4px;}
   #bearbBuehne{flex:1 1 auto;overflow:auto;padding:10px;display:flex;align-items:center;
     justify-content:center;background:#f1f5f9;min-height:140px;touch-action:none;}
@@ -289,7 +298,7 @@
   </div>
 
   <div id="bearbBox" hidden><div id="bearbKarte">
-    <div id="bearbKopf">Bild bearbeiten<button class="x" id="bearbX" title="Schließen">×</button></div>
+    <div id="bearbKopf">Bild bearbeiten<button id="bearbVoll" title="Vollbild">⤢</button><button class="x" id="bearbX" title="Schließen">×</button></div>
     <div id="bearbBuehne"><canvas id="bearbCv"></canvas></div>
     <div id="bearbReiter">
       <button class="btn on" data-r="crop">✂️<span class="t"> Zuschneiden</span></button>
@@ -853,10 +862,13 @@ function bearbFestschreiben(){ if(!bearbCan) return;
 
 function bearbMalen(){ if(!bearbCan) return;
  const cv=$('bearbCv'), W=bearbCan.width, H=bearbCan.height;
- const platz=Math.min(560,($('bearbBuehne').clientWidth||480)-20);
- /* Die Hoehe richtet sich nach dem Fenster: am iPad hochkant ist viel Platz,
-    auf einem flachen Bildschirm wenig. */
- const hoch=Math.max(260,Math.min(520,Math.round(innerHeight*0.46)));
+ const voll=$('bearbBox').classList.contains('voll');
+ const platz=Math.min(voll?2400:560,($('bearbBuehne').clientWidth||480)-20);
+ /* Im Vollbild gibt die Bühne ihre Höhe selbst vor – sie bekommt sie vom
+    Flex-Layout. Sonst richtet sie sich nach dem Fenster: am iPad hochkant ist
+    viel Platz, auf einem flachen Bildschirm wenig. */
+ const hoch=voll ? Math.max(200,($('bearbBuehne').clientHeight||300)-20)
+                 : Math.max(260,Math.min(520,Math.round(innerHeight*0.46)));
  const k=Math.min(1, platz/W, hoch/H);
  cv.width=Math.max(1,Math.round(W*k)); cv.height=Math.max(1,Math.round(H*k)); bearbSk=k;
  const g=cv.getContext('2d'); g.drawImage(bearbCan,0,0,cv.width,cv.height);
@@ -1017,7 +1029,14 @@ function bearbOeffnen(){
  bearbCan=c; bearbF={s:100,k:100,h:100}; bearbR='crop'; bearbWeg=true;
  bearbStriche=[]; bearbBasis=null;
  bearbRect={x:0,y:0,w:c.width,h:c.height};
- $('bearbBox').hidden=false; bearbReiterZeigen(); }
+ $('bearbBox').hidden=false;
+ let v=false; try{ v=localStorage.getItem(BVOLL)==='1'; }catch(e){}
+ $('bearbBox').classList.toggle('voll',v);
+ $('bearbVoll').textContent=v?'\u2921':'\u2922';
+ $('bearbVoll').title=v?'Fenster verkleinern':'Vollbild';
+ bearbReiterZeigen();
+ /* Im Vollbild steht die Höhe der Bühne erst nach dem Aufbau fest. */
+ if(v) requestAnimationFrame(bearbMalen); }
 function bearbSchliessen(){ $('bearbBox').hidden=true; bearbCan=null; bearbZug=null;
  bearbStriche=[]; bearbBasis=null; }
 function bearbFertig(){ if(!bearbCan){ bearbSchliessen(); return; }
@@ -1027,6 +1046,17 @@ function bearbFertig(){ if(!bearbCan){ bearbSchliessen(); return; }
  kleinBildBauen();
  bearbSchliessen();
  bildLaden(()=>{ neu(); }); }
+
+/* Die Wahl gilt dem Gerät, nicht dem Tafelobjekt – sie gehört zum Arbeiten,
+   nicht zur Aufgabe. */
+const BVOLL='puz-bearb-voll';
+function bearbVollSetzen(an){ $('bearbBox').classList.toggle('voll',an);
+ $('bearbVoll').textContent=an?'\u2921':'\u2922';
+ $('bearbVoll').title=an?'Fenster verkleinern':'Vollbild';
+ try{ localStorage.setItem(BVOLL,an?'1':'0'); }catch(e){}
+ requestAnimationFrame(bearbMalen); }
+$('bearbVoll').onclick=()=>bearbVollSetzen(!$('bearbBox').classList.contains('voll'));
+addEventListener('resize',()=>{ if(!$('bearbBox').hidden) bearbMalen(); });
 
 $('bBearb').onclick=bearbOeffnen;
 $('bearbX').onclick=bearbSchliessen;

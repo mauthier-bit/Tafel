@@ -5977,6 +5977,10 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Der **Stift** ist etwas anderes als **✏️ Zeichnen** in der Leiste: der malt eine Ebene über
     die Vorlage, der Stift ändert das Bild selbst. Was mit ihm gemalt ist, wird darum
     mitgeschnitten und mitgedreht wie jeder andere Bildpunkt.
+    **⤢** schaltet das Fenster auf **Vollbild** – zum Zuschneiden und Malen zählt Fläche:
+    am Mac wächst die Vorschau von 495×330 auf 824×549 Bildpunkte, am iPad hochkant auf
+    800×533. Die Wahl merkt sich das Gerät. Oben bleiben 18 px frei, damit die Kopfzeile in der
+    Homebildschirm-App nicht unter dem Streifen gegen die Statusleiste liegt.
   - Das **Dateiformat richtet sich nach dem Inhalt**, beim Einfügen wie beim Bearbeiten.
     Strichzeichnungen, Tafelbilder und Arbeitsblätter haben wenige Farben – dort verwischt JPEG
     jede Kante. Gemessen an einem Arbeitsblatt von 1400×1980 mit rotem Markierstrich: JPEG
