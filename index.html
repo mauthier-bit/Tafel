@@ -1148,8 +1148,14 @@
   #social.mini #sNoiseLight .nzGauge{width:190px;height:112px;}   /* zwei IDs: schlägt die Regel für die kleinen Symbole */
   #social.mini #sNoiseLight .lamp{width:44px;height:44px;}
   #social.mini #sNoiseLight .nzBars{width:190px;height:80px;}
+  /* Die Karten tragen nur Vornamen und sind darum schmal. Bei 460 px standen trotzdem
+     nur zwei nebeneinander und der Rest stapelte sich in die Hoehe, obwohl daneben Platz
+     war - mit 640 px sind es drei Spalten, und das Feld bleibt schmal genug, um daneben
+     weiterzuarbeiten. */
   #social.mini #runGruppen,#social.mini #runRollen,
-  #social.mini #runExp,#social.mini #runSpeed{max-width:min(460px,70vw);font-size:13px;}
+  #social.mini #runExp,#social.mini #runSpeed{max-width:min(640px,70vw);font-size:13px;}
+  #social.mini #runExp .egK,#social.mini #runSpeed .egK,
+  #social.mini #runRollen .rgK{min-width:min(180px,30vw);}
 
   /* QR-Code groß: zum Abscannen vom Beamerbild aus der letzten Reihe.
      Weißer Grund und harte Pixelkanten – beides hilft den Kameras beim Erkennen. */
@@ -7074,14 +7080,15 @@ const socialIcons={einzel:{svg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" 
 /* Standardmäßig ist kein Kästchen angehakt: Wer die Sozialform aufruft, bekommt erst die
    nackte Wahl der Arbeitsform. Alles Weitere - Gruppen, Rollen, Puzzle, Speeddating, Timer -
    schaltet man dazu, und die Wahl bleibt dann für das nächste Mal gespeichert. */
-const SOZ_STD={form:'einzel', grp:false, grpN:3, rollen:false, exp:false, expN:4, expT:'',
+/* expT steht nicht hier: die Themen des Gruppenpuzzles gehoeren zur Klasse (doc.expT). */
+const SOZ_STD={form:'einzel', grp:false, grpN:3, rollen:false, exp:false, expN:4,
   speed:false, speedN:4, speedTon:false, timer:false, min:5, ruhe:'aus'};
 let soz=Object.assign({},SOZ_STD);
 try{ const d=JSON.parse(localStorage.getItem('tafel_soz')||'null');
   if(d&&typeof d==='object'){
     if(socialIcons[d.form]) soz.form=d.form;
     soz.grp=!!d.grp; soz.grpN=Math.max(2,Math.min(8,+d.grpN||3)); soz.rollen=!!d.rollen;
-    soz.exp=!!d.exp; soz.expN=Math.max(2,Math.min(8,+d.expN||4)); soz.expT=String(d.expT||'');
+    soz.exp=!!d.exp;   /* expN kommt aus dem Projekt, nicht von hier */
     soz.speed=!!d.speed; soz.speedN=Math.max(2,Math.min(12,+d.speedN||4));
     soz.speedTon=!!d.speedTon;
     soz.timer=!!d.timer; soz.min=Math.max(0,Math.min(180,+d.min||5));
@@ -7214,8 +7221,12 @@ function sozRollen(){
    Expertengruppe mindestens eines aus jeder Stammgruppe - genau das, was das Verfahren
    braucht, damit hinterher jede Stammgruppe zu jedem Thema jemanden hat. */
 let lastExp=[], lastExpT=[], runPhase='exp';
+/* Die Zahl der Themen gehoert zur Klasse: in doc.expN, mit 4 als Standard. */
+function expNSetzen(n){ soz.expN=Math.max(2,Math.min(8,+n||4)); doc.expN=soz.expN;
+  if(+$('grpExpN').value!==soz.expN) $('grpExpN').value=soz.expN;
+  $('sExpV').textContent=soz.expN; scheduleAutosave(); }
 function expThemen(){
-  const roh=String(soz.expT||'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
+  const roh=String(doc.expT||'').split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
   return Array.from({length:soz.expN},(_,i)=>roh[i]||('Thema '+(i+1))); }
 function expertenVerteilen(stamm,m){
   const grp=Array.from({length:m},()=>[]);
@@ -7389,7 +7400,7 @@ function sozUI(){
   $('sExpZeile').hidden=(soz.form!=='gruppe');
   $('sExpAn').checked=soz.exp; $('sExpBox').hidden=!(soz.exp&&soz.form==='gruppe');
   $('sExpV').textContent=soz.expN;
-  if(document.activeElement!==$('sExpT')&&$('sExpT').value!==soz.expT) $('sExpT').value=soz.expT;
+  if(document.activeElement!==$('sExpT')&&$('sExpT').value!==(doc.expT||'')) $('sExpT').value=doc.expT||'';
   /* Speeddating steht im Umschalter darüber - eine eigene Zeile wäre doppelt */
   $('sSpdZeile').hidden=true;
   $('sSpdAn').checked=soz.speed; $('sSpdBox').hidden=!(soz.speed&&zuZweit);
@@ -7537,11 +7548,12 @@ $('sRolAn').onchange=function(){ soz.rollen=this.checked; sozSpeichern(); sozUI(
   if(soz.rollen) sozRollen(); };
 $('sExpAn').onchange=function(){ soz.exp=this.checked; sozSpeichern(); sozUI();
   if(soz.exp) sozExperten(); };
-$('sExpM').onclick=()=>{ soz.expN=Math.max(2,soz.expN-1); sozSpeichern(); sozUI(); sozExperten(); };
-$('sExpP').onclick=()=>{ soz.expN=Math.min(8,soz.expN+1); sozSpeichern(); sozUI(); sozExperten(); };
+$('sExpM').onclick=()=>{ expNSetzen(soz.expN-1); sozUI(); sozExperten(); };
+$('sExpP').onclick=()=>{ expNSetzen(soz.expN+1); sozUI(); sozExperten(); };
 $('sExpNeu').onclick=()=>sozExperten();
 /* Themennamen: während des Tippens nur die Beschriftung nachziehen, nicht neu würfeln */
-$('sExpT').addEventListener('input',function(){ soz.expT=this.value; sozSpeichern();
+$('sExpT').addEventListener('input',function(){ doc.expT=this.value; scheduleAutosave();
+  if($('grpExpT').value!==this.value) $('grpExpT').value=this.value;
   if(lastExp.length){ lastExpT=expThemen(); expMalen($('sExpVor'),lastExp,lastExpT); } });
 $('sExpT').addEventListener('keydown',e=>e.stopPropagation());
 $('sSpdAn').onchange=function(){ soz.speed=this.checked; sozSpeichern(); sozUI();
@@ -10631,14 +10643,20 @@ function gruppenVergessen(){ lastGroups=[];
   ['grpResult','sGrpVor','runGruppen','sRolVor','runRollen','sExpVor','runExp','sSpdVor','runSpeed','runPhase']
     .forEach(id=>{ const e=$(id); if(e) e.innerHTML=''; });
   ['sRolHint','sExpHint','sSpdHint'].forEach(id=>{ const e=$(id); if(e) e.textContent=''; });
+  /* Themen und ihre Zahl stehen im Projekt - nach dem Wechsel die Felder nachziehen. */
+  ['sExpT','grpExpT'].forEach(id=>{ const e=$(id); if(e) e.value=doc.expT||''; });
+  soz.expN=Math.max(2,Math.min(8,+doc.expN||4));
+  if($('grpExpN')&&+$('grpExpN').value!==soz.expN) $('grpExpN').value=soz.expN;
+  if($('sExpV')) $('sExpV').textContent=soz.expN;
   try{ punkteNamenVergessen(); }catch(err){}   /* die Teams des Punktestands gehoeren zur Klasse */
   setTimeout(()=>{ try{ gebPruefen(); }catch(err){} },1200);   /* hat heute jemand in dieser Klasse Geburtstag? */ }
 $('w-groups').onclick=()=>{ if(toggleWin('win-groups')) grpExpUI(); };
 $('grpExpAn').onchange=function(){ soz.exp=this.checked; sozSpeichern(); grpExpUI();
   grpExpNachziehen(); renderGroups(); };
-$('grpExpN').onchange=function(){ soz.expN=Math.max(2,Math.min(8,+this.value||4)); sozSpeichern();
+$('grpExpN').onchange=function(){ expNSetzen(+this.value||4);
   grpExpUI(); grpExpNachziehen(); renderGroups(); };
-$('grpExpT').addEventListener('input',function(){ soz.expT=this.value; sozSpeichern();
+$('grpExpT').addEventListener('input',function(){ doc.expT=this.value; scheduleAutosave();
+  if($('sExpT').value!==this.value) $('sExpT').value=this.value;
   if(lastExpT.length){ lastExpT=expThemen(); renderGroups(); } });
 $('grpExpNeu').onclick=()=>{ if(!lastGroups.length){ toast('Erst Gruppen bilden'); return; }
   grpExpNachziehen(); renderGroups(); };
@@ -10676,12 +10694,15 @@ function grpExpNachziehen(){
 function grpExpUI(){ const an=!!soz.exp;
   $('grpExpAn').checked=an; $('grpExpRow').hidden=!an; $('grpExpTRow').hidden=!an;
   if(+$('grpExpN').value!==soz.expN) $('grpExpN').value=soz.expN;
-  if(document.activeElement!==$('grpExpT')&&$('grpExpT').value!==soz.expT) $('grpExpT').value=soz.expT; }
+  if(document.activeElement!==$('grpExpT')&&$('grpExpT').value!==(doc.expT||'')) $('grpExpT').value=doc.expT||''; }
 $('grpToBoard').onclick=()=>{ if(!lastGroups.length){toast('Erst Gruppen bilden');return;}
   const puzzle=grpPuzzleAn();
+  /* An der Wand steht der Vorname - der volle Name bleibt nur der Schluessel,
+     mit dem expThemaVon das Thema des Kindes findet. */
   let txt='Gruppen ('+curProjName()+')\n'+lastGroups.map((g,i)=>'Gruppe '+(i+1)+': '+g.map(n=>{
-      if(!puzzle) return n; const t=expThemaVon(n); return t<0?n:(n+' ('+lastExpT[t]+')'); }).join(', ')).join('\n');
-  if(puzzle) txt+='\n\nExpertengruppen\n'+lastExp.map((g,i)=>lastExpT[i]+': '+g.map(x=>x.n).join(', ')).join('\n');
+      const a=rufName(n);
+      if(!puzzle) return a; const t=expThemaVon(n); return t<0?a:(a+' ('+lastExpT[t]+')'); }).join(', ')).join('\n');
+  if(puzzle) txt+='\n\nExpertengruppen\n'+lastExp.map((g,i)=>lastExpT[i]+': '+g.map(x=>rufName(x.n)).join(', ')).join('\n');
   const c=toWorld(W/2,H/2); setMode('write'); commit({type:'text',id:uid(),x:c.x-220,y:c.y-100,text:txt,color:(isBgDark()?'#ffffff':'#111111'),size:26,rot:0,groupId:null}); markDirty(); toast('Gruppen auf die Tafel gelegt'); $('win-groups').classList.remove('show'); };
 
 $('clkSchool').onclick=()=>{ const o=selection[0]; if(!o||o.type!=='clock') return; pushUndo(); o.school=!o.school;
@@ -10966,7 +10987,7 @@ function renderStudentsInfo(){ nvInfo(); const n=(doc.students||[]).length; $('c
   if(document.activeElement!==$('classText')) $('classText').value=(doc.students||[]).join('\n'); }
 $('classText').addEventListener('input',()=>{ doc.students=$('classText').value.split('\n').map(s=>s.trim()).filter(Boolean); refreshClassWin(); nameUsed=new Set(); const n=doc.students.length; $('classInfo').textContent=n?(n+' Namen in „'+curProjName()+'"'):('Keine Namen in „'+curProjName()+'".'); nvInfo(); scheduleAutosave(); });
 function renderProjects(){ [ 'projectSelect','barProject' ].forEach(id=>{ const sel=$(id); if(!sel)return; sel.innerHTML=''; projects.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);}); sel.value=activeId; }); renderStudentsInfo(); refreshClassWin(); }
-function blankDoc(name){ doc.pages=[newPage()]; doc.cur=0; doc.settings=DEFSET(); doc.students=[]; doc.nachVorn=false; doc.notes=''; doc.duties=null; doc.seating=null; doc.stickers=[]; doc.geb={}; doc.gebAn=true; doc.gebTag=''; doc.memo=null; doc.advent=null; doc.marks={cats:MARK_DEF(),counts:{},grades:{},texts:{},cards:{},joker:{},v:6}; doc.name=name; nameUsed=new Set(); gruppenVergessen(); applySettingsUI(); }
+function blankDoc(name){ doc.pages=[newPage()]; doc.cur=0; doc.settings=DEFSET(); doc.students=[]; doc.nachVorn=false; doc.expT=''; doc.expN=4; doc.notes=''; doc.duties=null; doc.seating=null; doc.stickers=[]; doc.geb={}; doc.gebAn=true; doc.gebTag=''; doc.memo=null; doc.advent=null; doc.marks={cats:MARK_DEF(),counts:{},grades:{},texts:{},cards:{},joker:{},v:6}; doc.name=name; nameUsed=new Set(); gruppenVergessen(); applySettingsUI(); }
 /* Beim Wechsel der Klasse fällige Termine/Erinnerungen dieser Klasse nachholen */
 async function loadProject(id){ projLoading=true;
   let s=projCache.get(id); if(s==null){ try{ s=await PDB.get(id); }catch(e){} }
@@ -11632,12 +11653,14 @@ function seitePdf(idx){ const p=doc.pages[idx]; if(!p) return;
 
 /* ============ Speichern / Laden ============ */
 function stripObj(o){ const c={...o}; delete c._img; delete c._imgs; delete c._hidden; delete c._lock; delete c._prev; delete c._guide; delete c._straight; if(c.type==='embed'&&(c.etype==='clip'||c.etype==='audio')&&!c.keep)c.src=''; return c; }
-function serialize(){ return JSON.stringify({v:4,name:doc.name,settings:doc.settings,cur:doc.cur,students:doc.students||[],nachVorn:!!doc.nachVorn,stickers:doc.stickers||[],marks:doc.marks||null,geb:doc.geb||null,gebAn:doc.gebAn!==false,gebTag:doc.gebTag||'',memo:doc.memo||null,advent:doc.advent||null,notes:doc.notes||'',duties:doc.duties||null,seating:doc.seating||null,plan:doc.plan||null,
+function serialize(){ return JSON.stringify({v:4,name:doc.name,settings:doc.settings,cur:doc.cur,students:doc.students||[],nachVorn:!!doc.nachVorn,expT:String(doc.expT||''),expN:+doc.expN||4,stickers:doc.stickers||[],marks:doc.marks||null,geb:doc.geb||null,gebAn:doc.gebAn!==false,gebTag:doc.gebTag||'',memo:doc.memo||null,advent:doc.advent||null,notes:doc.notes||'',duties:doc.duties||null,seating:doc.seating||null,plan:doc.plan||null,
   pages:doc.pages.map(p=>({objects:p.objects.filter(o=>!(o.type==='embed'&&o.etype==='live')).map(stripObj),bg:p.bg,bgX:p.bgX||0,bgY:p.bgY||0,embed:p.embed,name:p.name||null,bgColor:p.bgColor||null,pattern:p.pattern||null}))}); }
 function deserialize(str){ const o=JSON.parse(str); const os=o.settings||{}; doc.settings=Object.assign({bgColor:'white',pattern:'none',penOnly:true,usePressure:true,fingerSelect:false},os); doc.settings.patSize=Object.assign({},os.patSize||{});
   if(os.background!==undefined && os.pattern===undefined){ doc.settings.pattern=(os.background&&os.background!=='white')?os.background:'none'; doc.settings.bgColor='white'; }
   doc.name=o.name||'Projekt'; doc.students=o.students || (o.classes&&o.classes[0]&&o.classes[0].students) || [];
   doc.nachVorn=!!o.nachVorn;        /* Namensform der Klasse (Vorname vorn oder hinten) */
+  doc.expT=typeof o.expT==='string'?o.expT:'';   /* Themen des Gruppenpuzzles dieser Klasse */
+  doc.expN=Math.max(2,Math.min(8,+o.expN||4));
   doc.notes=typeof o.notes==='string'?o.notes:''; doc.duties=Array.isArray(o.duties)?o.duties:((o.duty&&typeof o.duty==='object')?[o.duty]:null); doc.duty=null; doc.seating=(o.seating&&Array.isArray(o.seating.rows))?o.seating:null; doc.stickers=Array.isArray(o.stickers)?o.stickers:[]; doc.marks=(o.marks&&Array.isArray(o.marks.cats))?o.marks:{cats:MARK_DEF(),counts:{},grades:{},texts:{},cards:{},joker:{},v:6};
   doc.plan=(o.plan&&Array.isArray(o.plan.slots)&&o.plan.slots.length)?o.plan:null;
   doc.geb=(o.geb&&typeof o.geb==='object')?o.geb:{}; doc.gebAn=o.gebAn!==false; doc.gebTag=(typeof o.gebTag==='string')?o.gebTag:'';
