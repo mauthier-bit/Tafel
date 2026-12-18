@@ -27,6 +27,15 @@ Allgemeine Regeln für alle Projekte stehen in `~/git/CLAUDE.md`.
     `window.open(…)` jetzt `TafelDruck.oeffnen(url,ziel,eigenschaften,{datei,exclude,quer})`; für Seiten,
     die sich selbst drucken, `TafelDruck.seite(datei,{vor,nach})`, für fertiges HTML `TafelDruck.dokument(html,datei)`.
     Außerhalb der Homebildschirm-App ändert sich nichts. jsPDF und shot.js werden bei Bedarf nachgeladen.
+  - `mikro.js` → legt sich einmal vor `getUserMedia`: Anfragen **mit Tonspur** stellen vorher die
+    Audio-Sitzung auf `play-and-record`, bei `InvalidStateError` folgt ein zweiter Anlauf mit `auto`.
+    Nötig, weil `playback` (und dahin kommt die Sitzung, sobald die Seite einen Klang gespielt hat)
+    jede Mikrofonanfrage der **ganzen** Seite sperrt – auch die der Werkzeuge in den Rahmen.
+    Eingebunden in `singmyfunction.html` (Audio-Physik), `auge.html`, `messwert.html`. Die Tafel
+    selbst macht dasselbe in `getMic()`/`tonSitzung()`; `motiontracker.html` und
+    `spiele/motiontrace.html` tragen die Logik in sich, weil sie als Einzeldatei weitergegeben werden.
+    **Klänge der Tafel** (`fxCtx(sek)`) stellen `playback` nur für die Dauer des Klangs ein und gehen
+    danach auf `auto` zurück – wer gerade misst, wird gar nicht erst gestört.
   - `teilen.js` → `TafelTeilen` (Zustand als Link/QR, `#t=…` deflate+base64url). Braucht **immer** zusätzlich
     `vendor/qrcode.min.js`. Link zeigt fest auf `https://mauthier-bit.github.io/Tafel/<datei>` (Groß-/Kleinschreibung zählt).
     **Der Schlüssel `a` im geteilten Paket gehört `teilen.js`** (Arbeitsauftrag): `bauenUrl()` setzt ihn bzw. löscht ihn.

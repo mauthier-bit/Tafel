@@ -1049,6 +1049,37 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   trotzdem mit `InvalidStateError` fehl, folgt ein zweiter Anlauf mit `auto`. Gemessen an einer
   nachgebauten Sitzung, die wie WebKit ablehnt: vorher abgelehnt, jetzt eine Anfrage und sie
   gelingt; nach dem Ausschalten steht die Sitzung wieder auf `auto`.
+- **Die Audio-Sitzung steht nur noch, solange ein Klang läuft.** Der Griff oben half zwar der
+  Tafel selbst, nicht aber den Werkzeugen in den Rahmen: Die **erste Berührung** der Tafel stellte
+  die Sitzung auf `playback` – und dort blieb sie für den Rest der Sitzung. Danach lehnte WebKit
+  jede Mikrofonanfrage der **ganzen Seite** ab, also auch die von MotionTrace, Audio-Physik,
+  Messwert und Versuchsprotokoll, die von der Audio-Sitzung gar nichts wissen. Das erklärt
+  zugleich, warum ein **Neustart der Tafel** immer half und es danach wieder aufhörte.
+  Jetzt bekommt jeder Klang seine Länge mit (Glocke 2 s, Applaus so lang er dauert …): Die Sitzung
+  geht nur für diese Zeit auf `playback` und danach auf `auto` zurück; wer gerade **misst**, wird
+  gar nicht erst gestört – dann bleibt der Klang bei „Lautlos" eben stumm. Gemessen an einer
+  nachgebauten Sitzung: erste Berührung `auto`, während der Glocke `playback`, 2,5 s später wieder
+  `auto`.
+- **MotionTrace startet auch ohne Mikrofon.** Der Start holte erst die Kamera, dann das Mikrofon –
+  scheiterte das Mikrofon, brach der **ganze** Start ab („⚠ …", Knopf „Erneut versuchen"), obwohl
+  nur das **Start/Stop-Klatschen** daran hängt. Jetzt stellt der Tracker die Audio-Sitzung selbst
+  auf Aufnahme, versucht es bei `InvalidStateError` ein zweites Mal mit `auto` – und wenn es dann
+  immer noch nichts wird, startet er trotzdem: Der Klatsch-Schalter ist dann abgeschaltet und
+  heißt „🎤 Klatschen – kein Mikrofon". Gemessen in beiden Fällen.
+- **Gemeinsamer Baustein `mikro.js`.** Damit nicht jedes Werkzeug dieselbe Hürde einzeln umschiffen
+  muss, legt sich `mikro.js` einmal vor `getUserMedia`: Vor jeder Anfrage **mit Tonspur** wird die
+  Sitzung auf `play-and-record` gestellt, bei `InvalidStateError` folgt ein zweiter Anlauf mit
+  `auto`. Anfragen ohne Ton (reine Kamera) und alle Fehlermeldungen bleiben unberührt. Eingebunden
+  in **Audio-Physik, Das Auge und Messwert-Erfassung**; MotionTrace und MotionTrace-Spiel tragen
+  dieselbe Logik in sich, weil sie als **Einzeldatei** weitergegeben werden.
+- **Silent Zoo fragte das Mikrofon zweimal an.** Im Tafel-Fenster lässt der Zoo die Tafel messen –
+  er wartete darauf aber nur **1,8 Sekunden**. So lange steht der Erlaubnis-Dialog fast nie nur:
+  Der Zoo gab auf und fragte **selbst**, und dieser zweite Zugriff beendete den ersten Strom
+  (iPadOS lässt nur einen zu). Ergebnis: **zwei Abfragen** hintereinander und danach **kein Pegel**.
+  Jetzt meldet die Tafel sofort „ich frage gerade", und der Zoo wartet dann auf ihre Antwort statt
+  auf die Uhr. Die kurze Frist gilt nur noch, wenn sich die Tafel überhaupt nicht meldet (alte
+  Fassung aus dem Zwischenspeicher). Gemessen mit einem nachgebauten Dialog von 2,5 s: vorher zwei
+  Anfragen und kein Pegel, jetzt **eine** Anfrage und 33 Pegel-Pakete in sechs Sekunden.
 - **Jeder Fehlversuch ließ eine Tonmaschine offen zurück – bis gar keine mehr entstand.**
   Die Tafel baut für die Tonauswertung einen `AudioContext` und merkt sich ihn erst am **Ende**
   des Aufbaus. Scheitert etwas davor, zeigte die gemerkte Stelle noch auf die alte Maschine (oder

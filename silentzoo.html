@@ -512,15 +512,20 @@ let micFehler='';                     /* was schiefging – das sagt das Bild, s
    iPadOS gibt das Mikrofon einem Rahmen nämlich nicht immer frei. Läuft die Lärmampel
    schon, ist es ohnehin offen. */
 let vonTafel=false, tafelZeit=0, tafelRoh=0, tafelGrund='', fragtTafel=false, schlafSeit=0, messZuletzt=0;
+let tafelFragt=false;                 /* die Tafel hat gemeldet: "ich frage gerade das Mikrofon an" */
 function tafelFragen(){
   if(window.parent===window) return Promise.resolve(false);
-  tafelGrund=''; tafelZeit=0;
+  tafelGrund=''; tafelZeit=0; tafelFragt=false;
   try{ parent.postMessage({type:'zoo-mic',an:true},'*'); }catch(e){ return Promise.resolve(false); }
   return new Promise(fertig=>{ const t0=performance.now();
     const schauen=()=>{
       if(tafelZeit>0) return fertig(true);
       if(tafelGrund) return fertig(false);
-      if(performance.now()-t0>1800) return fertig(false);
+      /* Meldet die Tafel "ich frage gerade", wird gewartet, bis sie antwortet: Der
+         Erlaubnis-Dialog steht oft laenger als zwei Sekunden offen, und ein eigener
+         Zugriff wuerde ihren Strom abbrechen - dann misst niemand mehr. Die kurze Frist
+         gilt nur, wenn sich die Tafel gar nicht meldet (alte Fassung aus dem Speicher). */
+      if(performance.now()-t0 > (tafelFragt?60000:1800)) return fertig(false);
       setTimeout(schauen,80); };
     setTimeout(schauen,80); }); }
 async function ersatzWeg(){
@@ -800,6 +805,7 @@ addEventListener('message',e=>{
   if(e.data.type==='zoo-start'){                  /* die Tafel drückt auf Start */
     if(!micAn) micStartMitErsatz().then(ok=>{ if(ok){ ruheT=0; lautT=0; } knoepfe(); });
     return; }
+  if(e.data.type==='zoo-mic-frage'){ tafelFragt=true; return; }
   if(e.data.type==='zoo-mic-aus'){ tafelGrund=e.data.grund||'aus';
     if(vonTafel){ micAus();
       micFehler=tafelGrund==='ton'?'Die Tafel konnte nicht messen – bitte in der Tafel kurz etwas antippen und neu starten.'

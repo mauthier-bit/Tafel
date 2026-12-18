@@ -6962,14 +6962,14 @@ function vorUI(){ const a=$('timerVor'); if(a) a.classList.toggle('on',vorAn);
 function vorSetzen(an,sek){ if(an!==null&&an!==undefined) vorAn=!!an; if(sek!=null) vorSek=+sek;
   try{ localStorage.setItem('tafelTimerVor',vorAn?'1':'0'); localStorage.setItem('tafelTimerVorSek',vorSek); }catch(e){}
   vorGespielt=false; vorUI(); }
-function vorTon(){ const ac=fxCtx(); if(!ac)return;                 /* zwei weiche Schläge, leiser als der Schlusston */
+function vorTon(){ const ac=fxCtx(1); if(!ac)return;                 /* zwei weiche Schläge, leiser als der Schlusston */
   try{ [0,0.3].forEach((dt,i)=>{ const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+dt;
     o.type='sine'; o.frequency.value=784;
     g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(i?0.14:0.2,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.5);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.55); }); }catch(e){} }
 /* Glocke zum Partnerwechsel: ein heller Schlag mit einer Quinte darueber, der lange
    ausklingt - deutlich genug, um durch eine redende Klasse zu kommen, ohne zu schrillen. */
-function glockeTon(){ const ac=fxCtx(); if(!ac)return;
+function glockeTon(){ const ac=fxCtx(2); if(!ac)return;
   try{ [[1318.5,0.30],[1976.0,0.13]].forEach(([f,v])=>{
       const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime;
       o.type='sine'; o.frequency.value=f;
@@ -7104,6 +7104,10 @@ function messPruefen(){ if(!micOn && !zooWill.size) messEnde(); }   /* aus, soba
 ['pointerdown','touchstart'].forEach(t=>addEventListener(t,()=>{ if(micAC) messWecken(); },{passive:true}));
 const zooSagt=(f,o)=>{ if(f&&f.contentWindow){ try{ f.contentWindow.postMessage(o,'*'); }catch(e){} } };
 async function zooMicAn(f){ if(!f) return;
+  /* Sofort Bescheid geben, dass gefragt wird: Sonst gibt der Zoo nach kurzer Zeit auf und
+     fragt selbst - und dieser zweite Zugriff beendet den ersten Strom (iPadOS laesst nur
+     einen zu), sodass hinterher niemand mehr misst. */
+  zooSagt(f,{type:'zoo-mic-frage'});
   const grund=await messStart();
   if(grund){ zooSagt(f,{type:'zoo-mic-aus',grund:grund}); return; }
   zooWill.add(f); }
@@ -7175,7 +7179,7 @@ function warnSetzen(an,p){ if(an!==null&&an!==undefined) warnAn=!!an;
   if(p!=null) warnSchwelle=Math.max(.25,Math.min(.95,p/100));
   try{ localStorage.setItem('tafelWarnTon',warnAn?'1':'0'); localStorage.setItem('tafelWarnLvl',Math.round(warnSchwelle*100)); }catch(e){}
   warnRun=0; warnSperre=0; warnUI(); }
-function warnTon(){ const ac=fxCtx(); if(!ac)return;                 /* freundliches Zweiklang-Signal, kein Schreck */
+function warnTon(){ const ac=fxCtx(1); if(!ac)return;                 /* freundliches Zweiklang-Signal, kein Schreck */
   try{ [1046.5,784].forEach((f,i)=>{ const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+i*0.17;
     o.type='sine'; o.frequency.value=f;
     g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.3,t+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
@@ -7962,13 +7966,29 @@ function confetti(){ const cvc=document.createElement('canvas');
     if(el<4000&&alive) requestAnimationFrame(step); else cvc.remove(); })(t0); }
 /* Ein gemeinsamer Audio-Kontext für Effekte. Er wird bei einem Tipp (Timer-Start, Sticker) freigeschaltet,
    damit iPadOS den Applaus auch dann abspielt, wenn der Sticker automatisch nach dem Timer kommt. */
-let fxAC=null, fxSitzungGesetzt=false;
+let fxAC=null, fxSitzungBis=0, fxSitzungUhr=null;
 /* iPadOS hält Webton für Hintergrundgeräusch: Der Lautlos-Schalter (bzw. „Stumm“ im Kontrollzentrum)
    schaltet ihn ab, am Mac nicht. Mit der Tonsitzung „playback“ zählt er als richtige Tonausgabe und
    ist auch bei Lautlos zu hören (ab iPadOS 16.4; wo es die Einstellung nicht gibt, ändert sich nichts). */
-function fxSitzung(){ if(fxSitzungGesetzt) return; fxSitzungGesetzt=true;
-  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} }
-function fxCtx(){ try{ fxSitzung();
+/* ABER: 'playback' schliesst zugleich das Mikrofon der ganzen Seite aus - auch das der
+   Werkzeuge in den Rahmen (WebKit: InvalidStateError, "AudioSession category is not
+   compatible with audio capture"). Frueher stand die Sitzung ab der ersten Beruehrung
+   fuer immer auf 'playback'; danach kamen MotionTrace, Videophysik und Co. nicht mehr
+   ans Mikrofon. Jetzt steht sie nur, solange ein Klang wirklich laeuft, und geht danach
+   auf 'auto' zurueck. Wer gerade misst, wird nicht gestoert - dann bleibt der Klang bei
+   Lautlos eben stumm. */
+function fxSitzung(sek){
+  if(!sek) return;                                  /* nur freischalten, kein Klang */
+  if(micAC||sharedMic||zooWill.size) return;        /* es misst gerade jemand */
+  tonSitzung('playback');
+  fxSitzungBis=Math.max(fxSitzungBis, performance.now()+sek*1000+500);
+  if(fxSitzungUhr) clearTimeout(fxSitzungUhr);
+  const zurueck=()=>{ const rest=fxSitzungBis-performance.now();
+    if(rest>0){ fxSitzungUhr=setTimeout(zurueck,rest); return; }
+    fxSitzungUhr=null;
+    if(!micAC&&!sharedMic&&!zooWill.size) tonSitzung('auto'); };
+  fxSitzungUhr=setTimeout(zurueck, sek*1000+500); }
+function fxCtx(sek){ try{ fxSitzung(sek);
     /* iPadOS kann den Tonkontext unterbrechen (Anruf, Sperre, anderes Programm). Ein solcher Kontext
        bleibt stumm, auch wenn man ihn weiterbenutzt – darum wird er verworfen und neu aufgebaut. */
     if(fxAC&&(fxAC.state==='closed'||fxAC.state==='interrupted')){ try{ fxAC.close(); }catch(e){} fxAC=null; }
@@ -7985,7 +8005,7 @@ function fxBereit(tun){ const ac=fxCtx(); if(!ac){ tun(null); return; }
   try{ const pr=ac.resume(); if(pr&&pr.then) pr.then(los,los); }catch(e){}
   setTimeout(los,500); }                                        /* falls iPadOS sich nicht zurückmeldet */
 /* Applaus: viele kurze, gefilterte Rausch-„Klatscher", die anschwellen und ausklingen */
-function applause(dur){ const ac=fxCtx(); if(!ac)return; dur=dur||3.8;
+function applause(dur){ dur=dur||3.8; const ac=fxCtx(dur); if(!ac)return;
   try{ const sr=ac.sampleRate, n=Math.floor(sr*dur), buf=ac.createBuffer(2,n,sr);
     for(let ch=0;ch<2;ch++){ const d=buf.getChannelData(ch), claps=Math.floor(dur*110);
       for(let k=0;k<claps;k++){ const a=Math.floor(Math.random()*n), len=Math.floor(sr*(0.01+Math.random()*0.02)), amp=0.15+Math.random()*0.35;
@@ -8025,7 +8045,7 @@ function fireworks(){ const cvf=document.createElement('canvas');
     g.globalAlpha=1;
     if(busy&&el<5200) requestAnimationFrame(step); else cvf.remove(); })(t0); }
 /* dumpfer Knall mit etwas Knistern für jede Explosion */
-function boom(){ const ac=fxCtx(); if(!ac)return;
+function boom(){ const ac=fxCtx(1); if(!ac)return;
   try{ const sr=ac.sampleRate, n=Math.floor(sr*0.9), buf=ac.createBuffer(1,n,sr), dd=buf.getChannelData(0);
     for(let i=0;i<n;i++){ const t=i/sr; dd[i]=(Math.random()*2-1)*Math.exp(-t*8)*0.9+(Math.random()<0.0025?(Math.random()*2-1)*0.8*Math.exp(-t*2.5):0); }
     const src=ac.createBufferSource(); src.buffer=buf; const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1100;
@@ -8713,7 +8733,7 @@ $('evSave').onclick=()=>{ const title=$('evTitle').value.trim(); if(!title){ toa
   const d=new Date(e.date+'T00:00'); calMonth=new Date(d.getFullYear(),d.getMonth(),1); renderCal();
   toast((e.kind==='termin'?'📅 Termin':'🔔 Erinnerung')+' eingetragen'); };
 /* --- Popups auf der Tafel --- */
-function evChime(){ const ac=fxCtx(); if(!ac)return;
+function evChime(){ const ac=fxCtx(1); if(!ac)return;
   try{ [880,1320].forEach((f,i)=>{ const o=ac.createOscillator(), gn=ac.createGain(), t=ac.currentTime+i*0.18; o.type='sine'; o.frequency.value=f;
     gn.gain.setValueAtTime(0.0001,t); gn.gain.exponentialRampToValueAtTime(0.25,t+0.02); gn.gain.exponentialRampToValueAtTime(0.0001,t+0.55);
     o.connect(gn); gn.connect(ac.destination); o.start(t); o.stop(t+0.6); }); }catch(e){} }

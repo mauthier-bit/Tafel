@@ -1203,7 +1203,7 @@ let poseLoopActive = false;   // ← single declaration, no duplicate below
 let poseInst = null, mpCam = null, poseCtx = null;
 
 // Audio
-let audioCtx, analyser, lastEnergy = 0, clapCD = false;
+let audioCtx, analyser, lastEnergy = 0, clapCD = false, micFehlt = false;
 let clapThresh = 28;  // adjustable clap detection threshold
 let noiseLevel = 0;   // 0=off, 1-5 = increasing noise suppression
 
@@ -1708,7 +1708,27 @@ function onPoseResults(res) {
    MICROPHONE
 ════════════════════════════════════════════ */
 async function initMic() {
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  /* Steht die Audio-Sitzung der Seite auf "nur abspielen" - dorthin kommt sie, sobald die
+     Tafel einen Klang gespielt hat -, lehnt WebKit jede Mikrofonanfrage mit
+     InvalidStateError ab ("AudioSession category is not compatible with audio capture").
+     Vorher also auf Aufnahme stellen. Kommt das Mikrofon trotzdem nicht, startet das
+     Programm ohne Klatsch-Erkennung statt gar nicht. */
+  const tonSitzung=a=>{ try{ if(navigator.audioSession) navigator.audioSession.type=a; }catch(e){} };
+  const fragen=()=>navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  tonSitzung('play-and-record');
+  let stream=null;
+  try { stream=await fragen(); }
+  catch(e1) {
+    if ((e1&&e1.name)==='InvalidStateError') { tonSitzung('auto');
+      try { stream=await fragen(); } catch(e2) { stream=null; } }
+  }
+  if (!stream) {
+    micFehlt = true;
+    const t=document.getElementById('clapTog'); if (t) { t.checked=false; t.disabled=true; }
+    document.querySelectorAll('.vlbl').forEach(el=>{
+      if (/Klatschen/.test(el.textContent)) el.textContent='\uD83C\uDFA4 Klatschen \u2013 kein Mikrofon'; });
+    return;
+  }
   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   const src=audioCtx.createMediaStreamSource(stream);
   analyser=audioCtx.createAnalyser();
