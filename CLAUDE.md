@@ -57,6 +57,14 @@ Allgemeine Regeln für alle Projekte stehen in `~/git/CLAUDE.md`.
   **Ausnahme seit 11/2026:** in videophysik, singmyfunction, versuchsprotokoll, messwert, motiontracker
   und spiele/motiontrace ist der Druckweg auf `druck.js` umgestellt (eine Zeile je Druckfunktion plus
   `<script src="druck.js">`). Beim Überschreiben mit einer neuen Fassung diese Anpassung nachziehen.
+  **Zweite Anpassung seit 12/2026 (versuchsprotokoll, messwert):** Die PDF-Ausgabe geht über
+  `TafelDruck.ausgeben(pdf,datei)` statt über `pdf.save(datei)`. jsPDF bringt eine FileSaver-Fassung
+  mit, die vorher `open('','_blank')` aufmacht und dort `"downloading..."` hineinschreibt – in der
+  Homebildschirm-App bleibt davon eine überflüssige zweite Datei neben dem PDF liegen. Beides,
+  dieser Weg **und** der Druckweg oben, sind Reparaturen für das iPad (dort gab es gar keinen
+  Druckdialog) und stehen so in keiner fremden Fassung – beim Überschreiben nachziehen.
+  Ebenfalls eingebaut: `sdStartMic()` im Versuchsprotokoll stellt die Audio-Sitzung selbst auf
+  `play-and-record` (wie `mikro.js`, aber eingebaut, weil die Datei als Einzeldatei verteilt wird).
   Dieselbe Anpassung steckt im eigenen Repo `mauthier-bit/Videophysik` (Datei `VideoPhysik.html`,
   dazu `druck.js`, `shot.js`, `vendor/jspdf.umd.min.js`).
   **Maßstab beachten:** das Druckfenster der Videophysik rechnet in Millimetern (Bildbreite,

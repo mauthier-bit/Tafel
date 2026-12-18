@@ -1072,6 +1072,14 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   `auto`. Anfragen ohne Ton (reine Kamera) und alle Fehlermeldungen bleiben unberührt. Eingebunden
   in **Audio-Physik, Das Auge und Messwert-Erfassung**; MotionTrace und MotionTrace-Spiel tragen
   dieselbe Logik in sich, weil sie als **Einzeldatei** weitergegeben werden.
+- **Beim PDF entstand auf dem iPad eine überflüssige zweite Datei.** jsPDF bringt eine eigene
+  Speicherfassung mit, die vor dem Sichern **ein zweites Fenster** öffnet und dort das Wort
+  `downloading...` hineinschreibt; in der Homebildschirm-App bleibt davon eine leere Textdatei neben
+  dem PDF liegen. Die Tafel hat längst einen eigenen Weg dafür – echte Datei mit Namen und Typ über
+  das **Teilen-Blatt**, Herunterladen nur als Rückfall. Den benutzen jetzt auch **Versuchsprotokoll**
+  und **Messwert-Erfassung** sowie der **Dokumentscanner** und der **PDF-Export eines Dokuments** in
+  der Tafel selbst. Gemessen: vorher ein zweites Fenster plus Download, jetzt genau **eine** Datei
+  (`Pruefprotokoll.pdf`, `application/pdf`, 28 kB) und kein zweites Fenster.
 - **Silent Zoo fragte das Mikrofon zweimal an.** Im Tafel-Fenster lässt der Zoo die Tafel messen –
   er wartete darauf aber nur **1,8 Sekunden**. So lange steht der Erlaubnis-Dialog fast nie nur:
   Der Zoo gab auf und fragte **selbst**, und dieser zweite Zugriff beendete den ersten Strom

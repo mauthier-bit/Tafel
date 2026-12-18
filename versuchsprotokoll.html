@@ -3623,7 +3623,11 @@ async function saveDocFile() {
     // ── 6. Save ───────────────────────────────────────
     const safe = (window._docTitel || 'Versuchsprotokoll')
       .replace(/[^a-z0-9äöüÄÖÜß\s_-]/gi,'').trim().replace(/\s+/g,'_') || 'Versuchsprotokoll';
-    pdf.save(safe + '.pdf');
+    /* Nicht pdf.save(): jsPDF oeffnet dafuer ein zweites Fenster ("downloading...") und
+       laesst in der Homebildschirm-App eine ueberfluessige zweite Datei zurueck.
+       TafelDruck.ausgeben reicht die Datei mit Namen und Typ ans Teilen-Blatt weiter. */
+    if (window.TafelDruck) await TafelDruck.ausgeben(pdf, safe + '.pdf');
+    else pdf.save(safe + '.pdf');
 
   } catch(err) {
     console.error('PDF export:', err);
@@ -4369,8 +4373,18 @@ function sdOrientH(e) {
 
 async function sdStartMic() {
   if(_sdAudioCtx) return;
+  /* Steht die Audio-Sitzung der Seite auf "nur abspielen" - dorthin kommt sie, solange
+     die Tafel gerade einen Klang spielt -, lehnt WebKit die Anfrage mit InvalidStateError
+     ab ("AudioSession category is not compatible with audio capture"). Vorher also auf
+     Aufnahme stellen und es notfalls ein zweites Mal mit 'auto' versuchen. */
+  const sdTonSitzung=a=>{ try{ if(navigator.audioSession) navigator.audioSession.type=a; }catch(e){} };
   try {
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    const frage=()=>navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    sdTonSitzung('play-and-record');
+    let stream=null;
+    try { stream=await frage(); }
+    catch(e1){ if((e1&&e1.name)!=='InvalidStateError') throw e1;
+      sdTonSitzung('auto'); stream=await frage(); }
     _sdMicStream=stream;
     _sdAudioCtx=new(window.AudioContext||window.webkitAudioContext)();
     const src=_sdAudioCtx.createMediaStreamSource(stream);
