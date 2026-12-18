@@ -3482,11 +3482,22 @@ function renderPhotoWithAnnotations(ph) {
 }
 
 function printDoc() {
-  /* Homebildschirm-Programm (iPadOS) kennt keinen Druckdialog – dann als PDF ausgeben */
-  if(window.TafelDruck&&TafelDruck.homeApp()&&window._docHtmlContent){ TafelDruck.dokument(window._docHtmlContent,'versuchsprotokoll.pdf'); return; }
-  const f = document.getElementById('pdf-frame');
-  f.contentWindow.focus();
-  f.contentWindow.print();
+  if(!window._docHtmlContent){ alert('Bitte zuerst „Dokument erzeugen“ tippen.'); return; }
+  /* Aus einem eingebetteten Rahmen heraus druckt Safari nicht (und im Homebildschirm-Programm
+     gibt es gar keinen Druckdialog). Deshalb geht der Ausdruck immer über TafelDruck.oeffnen:
+     im Browser ein eigenes Fenster, im Homebildschirm-Programm ein PDF. */
+  const w = window.TafelDruck
+    ? TafelDruck.oeffnen('', '_blank', '', {datei:'versuchsprotokoll.pdf'})
+    : window.open('', '_blank');
+  if(!w){ alert('Das Druckfenster wurde blockiert.\nBitte „PDF“ verwenden.'); return; }
+  try {
+    w.document.open();
+    w.document.write(window._docHtmlContent);
+    w.document.close();
+  } catch(e) { alert('Drucken nicht möglich.\nBitte „PDF“ verwenden.'); return; }
+  /* Erst drucken, wenn Schriften und Bilder geladen sind */
+  if(window.TafelDruck && TafelDruck.homeApp()) return;   /* dort erzeugt document.close() schon das PDF */
+  setTimeout(() => { try { w.focus(); w.print(); } catch(e) {} }, 800);
 }
 
 async function saveDocFile() {
@@ -3555,29 +3566,37 @@ async function saveDocFile() {
     const pxPerMm   = canvas.width / pgW;
     const pgHeightPx = pgH * pxPerMm;
 
-    // Build list of page slices with smart break points
+    /* Seiten aufteilen: lieber Platz am Seitenende lassen, als einen Block zerschneiden.
+       Geschnitten wird so weit unten wie möglich – so bleibt wenig Weißraum übrig. */
     function smartSlices(totalH, pgPx, blocks) {
+      const LUFT = 6;                                    /* Abstand zur Blockkante in Leinwandpunkten */
+      /* Blöcke, die höher als eine Seite sind, lassen sich ohnehin nicht am Stück drucken.
+         Sie zählen nicht als unteilbar, sonst blockieren sie jeden Schnitt in ihrem Inneren. */
+      const fest = blocks.filter(b => (b.bot - b.top) <= pgPx * 0.96);
+      const zerteilt = c => fest.some(b => b.top < c - 0.5 && b.bot > c + 0.5);
       const slices = [];
       let y = 0;
-      while (y < totalH) {
-        const idealEnd = y + pgPx;
-        if (idealEnd >= totalH) { slices.push({y, h: totalH - y}); break; }
-
-        // Find blocks that would be split by cutting at idealEnd
-        let breakAt = idealEnd;
-        for (const b of blocks) {
-          // Block straddles the cut line
-          if (b.top < idealEnd && b.bot > idealEnd) {
-            // Only move break if we'd still have content (>20% of page filled)
-            if (b.top > y + pgPx * 0.20) {
-              breakAt = Math.min(breakAt, b.top - 4);
-            }
-            // If block is taller than a full page we can't avoid cutting – skip
-          }
+      let notbremse = 0;
+      while (y < totalH && ++notbremse < 500) {
+        const ende = y + pgPx;
+        if (ende >= totalH - 1) { slices.push({ y, h: totalH - y }); break; }
+        let schnitt = ende;
+        if (zerteilt(schnitt)) {
+          /* Mögliche Schnittstellen: Anfang und Ende jedes Blocks auf dieser Seite.
+             Die tiefste nehmen, die keinen Block zerteilt. */
+          const stellen = [];
+          const frueh = y + pgPx * 0.10;                 /* ganz oben nicht schneiden */
+          fest.forEach(b => {
+            if (b.top - LUFT > frueh && b.top - LUFT < ende) stellen.push(b.top - LUFT);
+            if (b.bot + LUFT > frueh && b.bot + LUFT < ende) stellen.push(b.bot + LUFT);
+          });
+          stellen.sort((a, b) => b - a);
+          const gut = stellen.find(c => c > y + 1 && !zerteilt(c));
+          if (gut !== undefined) schnitt = gut;          /* sonst: Block höher als die Seite, es hilft nichts */
         }
-        if (breakAt <= y) breakAt = idealEnd; // safety
-        slices.push({ y, h: breakAt - y });
-        y = breakAt;
+        if (schnitt <= y + 1) schnitt = ende;
+        slices.push({ y, h: schnitt - y });
+        y = schnitt;
       }
       return slices;
     }
@@ -3589,13 +3608,15 @@ async function saveDocFile() {
       if (i > 0) pdf.addPage();
       const tmp = document.createElement('canvas');
       tmp.width  = canvas.width;
-      tmp.height = Math.ceil(pgHeightPx);
+      /* Genau so hoch wie der Ausschnitt – wäre die Leinwand eine ganze Seite hoch,
+         würde der Inhalt beim Einsetzen zusammengedrückt (das war der Fehler). */
+      tmp.height = Math.max(1, Math.ceil(h));
       const ctx  = tmp.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, tmp.width, tmp.height);
       ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-      // Map actual slice height → correct mm height (keeps ratio, no stretch)
-      const mmH = h / pxPerMm;
+      /* Gleiche Höhe in Millimetern wie im Dokument – nichts gestaucht, nichts gedehnt */
+      const mmH = tmp.height / pxPerMm;
       pdf.addImage(tmp.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, pgW, mmH);
     });
 

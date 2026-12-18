@@ -3617,6 +3617,16 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
 - **Versuchsprotokoll** (Mathe & Physik, `versuchsprotokoll.html`): **Messreihen eintragen, auswerten
   und als Protokoll ausgeben** (mit Diagrammen). Symbol: Klemmbrett mit Kurve. Davor steht die
   **Messwert-Analyse**, weil beide zur Auswertung eines Versuchs gehören.
+  In der **Vorschau des fertigen Protokolls** stehen zwei Knöpfe:
+  **Drucken** öffnet das Protokoll in einem **eigenen Fenster** und ruft dort den Druckdialog auf
+  (aus dem eingebetteten Rahmen heraus druckt Safari nicht); in der **Homebildschirm-App**, die
+  gar keinen Druckdialog kennt, kommt stattdessen ein PDF über das Teilen-Blatt, in dem
+  „Drucken“ steht.
+  **PDF** schneidet das Protokoll in A4-Seiten. Dabei wird **nie mitten durch einen Abschnitt,
+  einen Versuchsteil, eine Messwert-Box, ein Foto oder das Ergebnis geschnitten**: passt der
+  nächste Block nicht mehr aufs Blatt, bleibt unten Platz und er beginnt auf der nächsten
+  Seite. Nur ein Abschnitt, der für sich schon höher als eine Seite ist, muss geteilt werden –
+  dann an den Grenzen seiner Versuchsteile.
 - **Mathe und Physik Geschichte** (Mathe & Physik, `geschichte.html`): **Zeitleiste der Mathematik,
   Physik und Astronomie** mit ihren Wechselwirkungen – dazu Chroniken und eine Karte. Letzter Knopf der
   Symbol: **Sanduhr** (Timer und Stoppuhr sind runde Uhren, die Sanduhr ist also eindeutig).

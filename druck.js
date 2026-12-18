@@ -13,7 +13,10 @@
 (function(){
 "use strict";
 const BASIS=(()=>{ const s=document.currentScript&&document.currentScript.src; return s?s.slice(0,s.lastIndexOf('/')+1):''; })();
-const homeApp=()=>navigator.standalone===true;
+/* Homebildschirm-Programm? In einem eingebetteten Werkzeug steht die Antwort am
+   obersten Fenster (gleiche Herkunft), deshalb zuerst dort nachsehen. */
+const homeApp=()=>{ try{ if(window.top&&window.top.navigator&&window.top.navigator.standalone===true) return true; }catch(e){}
+  return navigator.standalone===true; };
 
 function skript(src){ return new Promise((ok,nein)=>{ const s=document.createElement('script'); s.src=src;
   s.onload=()=>ok(); s.onerror=()=>nein(new Error('nicht ladbar: '+src)); document.head.appendChild(s); }); }
