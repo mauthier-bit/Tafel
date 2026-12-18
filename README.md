@@ -2313,8 +2313,8 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   durchgeblättert. Ist das Dokument **ausgewählt**, erscheinen unten am Objekt zusätzlich zwei kleine runde
   **Blätter-Knöpfe ‹ ›** (am Anfang bzw. Ende ausgegraut); ein **Doppeltipp** auf das Objekt blättert ebenfalls weiter. **„📄 Als PDF sichern"** im
   Kontextmenü schreibt alle Seiten wieder in eine PDF-Datei (A4, Hoch- oder Querformat je Seite).
-- **🎛️ Bild bearbeiten** (Kontextmenü, nur bei **Bildern**): öffnet das Fenster **„Bild bearbeiten“** mit dem
-  Bild in Originalauflösung und vier Reitern.
+- **✂ Bild bearbeiten** (Kontextmenü, nur bei **Bildern**, in einer Zeile neben **✎ Beschriften**):
+  öffnet das Fenster **„Bild bearbeiten“** mit dem Bild in Originalauflösung und vier Reitern.
   **✂ Zuschneiden:** Der Ausschnitt wird als Rahmen gezeigt (alles außerhalb ist abgedunkelt, Drittellinien helfen
   beim Ausrichten): **Ecken ziehen** verändert ihn, **in der Mitte ziehen** verschiebt ihn, **außerhalb aufziehen**
   setzt einen neuen Rahmen, **⤢ Ganzes Bild** nimmt alles zurück; die Größe des Ausschnitts steht darunter.
