@@ -3406,6 +3406,22 @@ async function saveDocFile() {
     // sort by top
     protectedBlocks.sort((a,b) => a.top - b.top);
 
+    /* Feinere Schnittkanten: Muss ein Bereich doch geteilt werden, weil er hoeher als eine
+       Seite ist, soll der Schnitt wenigstens zwischen seinen Teilen liegen - zwischen zwei
+       Tabellenzeilen, zwischen zwei Absaetzen - und nie mittendurch. Behaelter wie Tabelle
+       oder Abbildung duerfen dabei geteilt werden, ihre Zeilen nicht. */
+    const feinKanten = [], feinFest = [];
+    iframe.contentDocument.querySelectorAll('tr, p, li, h1, h2, h3, h4, img, figure, table, .prow, .pmeta')
+      .forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.height <= 0) return;
+        const t = (r.top    + (iframeWin.scrollY || 0)) * SCALE;
+        const b = (r.bottom + (iframeWin.scrollY || 0)) * SCALE;
+        feinKanten.push(t, b);
+        if (!/^(TABLE|FIGURE)$/.test(el.tagName)) feinFest.push({ top: t, bot: b });
+      });
+    feinKanten.sort((a, b) => a - b);
+
     // ── 3. html2canvas ────────────────────────────────
     const canvas = await html2canvas(docBody, {
       scale: SCALE, useCORS: true, allowTaint: false,
@@ -3423,46 +3439,59 @@ async function saveDocFile() {
     const pgHeightPx = pgH * pxPerMm;
 
     // Build list of page slices with smart break points
-    function smartSlices(totalH, pgPx, blocks) {
+    function smartSlices(totalH, pgPx, blocks, kanten, feines) {
+      const LUFT = 6;                                    /* Abstand zur Blockkante in Leinwandpunkten */
+      /* Was hoeher ist als eine Seite, laesst sich nicht am Stueck drucken - es duerfte sonst
+         jeden Schnitt in seinem Inneren verbieten. */
+      const passt  = x => (x.bot - x.top) <= pgPx * 0.96;
+      const fest   = blocks.filter(passt);
+      const fein   = (feines || []).filter(passt);
+      const trennt = (liste, c) => liste.some(b => b.top < c - 0.5 && b.bot > c + 0.5);
+      const heil   = c => !trennt(fest, c) && !trennt(fein, c);
       const slices = [];
-      let y = 0;
-      while (y < totalH) {
-        const idealEnd = y + pgPx;
-        if (idealEnd >= totalH) { slices.push({y, h: totalH - y}); break; }
-
-        // Find blocks that would be split by cutting at idealEnd
-        let breakAt = idealEnd;
-        for (const b of blocks) {
-          // Block straddles the cut line
-          if (b.top < idealEnd && b.bot > idealEnd) {
-            // Only move break if we'd still have content (>20% of page filled)
-            if (b.top > y + pgPx * 0.20) {
-              breakAt = Math.min(breakAt, b.top - 4);
-            }
-            // If block is taller than a full page we can't avoid cutting – skip
-          }
+      let y = 0, notbremse = 0;
+      while (y < totalH && ++notbremse < 500) {
+        const ende = y + pgPx;
+        if (ende >= totalH - 1) { slices.push({ y, h: totalH - y }); break; }
+        let schnitt = 0;
+        if (heil(ende)) schnitt = ende;                  /* das Seitenende trifft nichts */
+        else {
+          /* Alle denkbaren Stellen sammeln: zuerst die Kanten der Bereiche - so bleibt ein
+             Bereich ganz auf einer Seite -, dazu die feinen Kanten fuer Bereiche, die
+             hoeher als eine Seite sind. Die tiefste Stelle nehmen, die nichts zerschneidet;
+             so bleibt am wenigsten Platz ungenutzt. */
+          const frueh = y + pgPx * 0.10;                 /* ganz oben nicht schneiden */
+          const stellen = [];
+          fest.forEach(b => { stellen.push(b.top - LUFT, b.top, b.bot, b.bot + LUFT); });
+          (kanten || []).forEach(k => stellen.push(k));
+          const kand = stellen.filter(c => c > frueh && c <= ende && c > y + 1)
+                              .sort((a, b) => b - a);
+          const gut = kand.find(heil);
+          if (gut !== undefined) schnitt = gut;
         }
-        if (breakAt <= y) breakAt = idealEnd; // safety
-        slices.push({ y, h: breakAt - y });
-        y = breakAt;
+        if (!schnitt || schnitt <= y + 1) schnitt = ende; /* nichts Besseres zu finden */
+        slices.push({ y, h: schnitt - y });
+        y = schnitt;
       }
       return slices;
     }
 
-    const slices = smartSlices(canvas.height, pgHeightPx, protectedBlocks);
+    const slices = smartSlices(canvas.height, pgHeightPx, protectedBlocks, feinKanten, feinFest);
 
     // ── 5. Build PDF pages ────────────────────────────
     slices.forEach(({y, h}, i) => {
       if (i > 0) pdf.addPage();
       const tmp = document.createElement('canvas');
       tmp.width  = canvas.width;
-      tmp.height = Math.ceil(pgHeightPx);
+      /* Genau so hoch wie der Ausschnitt - waere die Leinwand eine ganze Seite hoch,
+         wuerde der Inhalt beim Einsetzen zusammengedrueckt (das war der Fehler). */
+      tmp.height = Math.max(1, Math.ceil(h));
       const ctx  = tmp.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, tmp.width, tmp.height);
       ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
       // Map actual slice height → correct mm height (keeps ratio, no stretch)
-      const mmH = h / pxPerMm;
+      const mmH = tmp.height / pxPerMm;
       pdf.addImage(tmp.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, pgW, mmH);
     });
 

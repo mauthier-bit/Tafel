@@ -1072,6 +1072,23 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   `auto`. Anfragen ohne Ton (reine Kamera) und alle Fehlermeldungen bleiben unberührt. Eingebunden
   in **Audio-Physik, Das Auge und Messwert-Erfassung**; MotionTrace und MotionTrace-Spiel tragen
   dieselbe Logik in sich, weil sie als **Einzeldatei** weitergegeben werden.
+- **Seitenumbrüche: Bereiche bleiben ganz, sonst wird zwischen ihren Teilen geschnitten.**
+  Bisher suchte das Programm nur dann eine bessere Schnittstelle, wenn das Seitenende einen
+  **geschützten Bereich** zerteilte. Ein Bereich, der höher ist als eine Seite, zählt aber gar
+  nicht als geschützt – sonst würde er jeden Schnitt in seinem Inneren verbieten. Genau dort
+  wurde deshalb ohne Rücksicht geschnitten, mitten durch Tabellenzeilen und Absätze. Jetzt gibt
+  es **zwei Ebenen**: die Kanten der Bereiche (Abschnitt, Versuchsteil, Messwert-Box, Foto,
+  Ergebnis) – damit ein Bereich ganz auf einer Seite bleibt – und **feine Kanten**
+  (Tabellenzeile, Absatz, Überschrift, Bild), die in zu hohen Bereichen einspringen. Behälter
+  wie Tabelle oder Abbildung dürfen dabei geteilt werden, ihre Zeilen nicht. Geschnitten wird
+  immer so **tief wie möglich**, damit wenig Platz ungenutzt bleibt. Gemessen an einem Protokoll
+  mit zwei zu hohen Abschnitten (1,05 und 3,21 Seiten, 120 Tabellenzeilen): fünf Seiten, **kein
+  Bereich zerschnitten**, und jeder Schnitt liegt **1,2 px** von einer Zeilenkante entfernt – bei
+  60 px Zeilenhöhe also genau auf der Kante, die 1,2 px sind die Rundung der Seitenhöhe (0,15 mm).
+- **Die Messwert-Erfassung hatte beide Fehler noch.** Sie stammt aus derselben Vorlage wie das
+  Versuchsprotokoll, war aber nie mitrepariert worden: Sie staucht ihre Seiten nicht mehr (die
+  Hilfsleinwand war eine ganze Seite hoch, egal wie hoch der Ausschnitt war) und schneidet nach
+  denselben Regeln. Gemessen: dieselben fünf Seiten mit denselben Höhen wie oben.
 - **Beim PDF entstand auf dem iPad eine überflüssige zweite Datei.** jsPDF bringt eine eigene
   Speicherfassung mit, die vor dem Sichern **ein zweites Fenster** öffnet und dort das Wort
   `downloading...` hineinschreibt; in der Homebildschirm-App bleibt davon eine leere Textdatei neben
