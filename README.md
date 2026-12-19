@@ -2056,7 +2056,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     **Energie** (Physik 8), **Newton II** (Physik 9/10: Bewegungsgrößen und F · Δt = m · Δv, 14 Felder,
     nach einem Begriffsnetz aus der Fachdidaktik), **Vierecke: Art** (Mathematik 7, das Haus der
     Vierecke – die Pfeile lesen sich „ist ein besonderes") und **Vierecke: Symmetrie**
-    (dieselben Vierecke nach Achsen- und Punktsymmetrie geordnet). Die Linienbeschriftungen der
+    (dieselben Vierecke nach Achsen- und Punktsymmetrie geordnet) und **Häufigkeitsnetz** (Stochastik 11:
+    die neun Begriffe N, A, Ā, B, B̄ und die vier Schnittmengen mit allen 16 Pfeilen, wie im Werkzeug
+    **Vierfeldertafel**, aber mit allgemeinen Bezeichnungen). Die Linienbeschriftungen der
     beiden Vierecksnetze erscheinen mit **Linien beschriften**.
     In der **ersten** Leiste stehen jetzt ganz links **Neu · Speichern · Laden**, dahinter ein Trennstrich
     und die Werkzeuge zum Bauen; rechts davon „📚 Begriffe" und die Beispielliste. Die zweite Leiste
@@ -3639,6 +3641,26 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   und werden nie eingefärbt: Sie kommen weder in der Tafel noch im Venn-Diagramm vor. Solange der Modus an ist, sind
   die Felder gesperrt, damit nichts versehentlich überschrieben wird.
   „Berechnete leeren“ / „Alles leeren“. Ältere Tafeln (nur innere Felder) werden automatisch ergänzt. Die Schriftgröße aus dem Kontextmenü gilt für Ereignisse, **Gegenereignisse und das Σ-Zeichen** gleichermaßen. Oben rechts: **A−/A+** für die Schriftgröße (auch im Kontextmenü) und **🖼 Tafel / 📋 Kopieren**: Tabelle als Bild.
+  - **Zwei Reiter und Beispiele (19.12.2026):** In der Kopfzeile steht links ein Umschalter
+    **Vierfeldertafel / Häufigkeitsnetz**, daneben eine Liste mit fünf fertigen Aufgaben
+    (Mammographie, Grippetest, Impfung und Krankenhaus, Dopingtest, Geübt und bestanden). Eine Aufgabe
+    trägt nur das ein, was sie hergibt; den Rest rechnet das Werkzeug aus. Der Aufgabentext steht
+    danach in der Kopfzeile. Beide Reiter zeigen **dieselben neun Zahlen** – die Eingabefelder wandern
+    beim Umschalten in die andere Darstellung, es gibt also nichts doppelt und nichts zu übertragen.
+  - **Häufigkeitsnetz** (nach Binder/Krauss, Regensburg): neun Felder im **3×3-Raster**, die Gesamtheit in
+    der **Mitte**, die vier Randhäufigkeiten an den Seiten, die vier Schnittmengen in den Ecken. Die
+    **16 Pfeile** tragen genau die **16 elementaren Wahrscheinlichkeiten**: vier Rand- (dicke Pfeile zu den
+    Seiten), vier Schnitt- (gepunktet zu den Ecken) und acht bedingte (dünn von einer Randmenge zur Ecke).
+    Keine Linie kreuzt eine andere, kein Begriff kommt doppelt vor – das ist der Vorzug gegenüber dem
+    Doppelbaum, in dem die Gesamtheit zweimal steht. Jeder Anteil erscheint in Prozent, sobald er sich
+    ausrechnen lässt, sonst grau als Zeichen (`P(B|A)`).
+    Vier Knöpfe heben Teilstrukturen hervor, der Rest wird blass:
+    **🌳 Baumdiagramm 1** (zuerst nach A/Ā verzweigt), **🌳 Baumdiagramm 2** (zuerst nach B/B̄),
+    **⊞ Vierfeldertafel** (nur Rand- und Schnittanteile – bedingte stehen in keiner Vierfeldertafel) und
+    **⊃ Obermengen** (alle Pfeile, die in einer Ecke enden: jede Schnittmenge liegt in zwei Randmengen
+    und in der Gesamtheit). Nochmal tippen schaltet die Hervorhebung wieder aus.
+    Geprüft am Mammographie-Beispiel der Veröffentlichung: alle 16 Prozentwerte stimmen mit der
+    dortigen Abbildung überein.
 - **Baumdiagramm** (Werkzeug): Stufen und Verzweigungen einstellbar. Sind **Vierfeldertafel** und
   **Venn-Diagramm** gleichzeitig eingeblendet, wird der Baum **nicht mehr zusammengequetscht** – er
   behält seine Höhe und der Bereich darunter lässt sich **scrollen**. Über den Umschalter
