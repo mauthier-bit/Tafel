@@ -2058,7 +2058,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Vierecke – die Pfeile lesen sich „ist ein besonderes") und **Vierecke: Symmetrie**
     (dieselben Vierecke nach Achsen- und Punktsymmetrie geordnet) und **Häufigkeitsnetz** (Stochastik 11:
     die neun Begriffe N, A, Ā, B, B̄ und die vier Schnittmengen mit allen 16 Pfeilen, wie im Werkzeug
-    **Vierfeldertafel**, aber mit allgemeinen Bezeichnungen). Die Linienbeschriftungen der
+    **Vierfeldertafel**, aber mit allgemeinen Bezeichnungen).
+  - **Querstriche (19.12.2026):** Ein Buchstabe mit kombinierendem Querstrich (B̄) bekam den Strich je
+    nach Schriftgrad **neben** den Buchstaben statt darüber – beim fertigen Zeichen Ā dagegen nicht,
+    was im selben Netz unterschiedlich aussah. Beide Schreibweisen werden jetzt als echte
+    **Überstreichung** gezeichnet; der gespeicherte Text bleibt unverändert, Bearbeiten und Teilen
+    merken nichts davon. Die Linienbeschriftungen der
     beiden Vierecksnetze erscheinen mit **Linien beschriften**.
     In der **ersten** Leiste stehen jetzt ganz links **Neu · Speichern · Laden**, dahinter ein Trennstrich
     und die Werkzeuge zum Bauen; rechts davon „📚 Begriffe" und die Beispielliste. Die zweite Leiste
@@ -3657,8 +3662,15 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Vier Knöpfe heben Teilstrukturen hervor, der Rest wird blass:
     **🌳 Baumdiagramm 1** (zuerst nach A/Ā verzweigt), **🌳 Baumdiagramm 2** (zuerst nach B/B̄),
     **⊞ Vierfeldertafel** (nur Rand- und Schnittanteile – bedingte stehen in keiner Vierfeldertafel) und
-    **⊃ Obermengen** (alle Pfeile, die in einer Ecke enden: jede Schnittmenge liegt in zwei Randmengen
-    und in der Gesamtheit). Nochmal tippen schaltet die Hervorhebung wieder aus.
+    **⊃ Obermengen**. Der letzte Knopf geht **Ecke für Ecke** durch: Jede Schnittmenge liegt in genau
+    **drei** Obermengen – den beiden Teilgruppen und der Gesamtheit –, und genau diese drei und die drei
+    Pfeile dorthin bleiben stehen. Nochmal tippen nimmt die nächste Ecke, nach der vierten ist es wieder
+    aus; der Knopf zeigt dabei, welche Ecke gerade dran ist. Bei den anderen drei Knöpfen schaltet
+    nochmal tippen die Hervorhebung aus.
+  - **Eine Kopfzeile (19.12.2026):** Reiter, Beispielliste, **?** und die Knöpfe für Schrift, Bild und Teilen
+    stehen in **einer** Zeile; die frühere Erklärzeile ist weg. Das **?** blendet stattdessen eine
+    Kurzanleitung ein, die zur gerade gezeigten Darstellung passt (Vierfeldertafel oder Netz). Der Text
+    einer geladenen Beispielaufgabe steht in einer eigenen Zeile darüber und kommt mit ins Tafelbild.
     Geprüft am Mammographie-Beispiel der Veröffentlichung: alle 16 Prozentwerte stimmen mit der
     dortigen Abbildung überein.
 - **Baumdiagramm** (Werkzeug): Stufen und Verzweigungen einstellbar. Sind **Vierfeldertafel** und
