@@ -422,7 +422,25 @@ function drawTree(cv,first,data){ const {val,style}=data, fs=Math.max(11,fontSiz
   cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); const c=cv.getContext('2d');
   c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
   c.fillStyle='#fff'; c.fillRect(0,0,W,H);
-  const x0=fs*0.8, x1=W*0.34, x2=W*0.66, yMid=H/2, ys1=[H*0.26,H*0.74], ys2=[H*0.09,H*0.41,H*0.59,H*0.91];
+  const yMid=H/2, ys1=[H*0.26,H*0.74], ys2=[H*0.09,H*0.41,H*0.59,H*0.91];
+  /* Spalten aus den wirklich gemessenen Textbreiten aufbauen. Feste Anteile der Breite
+     (frueher 0,34·W und 0,66·W) liefen ineinander, sobald ein Ereignisname laenger ist als
+     ein Buchstabe - der Name deckte dann den Pfadwert zu. Reicht die Breite trotzdem nicht,
+     wird die Schrift der Namen gestaucht, bis alles nebeneinander Platz hat. */
+  const fNam=z=>(fontItalic?'italic ':'')+(fontBold?'700 ':'600 ')+(fs*z)+'px -apple-system,BlinkMacSystemFont,sans-serif';
+  const fWert=z=>(fontItalic?'italic ':'')+'600 '+(fs*0.92*z)+'px -apple-system,sans-serif';
+  const breiten=z=>{ c.font=fNam(z);
+    const w1=Math.max(...S.l1.map(p=>c.measureText(p[0]).width));
+    const w2=Math.max(...S.l2.map(pa=>Math.max(...pa.map(p=>c.measureText(p[0]).width))));
+    c.font=fWert(z);
+    const wv=Math.max(...S.leaf.map(v=>c.measureText(txt(q(v,T))).width));
+    return {w1,w2,wv,summe:w1+w2+wv}; };
+  const rand=fs*0.35, luft=fs*0.5, minAst=fs*2.2, wurzel=fs*0.8;
+  const platz=W-2*rand-wurzel-3*luft;
+  let ks=1, m=breiten(1);
+  if(m.summe>platz-2*minAst && m.summe>0){ ks=Math.max(0.5,(platz-2*minAst)/m.summe); m=breiten(ks); }
+  const ast=Math.max(minAst,(platz-m.summe)/2);
+  const x0=rand, x1=x0+wurzel+ast, x2=x1+m.w1+luft+ast, xv=x2+m.w2+luft;
   const hiLeaf=k=>pick.has(order[k]), hiTop=i=>pick.size>0&&[0,1].every(j=>pick.has(order[i*2+j]));   // zweite Stufe = bedingte W. → nicht einfärben
   c.strokeStyle='#64748b'; c.lineWidth=Math.max(1.2,fs/11); c.lineCap='round';
   c.font=(fontItalic?'italic ':'')+(fontBold?'700 ':'600 ')+fs+'px -apple-system,BlinkMacSystemFont,sans-serif';
@@ -433,17 +451,16 @@ function drawTree(cv,first,data){ const {val,style}=data, fs=Math.max(11,fontSiz
     const w=c.measureText(lab).width+6, off=(by<ay?-1:1)*fs*0.75;
     c.fillStyle='rgba(255,255,255,.9)'; c.fillRect(mx-w/2,my+off-fs*0.55,w,fs*1.1);
     c.fillStyle='#1d4ed8'; c.fillText(lab,mx,my+off); c.restore(); };
-  c.textAlign='center'; c.fillStyle='#1f2430'; c.fillText('·',x0,yMid);
-  S.l1.forEach(([nm,v],i)=>{ line(x0+fs*0.5,yMid,x1-fs*1.1,ys1[i],txt(q(v,T)),hiTop(i));
-    c.fillStyle='#1f2430'; c.textAlign='left'; c.fillText(nm,x1-fs*0.9,ys1[i]); });
+  c.font=fNam(ks); c.textAlign='center'; c.fillStyle='#1f2430'; c.fillText('·',x0,yMid);
+  S.l1.forEach(([nm,v],i)=>{ line(x0+fs*0.4,yMid,x1-luft*0.5,ys1[i],txt(q(v,T)),hiTop(i));
+    c.font=fNam(ks); c.fillStyle='#1f2430'; c.textAlign='left'; c.fillText(nm,x1,ys1[i]); });
   S.l2.forEach((pair,i)=>pair.forEach(([nm,v,base],j)=>{ const k=i*2+j;
-    line(x1+fs*0.9,ys1[i],x2-fs*1.1,ys2[k],txt(q(v,base)),false);
-    c.fillStyle='#1f2430'; c.textAlign='left'; c.fillText(nm,x2-fs*0.9,ys2[k]);
-    c.textAlign='left'; c.font=(fontItalic?'italic ':'')+'600 '+(fs*0.92)+'px -apple-system,sans-serif';
+    line(x1+m.w1+luft*0.4,ys1[i],x2-luft*0.5,ys2[k],txt(q(v,base)),false);
+    c.font=fNam(ks); c.fillStyle='#1f2430'; c.textAlign='left'; c.fillText(nm,x2,ys2[k]);
+    c.textAlign='left'; c.font=fWert(ks);
     const lv=txt(q(S.leaf[k],T));
-    if(hiLeaf(k)){ const w2=c.measureText(lv).width+8; c.fillStyle='#fde68a'; c.fillRect(x2+fs*0.7,ys2[k]-fs*0.62,w2,fs*1.24); }
-    c.fillStyle='#7c3aed'; c.fillText(lv,x2+fs*0.9,ys2[k]);
-    c.font=(fontItalic?'italic ':'')+(fontBold?'700 ':'600 ')+fs+'px -apple-system,BlinkMacSystemFont,sans-serif'; }));
+    if(hiLeaf(k)){ const wh=c.measureText(lv).width+8; c.fillStyle='#fde68a'; c.fillRect(xv-4,ys2[k]-fs*0.62,wh,fs*1.24); }
+    c.fillStyle='#7c3aed'; c.fillText(lv,xv,ys2[k]); }));
   c.fillStyle='#8a93a2'; c.textAlign='left'; c.font='600 '+(fs*0.85)+'px -apple-system,sans-serif';
   c.fillText('zuerst '+(first==='A'?A:B), 2, fs*0.75); }
 function drawVenn(){ if(!vennOn) return; const data=readVals();

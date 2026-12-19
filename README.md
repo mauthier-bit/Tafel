@@ -3681,6 +3681,12 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Im Netz sieht man die Annahme sofort – alle bedingten Anteile werden gleich den Randanteilen.
     Bei abzählbaren Dingen kommen dabei oft **krumme Zahlen** heraus; genau die wären nötig, damit
     die Ereignisse unabhängig sind.
+  - **Baumdiagramme, lange Namen (19.12.2026):** Die Spalten der Bäume lagen auf festen Anteilen der
+    Breite (0,34·W und 0,66·W). Sobald ein Ereignisname länger war als ein Buchstabe, deckte er den
+    Pfadwert zu („nicht im Krankenhaus“ über „0,796“). Jetzt werden die Textbreiten **gemessen** und die
+    Spalten daraus aufgebaut; die Äste bekommen, was übrig bleibt. Reicht die Breite nicht
+    (lange Namen in einem schmalen Objekt), wird die Namensschrift gestaucht, bis alles nebeneinander
+    Platz hat. Geprüft mit „nicht Schüler mit Fahrrad“ bei 600 px.
   - **Dezimalkomma (19.12.2026):** Ausgerechnete Werte erschienen mit **Punkt**, wenn in keiner Eingabe
     ein Komma stand – bei lauter ganzen Zahlen also immer („82.5“). Jetzt gibt es einen Punkt nur
     zurück, wenn der Nutzer selbst einen getippt hat; sonst steht da **82,5**. Komma, Bruch und
