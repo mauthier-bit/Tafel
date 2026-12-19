@@ -3667,8 +3667,8 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Pfeile dorthin bleiben stehen. Nochmal tippen nimmt die nächste Ecke, nach der vierten ist es wieder
     aus; der Knopf zeigt dabei, welche Ecke gerade dran ist. Bei den anderen drei Knöpfen schaltet
     nochmal tippen die Hervorhebung aus.
-  - **⊥ Unabhängig (19.12.2026):** Ein Umschalter neben „Berechnen“, der in **beiden** Darstellungen
-    gilt. Ist er an, rechnet das Werkzeug mit der Annahme, dass sich die beiden Ereignisse nicht
+  - **⊥ Unabhängig (19.12.2026):** Ein Umschalter in der **oberen Bedienzeile**, der in **beiden**
+    Darstellungen gilt. Ist er an, rechnet das Werkzeug mit der Annahme, dass sich die beiden Ereignisse nicht
     beeinflussen – zu den sechs Summen kommt dann je Feld eine **Produktgleichung**
     (P(A∩B) = P(A)·P(B), mit absoluten Zahlen A∩B · Gesamt = ΣA · ΣB). Damit genügen
     **Gesamtzahl und je ein Randwert**, bei Wahrscheinlichkeiten sogar **P(A) und P(B) allein**;
@@ -3687,7 +3687,7 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Prozent bleiben unverändert. Mit der Unabhängigkeit fällt das ständig an, deshalb kam es jetzt auf.
   - **„Alles leeren“** setzt seit dem 19.12.2026 auch die **Ereignisnamen** wieder auf **A** und **B**
     zurück – in Tabelle, Netz, Bäumen und Venn-Diagramm – und blendet den Aufgabentext aus.
-  - **Eine Kopfzeile (19.12.2026):** Reiter, Beispielliste, **?** und die Knöpfe für Schrift, Bild und Teilen
+  - **Eine Kopfzeile (19.12.2026):** Reiter, Beispielliste, **⊥ Unabhängig**, **?** und die Knöpfe für Schrift, Bild und Teilen
     stehen in **einer** Zeile; die frühere Erklärzeile ist weg. Das **?** blendet stattdessen eine
     Kurzanleitung ein, die zur gerade gezeigten Darstellung passt (Vierfeldertafel oder Netz). Der Text
     einer geladenen Beispielaufgabe steht in einer eigenen Zeile darüber und kommt mit ins Tafelbild.
