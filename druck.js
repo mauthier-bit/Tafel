@@ -48,12 +48,51 @@ function regelnAn(d,text){ const st=d.createElement('style'); st.id='tafelDruckR
   (d.head||d.documentElement).appendChild(st); return st; }
 
 /* ---- Weitergeben: auf dem iPad das Teilen-Blatt (darin „Drucken“), sonst herunterladen ---- */
+function sichern(blob,datei){
+  /* Eigener Weg statt pdf.save(): jsPDF macht dafuer erst `open('','_blank')` auf und schreibt
+     „downloading...“ hinein. In der Homebildschirm-App bleibt von diesem Fenster eine zweite,
+     ueberfluessige Datei neben dem PDF liegen. Ein unsichtbarer Verweis mit `download` tut
+     dasselbe ohne Fenster. */
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download=datei; a.rel='noopener'; a.style.display='none';
+  (document.body||document.documentElement).appendChild(a); a.click();
+  setTimeout(()=>{ try{ URL.revokeObjectURL(url); a.remove(); }catch(e){} },40000); }
+
+function nachfragen(f,blob,datei){
+  /* Das Teilen-Blatt will eine frische Beruehrung. Zwischen dem Antippen und dem fertigen PDF
+     liegen ein paar Sekunden – danach lehnt WebKit navigator.share ab. Dann wird einmal
+     nachgefragt, statt still herunterzuladen: nur ueber das Teilen-Blatt gibt es „Drucken“. */
+  return new Promise(ok=>{
+    const el=document.createElement('div'); el.id='tafelDruckFertig';
+    el.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.72);';
+    const k=document.createElement('div');
+    k.style.cssText='background:#fff;border:1px solid #d9dfe8;border-radius:14px;padding:16px 18px;max-width:320px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#1f2430;';
+    const t=document.createElement('div'); t.style.cssText='font-weight:600;margin-bottom:2px'; t.textContent='PDF ist fertig';
+    const n=document.createElement('div'); n.style.cssText='font-size:13px;color:#5b6472;margin-bottom:12px;word-break:break-all'; n.textContent=datei;
+    const h=document.createElement('div'); h.style.cssText='font-size:12px;color:#8a93a2;margin:-6px 0 10px';
+    h.textContent='Schon gesichert? Dann einfach daneben tippen.';
+    const z=document.createElement('div'); z.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap';
+    const knopf=(text,haupt)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=text;
+      b.style.cssText='padding:9px 14px;border-radius:9px;border:1px solid '+(haupt?'#2b6cb0':'#d9dfe8')+';background:'+(haupt?'#2b6cb0':'#fff')+';color:'+(haupt?'#fff':'#1f2430')+';font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;';
+      return b; };
+    const fertig=()=>{ try{ el.remove(); }catch(e){} ok(); };
+    const b1=knopf('Teilen / Drucken',true), b2=knopf('Sichern',false);
+    b1.onclick=async()=>{ try{ await navigator.share({files:[f],title:datei}); }
+      catch(e){ if(!(e&&e.name==='AbortError')) sichern(blob,datei); } fertig(); };
+    b2.onclick=()=>{ sichern(blob,datei); sagen('Als PDF gesichert'); fertig(); };
+    el.onclick=e=>{ if(e.target===el) fertig(); };
+    z.appendChild(b1); z.appendChild(b2); k.appendChild(t); k.appendChild(n); k.appendChild(h); k.appendChild(z);
+    el.appendChild(k); (document.body||document.documentElement).appendChild(el); }); }
+
 async function ausgeben(pdf,datei){
-  try{ const blob=pdf.output('blob'), f=new File([blob],datei,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:datei});
-      sagen('Als PDF – im Teilen-Blatt steht „Drucken“'); return; } }
-  catch(e){ if(e&&e.name==='AbortError') return; }
-  pdf.save(datei); sagen('Als PDF gesichert'); }
+  const blob=pdf.output('blob');
+  let f=null; try{ f=new File([blob],datei,{type:'application/pdf'}); }catch(e){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{ await navigator.share({files:[f],title:datei});
+      sagen('Als PDF – im Teilen-Blatt steht „Drucken“'); return; }
+    catch(e){ if(e&&e.name==='AbortError') return;
+      return nachfragen(f,blob,datei); } }
+  sichern(blob,datei); sagen('Als PDF gesichert'); }
 
 /* ---- Seitenmaß: Ausrichtung und Rand kommen, wenn vorhanden, aus der @page-Regel der Vorlage.
        Nur so bleiben Millimeter der Vorlage auch im PDF Millimeter (Maßstab, Kontrollbalken). ---- */

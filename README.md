@@ -2658,6 +2658,16 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Was neben dem Dokument geschrieben wird, bleibt wie bisher ein gewöhnliches Objekt der Tafelseite.
   Im Kontextmenü eines Bildes erscheinen deshalb „Beschriften", „Notizen löschen" und „Als Bild sichern"
   genauso; die Blätter-Knöpfe und „Als PDF sichern" bleiben den Dokumenten vorbehalten.
+- **PDF-Ausgabe (19.12.2026):** `pdf.save()` wird **nirgends mehr** gerufen – weder in `druck.js`
+  noch in der Tafel selbst. jsPDF entscheidet dort nach Browser, wie gespeichert wird, und auf dem
+  iPad kam dabei neben dem PDF eine zweite, überflüssige Datei heraus. Stattdessen: Teilen-Blatt
+  (darin steht „Drucken“), sonst ein unsichtbarer Verweis mit `download` – **ohne** ein Fenster
+  aufzumachen. Lehnt WebKit das Teilen-Blatt ab (das tut es, wenn zwischen dem Antippen und dem
+  fertigen PDF zu viel Zeit vergeht), wird **einmal nachgefragt** statt still herunterzuladen:
+  „PDF ist fertig – Teilen / Drucken · Sichern“. So entsteht in jedem Fall **genau eine** Datei.
+  Die Werkzeug-Rahmen bekommen dazu das Recht **`web-share`** in ihrer `allow`-Liste; ohne das
+  verweigert Safari das Teilen-Blatt in einem eingebetteten Werkzeug.
+
   **Anordnung (19.12.2026):** „🖼 Als Bild sichern" steht in einer **eigenen Zeile**; darunter liegen
   „⬚ → Folie (Weiß weg)" und „🎨 → Folie (Farbe tippen)" nebeneinander und **genau gleich breit**
   (`flex:1 1 0` zusammen mit `min-width:0` – ohne das entscheidet die Länge der Beschriftung über die Breite).
