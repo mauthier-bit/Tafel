@@ -77,7 +77,7 @@ function nachfragen(f,blob,datei){
       return b; };
     const fertig=()=>{ try{ el.remove(); }catch(e){} ok(); };
     const b1=knopf('Teilen / Drucken',true), b2=knopf('Sichern',false);
-    b1.onclick=async()=>{ try{ await navigator.share({files:[f],title:datei}); }
+    b1.onclick=async()=>{ try{ await navigator.share({files:[f]}); }
       catch(e){ if(!(e&&e.name==='AbortError')) sichern(blob,datei); } fertig(); };
     b2.onclick=()=>{ sichern(blob,datei); sagen('Als PDF gesichert'); fertig(); };
     el.onclick=e=>{ if(e.target===el) fertig(); };
@@ -87,8 +87,11 @@ function nachfragen(f,blob,datei){
 async function ausgeben(pdf,datei){
   const blob=pdf.output('blob');
   let f=null; try{ f=new File([blob],datei,{type:'application/pdf'}); }catch(e){}
+  /* Nur `files`, kein `title`: iPadOS legt beim „In Dateien sichern“ sonst neben dem PDF
+     eine zweite Datei ab, in der nur der Titel steht (gemeldet am 19.12.2026: eine Textdatei
+     mit dem Inhalt „Versuchsprotokoll.pdf“). Der Dateiname steht ohnehin im File-Objekt. */
   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
-    try{ await navigator.share({files:[f],title:datei});
+    try{ await navigator.share({files:[f]});
       sagen('Als PDF – im Teilen-Blatt steht „Drucken“'); return; }
     catch(e){ if(e&&e.name==='AbortError') return;
       return nachfragen(f,blob,datei); } }

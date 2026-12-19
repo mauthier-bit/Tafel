@@ -2667,10 +2667,17 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   „PDF ist fertig – Teilen / Drucken · Sichern“. So entsteht in jedem Fall **genau eine** Datei.
   Die Werkzeug-Rahmen bekommen dazu das Recht **`web-share`** in ihrer `allow`-Liste; ohne das
   verweigert Safari das Teilen-Blatt in einem eingebetteten Werkzeug.
+  **Und der eigentliche Grund für die zweite Datei (19.12.2026):** dem Teilen-Blatt wurde neben der
+  Datei noch ein `title` mitgegeben. Beim „In Dateien sichern" legt iPadOS dafür eine **eigene
+  Textdatei** an, in der nur dieser Titel steht (gemeldet: eine Textdatei mit dem Inhalt
+  „Versuchsprotokoll.pdf"). Geteilt wird jetzt **nur noch `files`** – der Dateiname steckt ohnehin
+  im File-Objekt.
 
   **Anordnung (19.12.2026):** „🖼 Als Bild sichern" steht in einer **eigenen Zeile**; darunter liegen
-  „⬚ → Folie (Weiß weg)" und „🎨 → Folie (Farbe tippen)" nebeneinander und **genau gleich breit**
+  „⬚ → Folie (Weiß weg)" und „→ Folie (Farbe tippen)" nebeneinander und **genau gleich breit**
   (`flex:1 1 0` zusammen mit `min-width:0` – ohne das entscheidet die Länge der Beschriftung über die Breite).
+  Der Farbtopf vor „Farbe tippen" ist weg, sonst bricht die Beschriftung auf zwei Zeilen um; und beide
+  Knöpfe haben `align-self:stretch`, weil das Zeichen ⬚ seine Zeile 4 px höher macht als die daneben.
   *Warum als Folie und nicht im PDF?* Ein eingefügtes PDF liegt in der Tafel schon als **Bild je Seite** vor
   (so lässt es sich überhaupt verschieben, zoomen und auf der Tafel zeigen); die PDF-Datei selbst ist dann
   nicht mehr da. Die Folie ist außerdem **verlustfrei**: Striche bleiben Striche, lassen sich einzeln
