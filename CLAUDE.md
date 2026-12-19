@@ -259,8 +259,9 @@ Allgemeine Regeln für alle Projekte stehen in `~/git/CLAUDE.md`.
 - Nach jeder abgeschlossenen, funktionierenden Änderung: `tafel-vNNN` in `sw.js` hochzählen, README bei Bedarf
   ergänzen, **Commit in diesem Repo** mit verständlicher deutscher Nachricht (Stil: „Stellenwerttafel: …“).
   Das übrige `/git/` ist ein eigenes, privates Sammel-Repo; `tafel/` steht dort in `.gitignore`.
-- **Veröffentlichen (`git push`) nur auf Ansage** („veröffentliche die Tafel“). Vorher `git fetch` und ggf. einarbeiten –
-  der Nutzer lädt manchmal über die GitHub-Webseite hoch.
+- **Veröffentlichen (`git push`) nur auf Ansage** („veröffentliche die Tafel“), und **vor dem Push kurz nachfragen**
+  (seit 19.12.2026) – der Automatikmodus prüft jeden nach außen wirkenden Schritt und sieht dabei nur den Befehl,
+  nicht das Gespräch. Vorher `git fetch` und ggf. einarbeiten – der Nutzer lädt manchmal über die GitHub-Webseite hoch.
 - Nach jeder Änderung `~/git/sync-tafel.sh` ausführen: zieht die Tafel-Kopien unter `~/Documents/Schule` nach
   (Dateikopien sofort per Dateiabgleich; Klone per `git pull --ff-only` – die holen erst nach dem Push etwas, also nach dem Veröffentlichen erneut laufen lassen) und ruft am Ende
   `~/git/verteile-bewegung.sh` auf (Bewegungsdiagramme als Einzeldatei zu jedem Motion-Tracker-Ordner). Das läuft
