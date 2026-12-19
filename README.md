@@ -2658,6 +2658,9 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   Was neben dem Dokument geschrieben wird, bleibt wie bisher ein gewöhnliches Objekt der Tafelseite.
   Im Kontextmenü eines Bildes erscheinen deshalb „Beschriften", „Notizen löschen" und „Als Bild sichern"
   genauso; die Blätter-Knöpfe und „Als PDF sichern" bleiben den Dokumenten vorbehalten.
+  **Anordnung (19.12.2026):** „🖼 Als Bild sichern" steht in einer **eigenen Zeile**; darunter liegen
+  „⬚ → Folie (Weiß weg)" und „🎨 → Folie (Farbe tippen)" nebeneinander und **genau gleich breit**
+  (`flex:1 1 0` zusammen mit `min-width:0` – ohne das entscheidet die Länge der Beschriftung über die Breite).
   *Warum als Folie und nicht im PDF?* Ein eingefügtes PDF liegt in der Tafel schon als **Bild je Seite** vor
   (so lässt es sich überhaupt verschieben, zoomen und auf der Tafel zeigen); die PDF-Datei selbst ist dann
   nicht mehr da. Die Folie ist außerdem **verlustfrei**: Striche bleiben Striche, lassen sich einzeln
