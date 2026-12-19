@@ -2050,13 +2050,17 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     innere Reihenfolge der beiden Felder. So lassen sich Netze bauen, in denen die Pfeile sagen,
     **was woraus folgt** – in der Physikdidaktik der Normalfall. Verbindungen ohne Richtung bleiben
     wie bisher schlichte Linien; alte Netze sehen unverändert aus.
-  - **🗂 Beispiele** (19.12.2026) lädt ein fertiges Netz – **↶** macht es rückgängig:
+  - **🗂 Beispiel wählen …** (19.12.2026) ist eine **Auswahlliste** und lädt ein fertiges Netz –
+    **↶** macht es rückgängig. Nach dem Laden springt die Liste auf den Kopfeintrag zurück, damit sie
+    nicht so aussieht, als sei dieses Netz dauerhaft „eingestellt“. Zur Wahl stehen:
     **Energie** (Physik 8), **Newton II** (Physik 9/10: Bewegungsgrößen und F · Δt = m · Δv, 14 Felder,
     nach einem Begriffsnetz aus der Fachdidaktik), **Vierecke: Art** (Mathematik 7, das Haus der
     Vierecke – die Pfeile lesen sich „ist ein besonderes") und **Vierecke: Symmetrie**
     (dieselben Vierecke nach Achsen- und Punktsymmetrie geordnet). Die Linienbeschriftungen der
     beiden Vierecksnetze erscheinen mit **Linien beschriften**.
-    „📚 Begriffe" und „🗂 Beispiele" stehen in der **ersten** Leiste.
+    In der **ersten** Leiste stehen jetzt ganz links **Neu · Speichern · Laden**, dahinter ein Trennstrich
+    und die Werkzeuge zum Bauen; rechts davon „📚 Begriffe" und die Beispielliste. Die zweite Leiste
+    behält nur noch, was die **Darstellung** betrifft (Entwirren, Größe, Linien beschriften, Schrift).
   - **✨ Entwirren** ordnet das Netz neu: Die Verbindungen wirken wie **Federn**, alle Begriffe
     **stoßen sich ab**, danach werden das Netz auf die Form der Fläche gezogen und überlappende
     Felder auseinandergeschoben. Im Test sank die Zahl der sich kreuzenden Linien von 8 auf 1, ohne
