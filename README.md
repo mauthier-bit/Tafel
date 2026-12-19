@@ -3667,6 +3667,26 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     Pfeile dorthin bleiben stehen. Nochmal tippen nimmt die nächste Ecke, nach der vierten ist es wieder
     aus; der Knopf zeigt dabei, welche Ecke gerade dran ist. Bei den anderen drei Knöpfen schaltet
     nochmal tippen die Hervorhebung aus.
+  - **⊥ Unabhängig (19.12.2026):** Ein Umschalter neben „Berechnen“, der in **beiden** Darstellungen
+    gilt. Ist er an, rechnet das Werkzeug mit der Annahme, dass sich die beiden Ereignisse nicht
+    beeinflussen – zu den sechs Summen kommt dann je Feld eine **Produktgleichung**
+    (P(A∩B) = P(A)·P(B), mit absoluten Zahlen A∩B · Gesamt = ΣA · ΣB). Damit genügen
+    **Gesamtzahl und je ein Randwert**, bei Wahrscheinlichkeiten sogar **P(A) und P(B) allein**;
+    ohne die Annahme meldet dieselbe Eingabe „Nicht eindeutig“.
+    **Reihenfolge der Rechnung:** erst alles, was aus den Angaben und den Summen folgt, dann erst die
+    Unabhängigkeit – die Annahme füllt nur echte Lücken und überschreibt nie eine Angabe.
+    Umgekehrt würde ein Widerspruch als Summenfehler erscheinen statt dort, wo er hingehört.
+    Sind alle Felder gefüllt, ist der Knopf zugleich die **Probe auf Unabhängigkeit**: Passt es nicht,
+    nennt die Meldung P(A∩B) und P(A)·P(B) im Vergleich (Mammographie: 0,008 gegen 0,00103).
+    Im Netz sieht man die Annahme sofort – alle bedingten Anteile werden gleich den Randanteilen.
+    Bei abzählbaren Dingen kommen dabei oft **krumme Zahlen** heraus; genau die wären nötig, damit
+    die Ereignisse unabhängig sind.
+  - **Dezimalkomma (19.12.2026):** Ausgerechnete Werte erschienen mit **Punkt**, wenn in keiner Eingabe
+    ein Komma stand – bei lauter ganzen Zahlen also immer („82.5“). Jetzt gibt es einen Punkt nur
+    zurück, wenn der Nutzer selbst einen getippt hat; sonst steht da **82,5**. Komma, Bruch und
+    Prozent bleiben unverändert. Mit der Unabhängigkeit fällt das ständig an, deshalb kam es jetzt auf.
+  - **„Alles leeren“** setzt seit dem 19.12.2026 auch die **Ereignisnamen** wieder auf **A** und **B**
+    zurück – in Tabelle, Netz, Bäumen und Venn-Diagramm – und blendet den Aufgabentext aus.
   - **Eine Kopfzeile (19.12.2026):** Reiter, Beispielliste, **?** und die Knöpfe für Schrift, Bild und Teilen
     stehen in **einer** Zeile; die frühere Erklärzeile ist weg. Das **?** blendet stattdessen eine
     Kurzanleitung ein, die zur gerade gezeigten Darstellung passt (Vierfeldertafel oder Netz). Der Text

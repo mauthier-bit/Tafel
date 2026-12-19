@@ -285,7 +285,7 @@
     </div>
     <div id="netHint">Dicke Pfeile: Randanteile · gepunktet: Schnittanteile · dünn: Anteile innerhalb einer Teilgruppe</div>
   </div>
-  <div id="acts"><button type="button" class="pri" id="bCalc">Berechnen</button><button type="button" id="bTree" title="Die beiden zugehörigen Baumdiagramme zeigen">🌳 Baumdiagramme</button><button type="button" id="bVenn" title="Venn-Diagramm der beiden Ereignisse zeigen">◯ Venn-Diagramm</button><button type="button" id="bSel" title="Auswahl-Modus: Zelle, Ast oder Teilmenge antippen – überall farbig hervorgehoben">👆 Auswahl</button><button type="button" id="bB1" class="nurNetz" title="Das Baumdiagramm hervorheben, das zuerst nach A/Ā verzweigt">🌳 Baumdiagramm 1</button><button type="button" id="bB2" class="nurNetz" title="Das Baumdiagramm hervorheben, das zuerst nach B/B̄ verzweigt">🌳 Baumdiagramm 2</button><button type="button" id="bV4" class="nurNetz" title="Das hervorheben, was in einer Vierfeldertafel steht – ohne die bedingten Anteile">⊞ Vierfeldertafel</button><button type="button" id="bOb" class="nurNetz" title="Zu einer Ecke die drei Obermengen zeigen – nochmal tippen nimmt die nächste Ecke">⊃ Obermengen</button><button type="button" id="bClearCalc" title="Nur die berechneten (blauen) Felder leeren">Berechnete leeren</button><button type="button" id="bClear">Alles leeren</button><span id="msg"></span></div>
+  <div id="acts"><button type="button" class="pri" id="bCalc">Berechnen</button><button type="button" id="bUnab" title="Mit der Annahme rechnen, dass die beiden Ereignisse stochastisch unabhängig sind – dann genügen weniger Angaben">⊥ Unabhängig</button><button type="button" id="bTree" title="Die beiden zugehörigen Baumdiagramme zeigen">🌳 Baumdiagramme</button><button type="button" id="bVenn" title="Venn-Diagramm der beiden Ereignisse zeigen">◯ Venn-Diagramm</button><button type="button" id="bSel" title="Auswahl-Modus: Zelle, Ast oder Teilmenge antippen – überall farbig hervorgehoben">👆 Auswahl</button><button type="button" id="bB1" class="nurNetz" title="Das Baumdiagramm hervorheben, das zuerst nach A/Ā verzweigt">🌳 Baumdiagramm 1</button><button type="button" id="bB2" class="nurNetz" title="Das Baumdiagramm hervorheben, das zuerst nach B/B̄ verzweigt">🌳 Baumdiagramm 2</button><button type="button" id="bV4" class="nurNetz" title="Das hervorheben, was in einer Vierfeldertafel steht – ohne die bedingten Anteile">⊞ Vierfeldertafel</button><button type="button" id="bOb" class="nurNetz" title="Zu einer Ecke die drei Obermengen zeigen – nochmal tippen nimmt die nächste Ecke">⊃ Obermengen</button><button type="button" id="bClearCalc" title="Nur die berechneten (blauen) Felder leeren">Berechnete leeren</button><button type="button" id="bClear">Alles leeren</button><span id="msg"></span></div>
   <div id="trees" hidden><canvas id="tree0"></canvas><canvas id="tree1"></canvas></div>
   <div id="vennBox" hidden><canvas id="venn"></canvas></div>
 </div>
@@ -298,6 +298,11 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const KEYS=['a','b','c','d','r0','r1','c0','c1','T'];
+/* Bei stochastischer Unabhaengigkeit kommt zu den sechs Summen eine Produktgleichung je Feld:
+   P(A∩B) = P(A)·P(B), mit absoluten Zahlen also a·Gesamt = ΣA·ΣB. Aus drei Angaben
+   (Gesamt und je ein Randwert) steht damit die ganze Tafel fest. */
+const PROD=[['a','T','r0','c0'],['b','T','r0','c1'],['c','T','r1','c0'],['d','T','r1','c1']];
+let unab=false;
 const EQS=[['a','b','r0'],['c','d','r1'],['a','c','c0'],['b','d','c1'],['r0','r1','T'],['c0','c1','T']];   // x + y = z
 const NAME={a:'A∩B',b:'A∩B̄',c:'Ā∩B',d:'Ā∩B̄',r0:'Σ A',r1:'Σ Ā',c0:'Σ B',c1:'Σ B̄',T:'Gesamt'};
 const inp=k=>document.querySelector('input.v[data-k="'+k+'"]');
@@ -311,15 +316,19 @@ function frac(x){ const sg=x<0?-1:1, ax=Math.abs(x); let h0=1,h1=0,k0=0,k1=1,b=a
   return null; }
 /* Ausgabe im Stil der Eingaben: Prozent, Bruch oder Dezimalzahl (Komma, wenn mit Komma eingegeben) */
 function fmt(x,style){ if(Math.abs(x)<1e-12) x=0;
-  if(style.pct){ const r=Math.round(x*100*1e4)/1e4; return String(r).replace('.',style.comma?',':'.')+' %'; }
+  /* Deutsch wird mit Komma geschrieben. Einen Punkt gibt es nur zurueck, wenn der Nutzer
+     selbst einen getippt hat - bei lauter ganzen Zahlen (etwa 600 und 330) hat er das nicht,
+     und ein ausgerechnetes 82.5 waere dort schlicht falsch geschrieben. */
+  const tz=(style.comma||!style.punkt)?',':'.';
+  if(style.pct){ const r=Math.round(x*100*1e4)/1e4; return String(r).replace('.',tz)+' %'; }
   if(style.frac){ const f=frac(x); if(f&&f.d>1) return (f.s<0?'-':'')+f.n+'/'+f.d; }
-  const r=Math.round(x*1e6)/1e6; return String(r).replace('.',style.comma?',':'.'); }
+  const r=Math.round(x*1e6)/1e6; return String(r).replace('.',tz); }
 function setMsg(t,cls){ $('msg').textContent=t; $('msg').className=cls||''; }
 function compute(){ clearCalc(false);
-  const val={}, given={}; const style={pct:false,frac:false,comma:false}, badIn=[];
+  const val={}, given={}; const style={pct:false,frac:false,comma:false,punkt:false}, badIn=[];
   KEYS.forEach(k=>{ const raw=inp(k).value; const n=num(raw); inp(k).classList.remove('bad');
     if(n===null) return; if(isNaN(n)){ badIn.push(k); inp(k).classList.add('bad'); return; }
-    val[k]=n; given[k]=true; if(/%/.test(raw)) style.pct=true; if(/\//.test(raw)) style.frac=true; if(/,/.test(raw)) style.comma=true; });
+    val[k]=n; given[k]=true; if(/%/.test(raw)) style.pct=true; if(/\//.test(raw)) style.frac=true; if(/,/.test(raw)) style.comma=true; if(/\d\.\d/.test(raw)) style.punkt=true; });
   if(badIn.length){ setMsg('Unlesbare Eingabe in: '+badIn.map(k=>NAME[k]).join(', '),'err'); return; }
   if(Object.keys(val).length===0){ setMsg('Bitte zuerst Werte eintragen.','err'); return; }
   // Wahrscheinlichkeiten (Prozent, Bruch oder nur Werte zwischen 0 und 1): Gesamt ist immer 1 bzw. 100 %
@@ -329,14 +338,31 @@ function compute(){ clearCalc(false);
   if(probMode){
     if(val.T===undefined) val.T=1;                              // fest gesetzt, wird wie ein berechnetes Feld angezeigt
     else if(Math.abs(val.T-1)>1e-9){ inp('T').classList.add('bad'); setMsg('Bei Wahrscheinlichkeiten muss die Gesamtsumme 1 (100 %) sein.','err'); return; } }
-  const propagate=()=>{ let changed=true;
-    while(changed){ changed=false;
+  const summen=()=>{ let ganz=false, s=true;
+    while(s){ s=false;
       for(const [x,y,z] of EQS){ const kn=[x,y,z].filter(k=>val[k]!==undefined);
         if(kn.length!==2) continue;
         if(val[z]===undefined) val[z]=val[x]+val[y];
         else if(val[x]===undefined) val[x]=val[z]-val[y];
         else val[y]=val[z]-val[x];
-        changed=true; } } };
+        s=true; ganz=true; } }
+    return ganz; };
+  const produkte=()=>{ let ganz=false;
+    for(const [p,q,r,t] of PROD){            /* p·q = r·t, ein Fehlender wird ausgerechnet */
+      const offen=[p,q,r,t].filter(k=>val[k]===undefined);
+      if(offen.length!==1) continue;
+      const k=offen[0];
+      if(k===p){ if(Math.abs(val[q])<1e-12) continue; val[p]=val[r]*val[t]/val[q]; }
+      else if(k===q){ if(Math.abs(val[p])<1e-12) continue; val[q]=val[r]*val[t]/val[p]; }
+      else if(k===r){ if(Math.abs(val[t])<1e-12) continue; val[r]=val[p]*val[q]/val[t]; }
+      else { if(Math.abs(val[r])<1e-12) continue; val[t]=val[p]*val[q]/val[r]; }
+      ganz=true; }
+    return ganz; };
+  /* Reihenfolge ist wichtig: Erst alles, was aus den Angaben und den Summen folgt - die
+     Unabhängigkeit füllt danach nur noch echte Lücken. Umgekehrt würde die Annahme eine
+     Angabe überschreiben, und der Widerspruch tauchte als Summenfehler auf statt dort,
+     wo er hingehört. */
+  const propagate=()=>{ summen(); if(!unab) return; while(produkte()) summen(); };
   propagate();
   const bad=EQS.filter(([x,y,z])=>[x,y,z].every(k=>val[k]!==undefined)&&Math.abs(val[x]+val[y]-val[z])>1e-9*Math.max(1,Math.abs(val[z])));
   const missing=KEYS.filter(k=>val[k]===undefined);
@@ -344,19 +370,34 @@ function compute(){ clearCalc(false);
   const neg=KEYS.filter(k=>val[k]!==undefined&&(val[k]<-1e-12||(probMode&&val[k]>1+1e-9)));
   /* Unmögliche Werte sind genauso ein Widerspruch wie eine Summe, die nicht aufgeht –
      und müssen auch dann gemeldet werden, wenn noch Felder offen sind. */
+  /* Verlangt man Unabhaengigkeit, muss das Produkt stimmen - sonst ist es ein Widerspruch wie
+     eine Summe, die nicht aufgeht. Bei vollstaendigen Angaben ist das zugleich die Probe darauf. */
+  const unabBad = unab ? PROD.filter(([p,q,r,t])=>[p,q,r,t].every(k=>val[k]!==undefined)
+      && Math.abs(val[p]*val[q]-val[r]*val[t])>1e-9*Math.max(1,Math.abs(val[r]*val[t]))) : [];
   if(bad.length){ bad.forEach(([x,y,z])=>[x,y,z].forEach(k=>inp(k).classList.add('bad')));
-    setMsg('Widerspruch: '+bad.map(([x,y,z])=>NAME[x]+' + '+NAME[y]+' ≠ '+NAME[z]).join('; ')+' – die Angaben passen nicht zusammen.','err'); }
+    setMsg('Widerspruch: '+bad.map(([x,y,z])=>NAME[x]+' + '+NAME[y]+' ≠ '+NAME[z]).join('; ')
+      +(unab?' – die Angaben passen nicht zur angenommenen Unabhängigkeit.':' – die Angaben passen nicht zusammen.'),'err'); }
+  else if(unabBad.length){ unabBad.forEach(g=>g.forEach(k=>inp(k).classList.add('bad')));
+    const T=val.T, A=$('La').value||'A', B=$('Lb').value||'B';
+    /* Diese beiden Zahlen sind nie eingetippt worden, also immer mit Dezimalkomma zeigen */
+    const kom=t=>String(t).replace('.',',');
+    const zeig=(Math.abs(T)>1e-12)
+      ? ' – P('+A+'∩'+B+') = '+kom(fmt(val.a/T,style))+', P('+A+')·P('+B+') = '+kom(fmt(val.r0*val.c0/(T*T),style))
+      : '';
+    setMsg('Die Angaben passen nicht zur Unabhängigkeit'+zeig+'.','err'); }
   else if(neg.length){ neg.forEach(k=>inp(k).classList.add('bad'));
     setMsg('Widerspruch: '+(probMode?'Werte außerhalb von 0 bis 1':'negative Werte')+' bei '+neg.map(k=>NAME[k]+' = '+fmt(val[k],style)).join(', ')
       +' – so passen die Angaben nicht zusammen.','err'); }
   else if(missing.length) setMsg('Nicht eindeutig – es fehlt noch mindestens ein passender Wert ('+missing.map(k=>NAME[k]).join(', ')+' offen).','err');
-  else setMsg('✓ Vollständig berechnet','ok');
+  else setMsg(unab
+    ? '✓ Vollständig berechnet – mit der Annahme, dass „'+($('La').value||'A')+'“ und „'+($('Lb').value||'B')+'“ unabhängig sind'
+    : '✓ Vollständig berechnet','ok');
   drawTrees(); drawVenn(); netzZeichnen(); sync(); }
 /* ---- Baumdiagramme zur Tafel (erst A/Ā, dann B/B̄ – und umgekehrt) ---- */
 let treesOn=false;
-function readVals(){ const val={}, style={pct:false,frac:false,comma:false};
+function readVals(){ const val={}, style={pct:false,frac:false,comma:false,punkt:false};
   KEYS.forEach(k=>{ const raw=inp(k).value, n=num(raw); if(n===null||isNaN(n)) return; val[k]=n;
-    if(/%/.test(raw)) style.pct=true; if(/\//.test(raw)) style.frac=true; if(/,/.test(raw)) style.comma=true; });
+    if(/%/.test(raw)) style.pct=true; if(/\//.test(raw)) style.frac=true; if(/,/.test(raw)) style.comma=true; if(/\d\.\d/.test(raw)) style.punkt=true; });
   for(let i=0;i<4;i++) for(const [x,y,z] of EQS){ const kn=[x,y,z].filter(k=>val[k]!==undefined); if(kn.length!==2) continue;
     if(val[z]===undefined) val[z]=val[x]+val[y]; else if(val[x]===undefined) val[x]=val[z]-val[y]; else val[y]=val[z]-val[x]; }
   if(KEYS.some(k=>val[k]===undefined)) return null;
@@ -563,7 +604,13 @@ function hilfeText(){ const h=$('ctrlHelp'); if(!h) return;
    + 'Was sich aus den Summen ergibt, wird blau erg\u00e4nzt. Erlaubt sind Zahlen (250), Dezimalzahlen (0,3), '
    + 'Br\u00fcche (1/4) und Prozent (30 %). Bei <b>Wahrscheinlichkeiten</b> ist \u03a3 immer 1 bzw. 100 %, bei '
    + '<b>absoluten H\u00e4ufigkeiten</b> ist \u03a3 der Stichprobenumfang; beides zu mischen wird gemeldet. '
-   + 'Geht eine Summe nicht auf oder kommt etwas Unm\u00f6gliches heraus, erscheint ein Hinweis in Rot.'; }
+   + 'Geht eine Summe nicht auf oder kommt etwas Unm\u00f6gliches heraus, erscheint ein Hinweis in Rot.'; 
+  h.innerHTML += ' <b>\u22a5 Unabh\u00e4ngig</b> rechnet mit der Annahme, dass sich die beiden Ereignisse '
+   + 'nicht beeinflussen: Dann gilt zus\u00e4tzlich P(A\u2229B) = P(A)\u00b7P(B), und die <b>Gesamtzahl und je ein '
+   + 'Randwert</b> gen\u00fcgen schon. Sind alle Felder gef\u00fcllt, ist der Knopf zugleich die <b>Probe</b>: '
+   + 'Passt es nicht zusammen, nennt die Meldung P(A\u2229B) und P(A)\u00b7P(B) im Vergleich. '
+   + 'Bei abz\u00e4hlbaren Dingen kommen dabei oft krumme Zahlen heraus \u2013 genau die w\u00e4ren n\u00f6tig, '
+   + 'damit die Ereignisse unabh\u00e4ngig sind.'; }
 function netzHervorheben(was){ netzHL=(netzHL===was)?null:was;
   knoepfeNetz(); netzZeichnen(); }
 function knoepfeNetz(){ const ob=netzHL&&netzHL.slice(0,3)==='ob:';
@@ -598,7 +645,7 @@ function clearCalc(doSync){ calc.forEach(k=>{ inp(k).value=''; inp(k).classList.
 function refreshLabels(){ $('La2').textContent=$('La').value||'A'; $('Lb2').textContent=$('Lb').value||'B'; }
 let fontSize=16, fontBold=false, fontItalic=false;
 function applyFont(){ const r=document.documentElement.style; r.setProperty('--fs',(fontSize||16)+'px'); r.setProperty('--fw',fontBold?'700':'400'); r.setProperty('--fwh',fontBold?'900':'700'); r.setProperty('--fwm',fontBold?'800':'600'); r.setProperty('--fi',fontItalic?'italic':'normal'); }
-function collect(){ const cells={}; KEYS.forEach(k=>cells[k]=inp(k).value); return { La:$('La').value, Lb:$('Lb').value, cells, calc:[...calc], trees:treesOn, venn:vennOn, tab:ansicht, hl:netzHL, auf:aufgabeTxt, fontSize, fontBold, fontItalic }; }
+function collect(){ const cells={}; KEYS.forEach(k=>cells[k]=inp(k).value); return { La:$('La').value, Lb:$('Lb').value, cells, calc:[...calc], trees:treesOn, venn:vennOn, tab:ansicht, hl:netzHL, auf:aufgabeTxt, unab, fontSize, fontBold, fontItalic }; }
 function sync(){ if(window.parent===window) return; try{ parent.postMessage({type:'embed-data',data:collect()},'*'); }catch(e){} }
 document.querySelectorAll('input.v').forEach(el=>el.addEventListener('input',()=>{
   const k=el.dataset.k; if(calc.has(k)){ calc.delete(k); el.classList.remove('calc'); }      // überschrieben → jetzt eine Vorgabe
@@ -608,8 +655,13 @@ document.querySelectorAll('input.v').forEach(el=>el.addEventListener('keydown',e
 $('bCalc').onclick=compute;
 $('bClearCalc').onclick=()=>clearCalc(true);
 $('bClear').onclick=()=>{ KEYS.forEach(k=>{ inp(k).value=''; inp(k).classList.remove('calc','bad'); }); calc.clear(); setMsg('');
-  aufgabeTxt=''; setzeAnsicht(ansicht); netzZeichnen(); sync(); };
+  $('La').value='A'; $('Lb').value='B'; refreshLabels(); netzBeschriften();   /* auch die Namen wieder auf A und B */
+  aufgabeTxt=''; setzeAnsicht(ansicht); drawTrees(); drawVenn(); netzZeichnen(); sync(); };
 /* ---- Reiter und die vier Hervorhebungen ---- */
+$('bUnab').onclick=()=>{ unab=!unab; $('bUnab').classList.toggle('on',unab);
+  if(calc.size) clearCalc(false);
+  setMsg(unab?'Unabhängigkeit wird angenommen – Gesamtzahl und je ein Randwert genügen, dann „Berechnen“':'');
+  hilfeText(); sync(); };
 $('bHelp').onclick=()=>{ const h=$('ctrlHelp'); h.hidden=!h.hidden; $('bHelp').classList.toggle('on',!h.hidden); netzZeichnen(); };
 $('tabTab').onclick=()=>setzeAnsicht('tab');
 $('tabNet').onclick=()=>setzeAnsicht('netz');
@@ -650,7 +702,7 @@ addEventListener('message',e=>{ if(e.data&&e.data.type==='embed-data'&&e.data.da
   if(d.fontSize)fontSize=d.fontSize; fontBold=!!d.fontBold; fontItalic=!!d.fontItalic; applyFont(); refreshLabels();
   treesOn=!!d.trees; $('bTree').classList.toggle('on',treesOn); $('trees').hidden=!treesOn; if(treesOn) setTimeout(drawTrees,0);
   vennOn=!!d.venn; $('bVenn').classList.toggle('on',vennOn); $('vennBox').hidden=!vennOn; if(vennOn) setTimeout(drawVenn,0);
-  aufgabeTxt=d.auf||'';
+  aufgabeTxt=d.auf||''; unab=!!d.unab; $('bUnab').classList.toggle('on',unab);
   netzHL=(d.hl&&hlDaten(d.hl))?d.hl:null; knoepfeNetz();
   setzeAnsicht(d.tab==='netz'?'netz':'tab'); } });
 netzBauen(); setzeAnsicht('tab');
