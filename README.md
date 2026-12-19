@@ -2044,6 +2044,19 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   dann den zweiten Begriff antippen – eine schon bestehende Verbindung wird dabei wieder gelöst.
   Eine **Linie antippen** wählt sie aus (🗑 löscht sie), **nochmal antippen** beschriftet sie
   (z. B. „führt zu", „ist Teil von"); **Linien beschriften** blendet diese Texte ein und aus.
+  - **Richtung (19.12.2026):** Eine ausgewählte Verbindung bekommt mit dem Knopf **→** neben
+    „🔗 Verbinden" eine **Pfeilspitze** – bei jedem Tippen reihum **keine – hin – zurück**.
+    Das Zeichen auf dem Knopf zeigt dabei, wohin der Pfeil **auf dem Bildschirm** weist, nicht die
+    innere Reihenfolge der beiden Felder. So lassen sich Netze bauen, in denen die Pfeile sagen,
+    **was woraus folgt** – in der Physikdidaktik der Normalfall. Verbindungen ohne Richtung bleiben
+    wie bisher schlichte Linien; alte Netze sehen unverändert aus.
+  - **🗂 Beispiele** (19.12.2026) lädt ein fertiges Netz – **↶** macht es rückgängig:
+    **Energie** (Physik 8), **Newton II** (Physik 9/10: Bewegungsgrößen und F · Δt = m · Δv, 14 Felder,
+    nach einem Begriffsnetz aus der Fachdidaktik), **Vierecke: Art** (Mathematik 7, das Haus der
+    Vierecke – die Pfeile lesen sich „ist ein besonderes") und **Vierecke: Symmetrie**
+    (dieselben Vierecke nach Achsen- und Punktsymmetrie geordnet). Die Linienbeschriftungen der
+    beiden Vierecksnetze erscheinen mit **Linien beschriften**.
+    „📚 Begriffe" und „🗂 Beispiele" stehen in der **ersten** Leiste.
   - **✨ Entwirren** ordnet das Netz neu: Die Verbindungen wirken wie **Federn**, alle Begriffe
     **stoßen sich ab**, danach werden das Netz auf die Form der Fläche gezogen und überlappende
     Felder auseinandergeschoben. Im Test sank die Zahl der sich kreuzenden Linien von 8 auf 1, ohne

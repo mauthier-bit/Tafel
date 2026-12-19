@@ -24,12 +24,15 @@
   .lbl{color:#64748b;font-weight:600;}
   .grow{flex:1 1 auto!important;min-width:4px;}
   #cols{display:inline-flex;gap:4px;} #cols[hidden]{display:none;}
+  #exList{display:inline-flex;gap:4px;} #exList[hidden]{display:none;}
   #cols i{width:21px;height:21px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px #cfd6e0;display:inline-block;}
   #area{flex:1;position:relative;min-height:0;overflow:hidden;touch-action:none;background:#fff;}
   canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
   .node{position:absolute;transform:translate(-50%,-50%);padding:.3em .7em;border:2px solid #2563eb;border-radius:12px;background:#fff;
+    width:max-content;   /* sonst bekommt ein Feld am rechten Rand nur den Platz bis dorthin und bricht um */
     white-space:pre-wrap;text-align:center;max-width:11em;line-height:1.2;cursor:pointer;user-select:none;-webkit-user-select:none;
-    overflow-wrap:break-word;box-shadow:0 1px 3px rgba(15,23,42,.12);}
+    overflow-wrap:break-word;box-shadow:0 1px 3px rgba(15,23,42,.12);
+    -webkit-hyphens:auto;hyphens:auto;}   /* lange Woerter mit Trennstrich umbrechen, nicht mittendrin */
   .node.sel{box-shadow:0 0 0 3px rgba(37,99,235,.35);}
   .node.link{border-style:dashed;}
   .node.ph{color:#9aa4b2;}
@@ -228,11 +231,15 @@
     <span id="barL"></span>
     <button type="button" id="bAdd" class="pri tafelEdit" title="Neues Begriffsfeld anlegen">+ Begriff</button>
     <button type="button" id="bLink" class="tafelEdit" title="Zwei Begriffe verbinden: erst den einen, dann den anderen antippen">🔗 Verbinden</button>
+    <button type="button" id="bDir" class="tafelEdit" title="Richtung der ausgewählten Verbindung: keine – hin – zurück">→</button>
     <button type="button" id="bEdit" class="tafelEdit" title="Beschriftung ändern">✎</button>
     <button type="button" id="bDel" class="tafelEdit" title="Ausgewähltes löschen">🗑</button>
     <span class="sep tafelEdit"></span>
     <button type="button" id="bCol" class="tafelEdit" title="Farbe">🎨</button><span id="cols" hidden></span>
     <button type="button" id="bUndo" class="tafelEdit" title="Rückgängig"><svg viewBox="0 0 24 24" class="uico"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <span class="sep tafelEdit"></span>
+    <button type="button" id="bImp" class="tafelEdit" title="Begriffe aus einem Glossar oder dem Lehrplan einfügen">📚 Begriffe</button>
+    <button type="button" id="bEx" class="tafelEdit" title="Ein fertiges Begriffsnetz laden">🗂 Beispiele</button><span id="exList" hidden></span>
     <span class="grow"></span>
     <span id="barMid"></span>
     <span id="barR"></span>
@@ -240,7 +247,6 @@
   <div class="bar" id="bar2">
     <button type="button" id="bOrder" class="pri" title="Das Netz überschneidungsarm neu anordnen">✨ Entwirren</button>
     <button type="button" id="bGrad" class="on" title="Begriffe mit vielen Verbindungen größer zeigen">Größe = Verbindungen</button>
-    <button type="button" id="bImp" class="tafelEdit" title="Begriffe aus einem Glossar oder dem Lehrplan einfügen">📚 Begriffe</button>
     <button type="button" id="bLabels" title="Beschriftungen an den Verbindungen anzeigen">Linien beschriften</button>
     <span class="sep tafelEdit"></span>
     <span class="lbl tafelEdit">Schrift</span>
@@ -279,15 +285,68 @@ const els=new Map();
 const byId=id=>D.nodes.find(n=>n.id===id);
 const grad=id=>D.edges.reduce((s,e)=>s+((e.a===id||e.b===id)?1:0),0);
 
-function beispiel(){
-  const n=(t,x,y)=>({id:uid(),t,x,y});
-  const a=n('Energie',0,0), b=n('Arbeit',-170,-110), c=n('Leistung',170,-110),
-        d=n('Kraft',-250,60), e=n('Weg',-90,140), f=n('Zeit',250,60);
+/* ---------- Beispiele ----------
+   Jedes Beispiel setzt D.nodes und D.edges. Die Lage der Felder ist nur ein Vorschlag:
+   Das Werkzeug passt den Maßstab selbst an, und „✨ Entwirren“ ordnet jederzeit neu. */
+const K=(t,x,y)=>({id:uid(),t,x,y});
+const V=(a,b,t)=>({a:a.id,b:b.id,t:t||'',r:1});      /* gerichtet: von a nach b */
+
+function bspEnergie(){
+  const a=K('Energie',0,0), b=K('Arbeit',-170,-110), c=K('Leistung',170,-110),
+        d=K('Kraft',-250,60), e=K('Weg',-90,140), f=K('Zeit',250,60);
   D.nodes=[a,b,c,d,e,f];
   D.edges=[{a:a.id,b:b.id,t:'wird übertragen durch'},{a:a.id,b:c.id,t:''},{a:b.id,b:d.id,t:''},
            {a:b.id,b:e.id,t:''},{a:c.id,b:f.id,t:''},{a:c.id,b:b.id,t:'je Zeit'}];
 }
-beispiel();
+
+/* Physik 9/10: Bewegung und Newton II in der Stoßform - nach einem Begriffsnetz aus der
+   Fachdidaktik. Die Pfeile sagen, was woraus folgt. */
+function bspNewton(){
+  const sx=1.45, sy=1.3, N=(t,x,y)=>K(t,x*sx,y*sy);
+  const ri=N('Richtung',-190,-253), gb=N('Geschwindigkeitsbetrag',100,-253),
+        mv=N('(mittlere) Geschwindigkeit',-77,-121), nv=N('neue Geschwindigkeit',420,-121),
+        os=N('Ortsänderung',-386,-8), dt=N('Zeitintervall',-142,-8),
+        dv=N('Geschwindigkeitsänderung',185,-8),
+        ot=N('Ort',-407,105), ze=N('Zeit',-225,105),
+        be=N('Beschleunigung',118,94), ma=N('Masse',338,94), kr=N('Kraft',247,172),
+        ks=N('(Kraftstoß) F · Δt',-280,262),
+        n2=N('Newton II in der Form F · Δt = m · Δv',286,262);
+  D.nodes=[ri,gb,mv,nv,os,dt,dv,ot,ze,be,ma,kr,ks,n2];
+  D.edges=[V(ri,mv),V(gb,mv),V(os,mv),V(dt,mv),V(mv,nv),V(nv,os),V(dt,os),V(dt,dv),
+           V(ot,os),V(ze,dt),V(dv,nv),V(be,dv),V(ma,be),V(kr,be),
+           V(kr,n2),V(ma,n2),V(dt,n2),V(dv,n2),V(n2,ks)];
+}
+
+/* Mathematik 7: Haus der Vierecke. Der Pfeil liest sich „ist ein besonderes …“. */
+function bspViereckeArt(){
+  const vi=K('Viereck',0,-240), tr=K('Trapez',-130,-110), dr=K('Drachen',210,-110),
+        pa=K('Parallelogramm',-130,20), re=K('Rechteck',-250,150), ra=K('Raute',40,150),
+        qu=K('Quadrat',-105,280);
+  D.nodes=[vi,tr,dr,pa,re,ra,qu];
+  const I=(a,b)=>V(a,b,'ist ein besonderes');
+  D.edges=[I(tr,vi),I(dr,vi),I(pa,tr),I(re,pa),I(ra,pa),I(ra,dr),I(qu,re),I(qu,ra)];
+}
+
+/* Mathematik 7: dieselben Vierecke, aber nach ihren Symmetrien geordnet. */
+function bspViereckeSym(){
+  const ach=K('Achsensymmetrie',-330,-250), pun=K('Punktsymmetrie',330,-250),
+        sp=K('Spiegelung an einer Achse',-330,-400), dh=K('Drehung um 180°',330,-400),
+        a1=K('eine Symmetrieachse',-560,-110), a2=K('zwei Symmetrieachsen',-290,-110),
+        a4=K('vier Symmetrieachsen',-20,-110),
+        gt=K('gleichschenkliges Trapez',-600,80), dra=K('Drachen',-370,80),
+        rau=K('Raute',-200,80), rec=K('Rechteck',-40,80), qua=K('Quadrat',140,80),
+        par=K('Parallelogramm',400,80);
+  D.nodes=[ach,pun,sp,dh,a1,a2,a4,gt,dra,rau,rec,qua,par];
+  const H=(a,b)=>V(a,b,'hat');
+  D.edges=[H(gt,a1),H(dra,a1),H(rau,a2),H(rec,a2),H(qua,a4),
+           V(a1,ach,'ist'),V(a2,ach,'ist'),V(a4,ach,'ist'),
+           H(rau,pun),H(rec,pun),H(qua,pun),H(par,pun),
+           V(ach,sp,'bedeutet'),V(pun,dh,'bedeutet')];
+}
+
+const BEISPIELE=[{n:'Energie',f:bspEnergie},{n:'Newton II',f:bspNewton},
+                 {n:'Vierecke: Art',f:bspViereckeArt},{n:'Vierecke: Symmetrie',f:bspViereckeSym}];
+bspEnergie();
 
 /* ---------- Darstellung ---------- */
 const fsOf=n=>{ const g=D.grad?Math.min(grad(n.id),8):0; return Math.round(D.fontSize*(1+g*0.11)); };
@@ -330,6 +389,13 @@ function render(refit){
   $('hint').style.display=hintAn()?'':'none';
   zeichneKanten();
 }
+/* Pfeilspitze am Ende einer Verbindung. `p` ist die Spitze, `von` sagt, woher die Linie kommt. */
+function spitze(p,von,farbe,dick){
+  const w=Math.atan2(p.y-von.y,p.x-von.x), L=Math.max(7,12*Math.min(1,view.k))+(dick-2), oe=0.42;
+  ctx.fillStyle=farbe; ctx.beginPath(); ctx.moveTo(p.x,p.y);
+  ctx.lineTo(p.x-L*Math.cos(w-oe),p.y-L*Math.sin(w-oe));
+  ctx.lineTo(p.x-L*Math.cos(w+oe),p.y-L*Math.sin(w+oe));
+  ctx.closePath(); ctx.fill(); }
 function zeichneKanten(){
   const dpr=Math.max(1,Math.min(3,devicePixelRatio||1)), w=area.clientWidth, h=area.clientHeight;
   cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
@@ -340,6 +406,9 @@ function zeichneKanten(){
     const aktiv=!!sel&&sel.typ==='edge'&&sel.i===i;
     ctx.strokeStyle=aktiv?'#2563eb':'rgba(71,85,105,.75)'; ctx.lineWidth=aktiv?3.5:2;
     ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+    const ri=+e.r||0;                       /* 0 = ohne Richtung, 1 = a nach b, 2 = b nach a */
+    if(ri===1) spitze(p2,p1,ctx.strokeStyle,ctx.lineWidth);
+    else if(ri===2) spitze(p1,p2,ctx.strokeStyle,ctx.lineWidth);
     if(D.labels&&e.t){ const mx=(p1.x+p2.x)/2, my=(p1.y+p2.y)/2, fs=Math.max(8,Math.round(D.fontSize*0.72*Math.min(1,view.k)));
       ctx.font=fs+'px -apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       const tw=ctx.measureText(e.t).width;
@@ -514,6 +583,8 @@ const btn=(id,fn)=>{ const b=$(id); b.addEventListener('pointerdown',e=>e.preven
 function refreshBar(){ $('bLink').classList.toggle('on',!!linkFrom);
   $('bGrad').classList.toggle('on',!!D.grad); $('bLabels').classList.toggle('on',!!D.labels);
   $('bEdit').disabled=!sel; $('bDel').disabled=!sel; $('bCol').disabled=!(sel&&sel.typ==='node');
+  const ka=(sel&&sel.typ==='edge')?D.edges[sel.i]:null;   /* der Knopf zeigt, was gerade gilt */
+  $('bDir').disabled=!ka; $('bDir').textContent=ka?dirZeichen(ka):'→';
   $('hint').textContent=linkFrom?'Jetzt den zweiten Begriff antippen – nochmal auf denselben tippen bricht ab'
     :(sel&&sel.typ==='edge')?'Verbindung ausgewählt · nochmal antippen = beschriften · 🗑 löscht sie'
     :'Feld antippen = auswählen · nochmal antippen = Text ändern · ziehen = verschieben · auf freie Fläche doppeltippen = neuer Begriff'; }
@@ -521,13 +592,34 @@ PAL.forEach(c=>{ const i=document.createElement('i'); i.style.background=c;
   i.addEventListener('pointerdown',e=>e.preventDefault());
   i.onclick=()=>{ if(sel&&sel.typ==='node'){ snap(); const n=byId(sel.id); if(n) n.c=c; render(false); sync(); } $('cols').hidden=true; };
   $('cols').appendChild(i); });
-btn('bCol',()=>{ $('cols').hidden=!$('cols').hidden; });
+btn('bCol',()=>{ $('cols').hidden=!$('cols').hidden; $('exList').hidden=true; });
+/* Beispiele: die Liste klappt neben dem Knopf auf, wie die Farbauswahl daneben */
+BEISPIELE.forEach(bsp=>{ const x=document.createElement('button'); x.type='button'; x.textContent=bsp.n;
+  x.title='Dieses Beispiel laden – das jetzige Netz wird ersetzt (↶ macht es rückgängig)';
+  x.addEventListener('pointerdown',e=>e.preventDefault());
+  x.onclick=()=>{ finishEdit(true); snap(); bsp.f();
+    sel=null; linkFrom=null; $('exList').hidden=true;
+    render(true); sync(); refreshBar();
+    toast('Beispiel „'+bsp.n+'“ geladen – ↶ macht es rückgängig'); };
+  $('exList').appendChild(x); });
+btn('bEx',()=>{ finishEdit(true); $('exList').hidden=!$('exList').hidden; $('cols').hidden=true; });
 btn('bAdd',()=>{ finishEdit(true); addNode(); });
 btn('bLink',()=>{ finishEdit(true);
   if(linkFrom){ linkFrom=null; }
   else if(sel&&sel.typ==='node'){ linkFrom=sel.id; toast('Jetzt den zweiten Begriff antippen'); }
   else toast('Erst einen Begriff auswählen, dann „Verbinden"');
   render(false); refreshBar(); });
+/* Das Zeichen auf dem Knopf zeigt, wohin der Pfeil auf dem Bildschirm weist -
+   nicht die innere Reihenfolge der beiden Felder. */
+function dirZeichen(e){
+  const r=+e.r||0; if(!r) return '—';
+  const a=byId(e.a), b=byId(e.b); if(!a||!b) return r===1?'→':'←';
+  const dx=(r===1?1:-1)*(b.x-a.x), dy=(r===1?1:-1)*(b.y-a.y);
+  return (Math.abs(dx)>=Math.abs(dy)) ? (dx>=0?'→':'←') : (dy>=0?'↓':'↑'); }
+btn('bDir',()=>{ if(!(sel&&sel.typ==='edge')) return; finishEdit(true); snap();
+  const e=D.edges[sel.i]; const n=((+e.r||0)+1)%3;        /* keine – hin – zurück */
+  if(n) e.r=n; else delete e.r;
+  render(false); sync(); refreshBar(); });
 btn('bEdit',()=>{ if(sel) startEdit(sel.typ==='edge'?sel:sel.id,false); });
 btn('bDel',()=>{ finishEdit(true); delSel(); });
 btn('bUndo',()=>{ finishEdit(true); const s=undoStack.pop(); if(!s){ toast('Nichts mehr rückgängig zu machen'); return; }
@@ -558,7 +650,7 @@ if(window.TafelShot) TafelShot.buttons($('shotBtns'),bild,'tafelEdit');
 function uebernehmen(d){
   if(Array.isArray(d.nodes)) D.nodes=d.nodes.map(n=>({id:String(n.id),t:String(n.t||''),x:+n.x||0,y:+n.y||0,...(n.c?{c:n.c}:{})}));
   if(Array.isArray(d.edges)) D.edges=d.edges.filter(e=>e&&e.a!=null&&e.b!=null)
-    .map(e=>({a:String(e.a),b:String(e.b),t:String(e.t||'')}));
+    .map(e=>({a:String(e.a),b:String(e.b),t:String(e.t||''),...((+e.r===1||+e.r===2)?{r:+e.r}:{})}));
   if(d.fontSize) D.fontSize=+d.fontSize||16;
   if(d.grad!==undefined) D.grad=!!d.grad;
   if(d.labels!==undefined) D.labels=!!d.labels;
