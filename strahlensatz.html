@@ -267,6 +267,7 @@
     <span class="sep tafelEdit"></span>
     <span id="tabs" class="tafelEdit"><button type="button" id="tMathe" title="Reine Rechenaufgaben zu den Strahlensätzen">Mathematik</button><button type="button" id="tModell" title="Anwendungsaufgaben: die Vermessung der Welt">Modellierung</button></span>
     <select id="exSel" class="tafelEdit" title="Aufgabe aus dem gewählten Bereich laden"></select>
+    <button type="button" id="bSkizze" title="Schematisches Bild zur Anwendungsaufgabe ein- oder ausblenden" hidden>Skizze</button>
     <button type="button" id="bImg" class="tafelEdit" title="Foto oder Skizze als Hintergrund einfügen; die Figur lässt sich dann darüberlegen">Bild</button>
     <button type="button" id="bImgX" class="tafelEdit" title="Hintergrundbild entfernen" hidden>Bild ✕</button>
     <button type="button" id="bLage" title="Figur wieder nach den Zahlen legen" hidden>Lage zurück</button>
@@ -301,7 +302,8 @@ const SATZFARBE={V:'#16a34a',F:'#d97706',X:'#7c3aed',Z:'#db2777'};
 const MFARBE=['#16a34a','#2563eb','#7c3aed'], MPAR='#ea580c';
 
 let D={ seite:'gleich', strahlen:2, parallelen:2, werte:{}, calc:[], satz:'',
-         namen:{}, frei:null, bild:'', aufg:'', tab:'mathe', fontSize:15, edit:true };
+         namen:{}, frei:null, lage:null, bild:'', szene:'', szeneAus:false, aufg:'', tab:'mathe',
+         fontSize:15, edit:true };
 let ready=false;
 
 /* ---------- Namen und Schlüssel ----------
@@ -458,6 +460,187 @@ function melden(t,bleibt){ $('msg').textContent=t; $('msg').classList.toggle('er
   clearTimeout(msgT); if(!bleibt) msgT=setTimeout(()=>{ $('msg').textContent=''; },6000); }
 function leeren(){ D.calc.forEach(k=>{ D.werte[k]=''; }); D.calc=[]; bauen(); zeichnen(); gleichung(); sync(); melden(''); }
 
+/* ---------- Skizzen zu den Anwendungsaufgaben ----------
+   Die Bilder werden **aus den Punkten der Figur selbst** gezeichnet, nicht in einem eigenen
+   Koordinatensystem. Dadurch passen sie immer zur Figur - auch nach dem Verschieben, nach einem
+   Strahlendreh und bei anderen Zahlen. Damit das Bild lesbar bleibt, bringt jedes
+   Anwendungsbeispiel eine Lage mit, in der die Figur liegt wie die Wirklichkeit (Boden
+   waagerecht, Brunnen nach unten, Baum nach oben).
+   Zwei Regeln, an die sich jede Skizze halten muss:
+   1. **Nichts Unbegrenztes zeichnen.** Flaechen immer aus den Figurpunkten heraus begrenzen -
+      eine halbe Ebene ueberschwemmt bei anderer Lage das ganze Bild.
+   2. **Keine Himmelsrichtung annehmen.** Oben, unten und seitlich ergeben sich aus den Punkten,
+      nie aus dem Bildschirm. */
+const V={ add:(a,b)=>({x:a.x+b.x,y:a.y+b.y}), sub:(a,b)=>({x:a.x-b.x,y:a.y-b.y}),
+  mul:(a,k)=>({x:a.x*k,y:a.y*k}), len:a=>Math.hypot(a.x,a.y), skal:(a,b)=>a.x*b.x+a.y*b.y,
+  norm:a=>{ const l=Math.hypot(a.x,a.y)||1; return {x:a.x/l, y:a.y/l}; },
+  quer:a=>({x:-a.y, y:a.x}), mitte:(a,b)=>({x:(a.x+b.x)/2, y:(a.y+b.y)/2}),
+  geh:(a,u,k)=>({x:a.x+u.x*k, y:a.y+u.y*k}) };
+function weg(c,punkte,fuell,strich,breite){ c.beginPath();
+  punkte.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)); c.closePath();
+  if(fuell){ c.fillStyle=fuell; c.fill(); }
+  if(strich){ c.strokeStyle=strich; c.lineWidth=breite||1; c.stroke(); } }
+function strich(c,a,b,farbe,breite,gestrichelt){ c.save(); c.strokeStyle=farbe; c.lineWidth=breite;
+  c.lineCap='round'; if(gestrichelt) c.setLineDash([breite*2.5,breite*2]);
+  c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.stroke(); c.restore(); }
+/* Rechteck: Mitte m, Laenge l in Richtung u, Breite b quer dazu */
+function kasten(m,u,l,b){ const n=V.quer(u);
+  return [V.geh(V.geh(m,u,-l/2),n,-b/2), V.geh(V.geh(m,u,l/2),n,-b/2),
+          V.geh(V.geh(m,u,l/2),n,b/2),  V.geh(V.geh(m,u,-l/2),n,b/2)]; }
+/* Band laengs der Strecke a-b, Dicke d, auf der Seite, auf der 'weg_von' NICHT liegt */
+function band(a,b,d,wegVon,vor,nach){
+  const u=V.norm(V.sub(b,a)), l=V.len(V.sub(b,a))||1; let n=V.quer(u);
+  if(wegVon&&V.skal(n,V.sub(wegVon,a))>0) n=V.mul(n,-1);
+  const p0=V.geh(a,u,-l*(vor||0)), p1=V.geh(b,u,l*(nach||0));
+  return [p0,p1,V.geh(p1,n,d),V.geh(p0,n,d)]; }
+/* Schnitt der Geraden a+t*u mit b+s*v */
+function schnitt(a,u,b,v){ const n=u.x*v.y-u.y*v.x; if(Math.abs(n)<1e-9) return null;
+  const t=((b.x-a.x)*v.y-(b.y-a.y)*v.x)/n; return V.geh(a,u,t); }
+/* Ausdehnung einer Punktmenge laengs u, gemessen ab p0 */
+function spanne(punkte,u,p0){ let lo=1e9, hi=-1e9;
+  punkte.forEach(p=>{ const t=V.skal(V.sub(p,p0),u); if(t<lo)lo=t; if(t>hi)hi=t; });
+  return {lo,hi}; }
+/* Baum: Stamm von fuss nach krone, Krone als drei Kreise um krone */
+function malBaum(c,fuss,krone,r){
+  strich(c,fuss,krone,'#8b5a2b',Math.max(1.6,r*0.26));
+  const u=V.norm(V.sub(krone,fuss)), n=V.quer(u), m=V.geh(krone,u,r*0.25);
+  [[0,0],[-0.5,-0.4],[0.5,-0.4]].forEach(([a,b])=>{ const p=V.geh(V.geh(m,n,a*r),u,b*r);
+    c.beginPath(); c.arc(p.x,p.y,r*0.68,0,7); c.fillStyle='#4e9a4e'; c.fill(); }); }
+function pflock(c,p,u,h){ strich(c,V.geh(p,u,-h),V.geh(p,u,h*0.35),'#8b5a2b',Math.max(1.6,h*0.3)); }
+function schild(c,p,txt,e){ c.save(); c.font='600 '+Math.max(9,e*0.85)+'px -apple-system,sans-serif';
+  c.textAlign='center'; c.textBaseline='middle';
+  const b=c.measureText(txt).width+e*0.5;
+  c.fillStyle='rgba(255,255,255,.75)'; c.fillRect(p.x-b/2,p.y-e*0.55,b,e*1.1);
+  c.fillStyle='#64748b'; c.fillText(txt,p.x,p.y); c.restore(); }
+
+/* See als weicher Fleck entlang der Strecke a-b */
+function seeFleck(c,a,b,e,name){
+  const d=V.sub(b,a), l=V.len(d)||1, u=V.mul(d,1/l), n=V.quer(u);
+  const br=Math.max(e*1.5, l*0.15);
+  const rand=(w)=>{ c.beginPath();
+    c.moveTo(a.x-u.x*w*0.35, a.y-u.y*w*0.35);
+    c.bezierCurveTo(a.x+n.x*w*1.1-u.x*w*0.2, a.y+n.y*w*1.1-u.y*w*0.2,
+                    b.x+n.x*w*0.8+u.x*w*0.2, b.y+n.y*w*0.8+u.y*w*0.2,
+                    b.x+u.x*w*0.35, b.y+u.y*w*0.35);
+    c.bezierCurveTo(b.x-n.x*w*0.9+u.x*w*0.2, b.y-n.y*w*0.9+u.y*w*0.2,
+                    a.x-n.x*w*1.0-u.x*w*0.2, a.y-n.y*w*1.0-u.y*w*0.2,
+                    a.x-u.x*w*0.35, a.y-u.y*w*0.35);
+    c.closePath(); };
+  rand(br*1.4); c.fillStyle='#d7ecc6'; c.fill();
+  rand(br); c.fillStyle='#bedcf2'; c.fill();
+  c.strokeStyle='#8fc3e6'; c.lineWidth=1.2; c.stroke();
+  if(name) schild(c, V.geh(V.geh(a,u,l*0.3),n,br*0.62), name, e); }
+
+const SZENEN={
+  /* See zwischen den beiden Punkten auf dem zweiten Strahl */
+  seeA(c,g,h){ seeFleck(c, g.pts[1][0], g.pts[1][1], h.e, 'See'); },
+  seeB(c,g,h){ seeFleck(c, g.S, g.pts[1][0], h.e, 'See'); },
+
+  /* Brunnen im Schnitt: Erdblock von der Bodenlinie bis unter den Grund, darin der Schacht */
+  brunnen(c,g,h){
+    const F=g.pts[0][0], G=g.pts[0][1], R=g.pts[1][0], T=g.pts[1][1];
+    const run=V.norm(V.sub(G,F)), par=V.norm(V.sub(R,F));
+    const tief=V.len(V.sub(G,F));
+    const Tg=schnitt(T,run,F,par)||T;
+    const Rb=schnitt(R,run,G,V.norm(V.sub(T,G)))||R;
+    const sp=spanne([F,R,G,T,Tg],par,F), luft=h.e*1.8;
+    const o0=V.geh(F,par,sp.lo-luft), o1=V.geh(F,par,sp.hi+luft);
+    weg(c,[o0,o1,V.geh(o1,run,tief*1.15),V.geh(o0,run,tief*1.15)],'#e3c48d');
+    weg(c,[R,Rb,T,Tg],'#f8fcff','#b6c6d6',1.2);
+    const w=V.len(V.sub(Rb,R))*0.1+h.e*0.3;
+    weg(c,[V.geh(Rb,run,-w),V.geh(T,run,-w),T,Rb],'#bedcf2');
+    strich(c, g.S, F, '#8b5a2b', Math.max(2,h.e*0.3));
+    schild(c, V.geh(V.mitte(Rb,T),run,-w-h.e*1.1), 'Brunnen', h.e); },
+
+  /* Baum und Stab mit gemeinsamer Schattenspitze */
+  baum(c,g,h){
+    const F=g.pts[0][0], B=g.pts[0][1], K=g.pts[1][0], W=g.pts[1][1];
+    weg(c, band(g.S,B,h.e*1.1,W,0.1,0.3), '#d7ecc6');
+    const son=V.norm(V.sub(g.S,W)), n=V.quer(son);
+    for(let i=1;i<=3;i++){ const a=V.geh(W,n,i*h.e*1.2);
+      strich(c, a, V.geh(a,son,-h.e*2.4), '#f5c242', Math.max(1.4,h.e*0.14), true); }
+    strich(c, F, K, '#8b5a2b', Math.max(2,h.e*0.26));
+    malBaum(c, B, W, Math.max(h.e, V.len(V.sub(B,W))*0.18)); },
+
+  /* Stadt mit quadratischem Grundriss, Toren in der Seitenmitte, Baum vor dem Osttor */
+  stadt(c,g,h){
+    const O=g.pts[0][0], M=g.pts[0][1], E=g.pts[1][0], Pp=g.pts[1][1];
+    const halb=V.len(V.sub(M,O)), n=V.norm(V.sub(E,O));
+    let q=V.quer(n); if(V.skal(q,V.sub(M,O))<0) q=V.mul(q,-1);
+    const c1=V.geh(O,n,halb), c2=V.geh(O,n,-halb);
+    const c3=V.geh(c2,q,2*halb), c4=V.geh(c1,q,2*halb);
+    weg(c,[c1,c2,c3,c4],'#f2e6cd','#b89b6a',1.6);
+    const tor=(a,b)=>{ const m=V.mitte(a,b), u=V.norm(V.sub(b,a)), w=V.len(V.sub(b,a))*0.12;
+      strich(c, V.geh(m,u,-w), V.geh(m,u,w), '#fdfaf3', Math.max(3,h.e*0.36)); };
+    tor(c1,c2); tor(c2,c3); tor(c3,c4); tor(c4,c1);
+    strich(c, V.mitte(c1,c4), Pp, '#94a3b8', Math.max(1.4,h.e*0.16), true);
+    malBaum(c, g.S, V.geh(g.S,V.mul(q,-1),h.e*1.6), h.e*0.9);
+    schild(c, V.geh(V.geh(O,q,halb),n,-halb*0.45), 'Stadt', h.e); },
+
+  /* Fluss zwischen den beiden Pflockreihen, Baum am anderen Ufer */
+  fluss(c,g,h){
+    const A1=g.pts[0][0], A2=g.pts[0][1], B1=g.pts[1][0], B2=g.pts[1][1];
+    const par=V.norm(V.sub(B1,A1)), weit=V.len(V.sub(B1,A1))*1.1+h.e*2;
+    const nah=V.add(A1,V.mul(V.sub(A2,A1),0.5)), fern=A2;
+    const nahB=V.add(B1,V.mul(V.sub(B2,B1),0.5));
+    weg(c,[V.geh(nah,par,-weit*0.4), V.geh(nahB,par,weit*0.4),
+           V.geh(B2,par,weit*0.4), V.geh(fern,par,-weit*0.4)],'#bedcf2','#8fc3e6',1.2);
+    const auf=V.norm(V.sub(A1,A2));
+    [A1,B1,g.S].forEach(p=>pflock(c,p,auf,h.e*0.8));
+    malBaum(c, A2, V.geh(A2,auf,-h.e*2), h.e);
+    schild(c, V.mitte(V.mitte(nah,nahB),V.mitte(fern,B2)), 'Fluss', h.e); },
+
+  /* Nachbarhaus: Klassenzimmer am Peilpunkt, Strasse, Haus an der fernen Parallelen */
+  haus(c,g,h){
+    const n1=V.mitte(g.pts[0][0],g.pts[1][0]), n2=V.mitte(g.pts[0][1],g.pts[1][1]);
+    const par=V.norm(V.sub(g.pts[1][1],g.pts[0][1]));
+    const quer=V.norm(V.sub(n2,n1)), br=V.len(V.sub(g.pts[0][1],g.pts[1][1]))*1.2+h.e*2;
+    const tiefe=V.len(V.sub(n1,n2));
+    weg(c, kasten(V.mitte(n1,n2), quer, tiefe*0.7, br), '#e6e9ee');
+    weg(c, kasten(V.geh(g.S,quer,-h.e*1.7), par, br*0.5, h.e*3.2), '#eef3fb','#9db3cc',1.4);
+    schild(c, V.geh(g.S,quer,-h.e*1.7), 'Klassenzimmer', h.e);
+    const mitteHaus=V.geh(n2,quer,h.e*1.7);
+    weg(c, kasten(mitteHaus, par, br*0.42, h.e*3.4), '#f0d7cf','#c08a76',1.6);
+    weg(c, kasten(V.geh(mitteHaus,quer,h.e*1.1), par, br*0.42, h.e*1.2), '#d9a898');
+    schild(c, mitteHaus, 'Nachbarhaus', h.e); },
+
+  /* Daumensprung von oben: Augenpaar, Daumen, Auto */
+  daumen(c,g,h){
+    const L=g.pts[0][0], R=g.pts[1][0], B=g.pts[0][1], A=g.pts[1][1];
+    const par=V.norm(V.sub(A,B)), lang=V.len(V.sub(A,B));
+    weg(c, kasten(V.mitte(A,B), par, lang, lang*0.34), '#e05a4a','#9c3a2e',1.6);
+    weg(c, kasten(V.mitte(A,B), par, lang*0.5, lang*0.3), '#cfe6f7');
+    const u=V.quer(par), rad=lang*0.085;
+    [[-0.3,1],[0.3,1],[-0.3,-1],[0.3,-1]].forEach(([t,sg])=>{
+      const p=V.geh(V.geh(V.mitte(A,B),par,lang*t),u,sg*lang*0.17);
+      c.beginPath(); c.arc(p.x,p.y,rad,0,7); c.fillStyle='#3b3b3b'; c.fill(); });
+    const kopf=V.mitte(L,R), abst=V.len(V.sub(L,R))||h.e;
+    c.save(); c.beginPath();
+    c.ellipse(kopf.x,kopf.y,abst*1.4,abst*1.0,Math.atan2(R.y-L.y,R.x-L.x),0,7);
+    c.fillStyle='#f6dcc2'; c.fill(); c.strokeStyle='#d9b393'; c.lineWidth=1.2; c.stroke(); c.restore();
+    [L,R].forEach(p=>{ c.beginPath(); c.arc(p.x,p.y,Math.max(3,abst*0.26),0,7);
+      c.fillStyle='#fff'; c.fill(); c.strokeStyle='#5b5b5b'; c.lineWidth=1.2; c.stroke();
+      c.beginPath(); c.arc(p.x,p.y,Math.max(1.5,abst*0.12),0,7); c.fillStyle='#2b3a55'; c.fill(); });
+    weg(c, kasten(g.S, V.norm(V.sub(g.S,kopf)), h.e*2.2, h.e*1.0), '#f0cba8','#cfa37c',1.3);
+    schild(c, V.geh(V.mitte(A,B),u,-lang*0.3), 'Auto', h.e);
+    schild(c, V.geh(kopf,V.norm(V.sub(kopf,g.S)),abst*1.9), 'Augen', h.e); },
+
+  /* Messkeil in einer Oeffnung */
+  keil(c,g,h){
+    const Pp=g.pts[0][0], E=g.pts[0][1], Q=g.pts[1][0], K=g.pts[1][1];
+    const achse=V.norm(V.sub(E,g.S)), lang=V.len(V.sub(E,g.S));
+    let n=V.norm(V.sub(Q,Pp)); const dick=h.e*2.2;
+    weg(c,[g.S,E,K],'#f0a860','#c67a35',1.6);
+    weg(c, kasten(V.geh(V.geh(Pp,n,-dick/2),achse,lang*0.3), achse, lang*0.9, dick),
+          '#9fb0c4','#7b8da3',1.2);
+    weg(c, kasten(V.geh(V.geh(Q,n,dick/2),achse,lang*0.3), achse, lang*0.9, dick),
+          '#9fb0c4','#7b8da3',1.2);
+    schild(c, V.geh(V.geh(Pp,n,-dick),achse,-lang*0.08), '\u00d6ffnung', h.e); }
+};
+/* Wie viel Platz die Skizze um die Figur herum braucht: Stadtmauer und Öffnung reichen
+   deutlich weiter als die Figurpunkte, ein Ufer kaum. */
+SZENEN.stadt.luft=0.52; SZENEN.keil.luft=0.6; SZENEN.haus.luft=0.62;
+
 /* ---------- Figur ----------
    Alles wird in Bildschirmkoordinaten gerechnet. Es gibt zwei Wege dorthin:
    • berechnete Lage: feste Winkel, Figur in den Rahmen eingepasst (wie bisher),
@@ -503,7 +686,7 @@ function autoFigur(W,H){
 
 function freieFigur(W,H){
   const f=D.frei, m=Math.min(W,H), S={x:f.sx*W, y:f.sy*H}, L=f.L*m;
-  const v=richt(f.psi), ws=wPositionen(true), pts=[];
+  const v=richt(f.psi), ws=wPositionen(!f.schema), pts=[];
   let c1=kreuz(richt(f.win[0]),v); if(Math.abs(c1)<1e-4) c1=(c1<0?-1:1)*1e-4;
   for(let i=1;i<=D.strahlen;i++){ const ui=richt(f.win[i-1]);
     let ci=kreuz(ui,v); if(Math.abs(ci)<1e-4) ci=(ci<0?-1:1)*1e-4;
@@ -532,6 +715,7 @@ function freiMachen(W,H){
   const e=wPositionen(true), gr=Math.max.apply(null,e), kl=Math.min.apply(null,e);
   if(gr/kl>4) melden('Die Figur liegt jetzt maßstäblich – die Parallelen stehen im Verhältnis 1 : '
     +fmt(gr/kl)+'.'); }
+const skizzeSichtbar=()=>!!(!D.bild&&D.szene&&!D.szeneAus&&SZENEN[D.szene]);
 /* Die maßstäbliche Figur so groß und so weit in der Mitte, dass sie in den Rahmen passt. */
 function einpassen(W,H){
   const f=D.frei; if(!f) return;
@@ -539,7 +723,10 @@ function einpassen(W,H){
   let x0=S.x,x1=S.x,y0=S.y,y1=S.y;
   pts.forEach(r=>r.forEach(p=>{ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }));
   const rand=(D.fontSize||15)*2.4;
-  const k=Math.min((W-2*rand)/Math.max(1,x1-x0), (H-2*rand)/Math.max(1,y1-y0));
+  let k=Math.min((W-2*rand)/Math.max(1,x1-x0), (H-2*rand)/Math.max(1,y1-y0));
+  /* Eine Skizze braucht Platz um die Figur herum: Ufer, Erdreich, Stadtmauer und Straße
+     reichen über die Figurpunkte hinaus. Deshalb bleibt die Figur dann kleiner. */
+  if(skizzeSichtbar()) k*=(SZENEN[D.szene].luft||0.72);
   if(!isFinite(k)||k<=0) return;
   f.L=Math.max(0.005,f.L*k);
   const mx=S.x+((x0+x1)/2-S.x)*k, my=S.y+((y0+y1)/2-S.y)*k;
@@ -552,8 +739,42 @@ function pruefeFrei(f){
   if(!z(f.sx)||!z(f.sy)||!z(f.L)||f.L<=0||!z(f.psi)) return null;
   if(!Array.isArray(f.win)||f.win.length<3||!f.win.every(z)) return null;
   if(!Array.isArray(f.w)||f.w.length<3||!f.w.every(v=>z(v)&&v>0)) return null;
-  return { sx:f.sx, sy:f.sy, L:f.L, psi:f.psi, win:f.win.slice(0,3), w:f.w.slice(0,3) }; }
-function lageZurueck(){ D.frei=null; zeichnen(); knoepfe(); sync(); melden('Die Figur liegt wieder nach den Zahlen.'); }
+  return { sx:f.sx, sy:f.sy, L:f.L, psi:f.psi, win:f.win.slice(0,3), w:f.w.slice(0,3),
+           schema:!!f.schema }; }
+/* Eine vorgegebene Lage ist nur ein Bild der Sachlage: die Parallelen stehen darin gestutzt,
+   damit man etwas erkennt (sonst waere der Brunnen ein Strich). Sobald der Nutzer eine
+   Parallele selbst setzt, muss die Figur maßstäblich werden – sonst würde die Zeichnung
+   den eingetragenen Zahlen widersprechen. */
+function schemaBeenden(){
+  const f=D.frei; if(!f||!f.schema) return false;
+  f.schema=false;
+  const e=wPositionen(true), gr=Math.max.apply(null,e), kl=Math.min.apply(null,e);
+  if(gr/kl<=4) return false;
+  melden('Die Figur liegt jetzt maßstäblich – die Parallelen stehen im '
+    +'Verhältnis 1 : '+fmt(gr/kl)+'.');
+  return true; }
+/* Eine vom Beispiel mitgegebene Lage: nur die Winkel, der Rest wird eingepasst. */
+function pruefeLage(l){
+  if(!l||typeof l!=='object') return null;
+  const z=v=>typeof v==='number'&&isFinite(v);
+  if(!z(l.psi)||!Array.isArray(l.win)||l.win.length<3||!l.win.every(z)) return null;
+  return { psi:l.psi, win:l.win.slice(0,3) }; }
+function lageLegen(){
+  const l=D.lage; if(!l) return false;
+  const std=wStd();
+  D.frei={ sx:0.5, sy:0.5, L:0.25, psi:l.psi, win:l.win.slice(0,3),
+           w:[0,1,2].map(j=>std[j]>0?std[j]:1), schema:true };
+  const bx=$('figBox'), bw=bx.clientWidth||600, bh=bx.clientHeight||400;
+  if(bw>60&&bh>60) einpassen(bw,bh);
+  return true; }
+/* „Lage zurück“ bringt die Figur dorthin, wo sie vorher lag: bei einem Anwendungs-
+   beispiel also wieder so, wie die Sachlage aussieht - sonst in die berechnete Lage.
+   Sonst stünde der Brunnen quer unter seiner eigenen Skizze. */
+function lageZurueck(){
+  const zumBeispiel=lageLegen();
+  if(!zumBeispiel) D.frei=null;
+  zeichnen(); knoepfe(); sync();
+  melden(zumBeispiel?'Die Figur liegt wieder wie im Beispiel.':'Die Figur liegt wieder nach den Zahlen.'); }
 
 function zeichnen(){ applySchrift();
   const box=$('figBox'), dpr=window.devicePixelRatio||1;
@@ -574,6 +795,13 @@ function zeichnen(){ applySchrift();
     const drin=p=>p.x>-20&&p.y>-20&&p.x<W+20&&p.y<H+20;
     if(!drin(S)&&!pts.some(r=>r.some(drin))){ einpassen(W,H); ({S,pts}=freieFigur(W,H)); } }
   const fs=D.fontSize||15;
+  /* Skizze zur Anwendungsaufgabe - aus den Figurpunkten gezeichnet, deshalb passt sie
+     immer. Ein eingefügtes Foto ersetzt sie. (Muss nach fs stehen.) */
+  if(skizzeSichtbar()){
+    ctx.save();
+    try{ SZENEN[D.szene](ctx,{S,pts},{W,H,fs,e:Math.max(7,Math.min(W,H)/26)}); }
+    catch(err){ console.warn('Skizze '+D.szene+':',err); }
+    ctx.restore(); }
   const linie=(a,b,farbe,breite,gestrichelt)=>{ ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.lineCap='round';
     if(gestrichelt) ctx.setLineDash([5,4]);
     ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.restore(); };
@@ -702,9 +930,10 @@ cv.addEventListener('pointerdown',e=>{
   e.preventDefault();
   const box=$('figBox'), W=box.clientWidth||320, H=box.clientHeight||240;
   if(!D.frei){ freiMachen(W,H); knoepfe(); }
+  const gesagt=(t.art==='P'&&t.j>1)?schemaBeenden():false;
   const fest=(t.art==='P'&&t.j>1&&wFest(t.j));
   zieh={t, W, H, q0:q, sx0:D.frei.sx, sy0:D.frei.sy, fest};
-  if(fest) melden('Die eingetragenen Längen legen fest, wo diese Parallele liegt – der Strahl dreht sich trotzdem mit.');
+  if(fest&&!gesagt) melden('Die eingetragenen Längen legen fest, wo diese Parallele liegt – der Strahl dreht sich trotzdem mit.');
   zeichnen(); },{passive:false});
 addEventListener('pointermove',e=>{ if(!zieh) return; e.preventDefault(); ziehen(cvPos(e)); },{passive:false});
 function ziehEnde(){ if(!zieh) return; zieh=null; sync(); }
@@ -799,12 +1028,14 @@ const BEISPIELE=[
  a:'Von E aus wurden C und A angepeilt. Gemessen wurden EB = 102 m, DB = 57 m und '
   +'CA = 138 m; dabei ist DB ∥ CA. Wie lang ist der See, also <b>BA</b>?',
  d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    szene:'seeA',lage:{psi:1.5708,win:[-0.6283,0.0000,0.4887]},
     namen:{S:'E','1-1':'D','1-2':'C','2-1':'B','2-2':'A'},
     werte:{'r2:0-1':'102','p1:1-2':'57','p2:1-2':'138'}}},
 {g:'Die Vermessung der Welt',t:'Größe des Sees (b)',
  a:'Von T aus wurden P und Q angepeilt. Gemessen wurden PQ = 95 m, SR = 58 m und '
   +'RQ = 86 m; dabei ist SR ∥ PQ. Wie lang ist der See, also <b>TR</b>?',
  d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    szene:'seeB',lage:{psi:1.5708,win:[-0.5934,0.0000,0.4538]},
     namen:{S:'T','1-1':'S','1-2':'P','2-1':'R','2-2':'Q'},
     werte:{'r2:1-2':'86','p1:1-2':'58','p2:1-2':'95'}}},
 {g:'Die Vermessung der Welt',t:'Tiefe des Brunnens',
@@ -813,6 +1044,7 @@ const BEISPIELE=[
   +'zum gegenüberliegenden Grund T. Gesucht ist die Tiefe <b>FG</b>. '
   +'<br>Alle Längen in Fuß: FR = 0,4 und GT = 0,4 + 5 = 5,4.',
  d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',
+    szene:'brunnen',lage:{psi:0.0000,win:[1.5708,1.3963,1.2217]},
     namen:{S:'A','1-1':'F','1-2':'G','2-1':'R','2-2':'T'},
     werte:{'r1:0-1':'5','p1:1-2':'0,4','p2:1-2':'5,4'}}},
 {g:'Die Vermessung der Welt',t:'Höhe eines Baumes (Schatten)',
@@ -821,6 +1053,7 @@ const BEISPIELE=[
   +'Trage SF, SB und die Stabhöhe FK ein; <b>BW</b> ist die Baumhöhe. '
   +'<br>Die Messwerte stehen auf dem Arbeitsblatt.',
  d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    szene:'baum',lage:{psi:-1.5708,win:[0.0000,-0.5585,-0.9076]},
     namen:{S:'S','1-1':'F','1-2':'B','2-1':'K','2-2':'W'},werte:{}}},
 {g:'Die Vermessung der Welt',t:'Chinesisches Rechenbuch',
  a:'Eine quadratische Stadt mit 200 m Seitenlänge hat in der Mitte jeder Seite ein Tor. '
@@ -828,27 +1061,29 @@ const BEISPIELE=[
   +'Berechne <b>MP</b> – so weit liegt der Sichtpunkt P von der Mitte entfernt. '
   +'<br>Vom Südtor aus sind das 100 m weniger.',
  d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    szene:'stadt',lage:{psi:1.5708,win:[0.0000,0.5934,0.9774]},
     namen:{S:'B','1-1':'O','1-2':'M','2-1':'E','2-2':'P'},
     werte:{'r1:0-1':'20','r1:1-2':'100','p1:1-2':'100'}}},
 {g:'Die Vermessung der Welt',t:'Breite des Flusses',
  a:'Vom Pflock aus wird ein Baum am anderen Ufer angepeilt. Zwei weitere Pflöcke stehen '
   +'parallel zum Ufer im Abstand a und b. Beschreibe, welche Längen gemessen werden müssen, '
   +'und trage sie ein. Auf dem Blatt steht die Formel Breite = b : a · x.',
- d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',namen:{},werte:{}}},
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',szene:'fluss',lage:{psi:0.0000,win:[-1.2741,-1.8675,-0.9599]},namen:{},werte:{}}},
 {g:'Die Vermessung der Welt',t:'Nachbarhaus – Methode 1 (V)',
  a:'Aus dem Klassenzimmer wird das Haus gegenüber angepeilt. Bei der ersten Methode liegen '
   +'beide Parallelen auf derselben Seite des Auges: eine V-Figur. Beschreibe, welche Längen '
   +'gemessen werden müssen, und trage sie ein.',
- d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',namen:{},werte:{}}},
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',szene:'haus',lage:{psi:0.0000,win:[-1.2741,-1.8675,-0.9599]},namen:{},werte:{}}},
 {g:'Die Vermessung der Welt',t:'Nachbarhaus – Methode 2 (X)',
  a:'Bei der zweiten Methode liegt das Haus auf der anderen Seite des Peilpunktes: eine '
   +'X-Figur. Beschreibe, welche Längen gemessen werden müssen, und trage sie ein.',
- d:{seite:'verschieden',strahlen:2,parallelen:2,satz:'X',namen:{},werte:{}}},
+ d:{seite:'verschieden',strahlen:2,parallelen:2,satz:'X',szene:'haus',lage:{psi:0.0000,win:[-1.2741,-1.8675,-0.9599]},namen:{},werte:{}}},
 {g:'Die Vermessung der Welt',t:'Daumensprung',
  a:'Der Daumen D springt zwischen linkem Auge L und rechtem Auge R über die Autolänge BA. '
   +'Alle Längen in Zentimetern: Augenabstand LR = 6,5, Armlänge DL = 65, '
   +'Autolänge BA = 500. Gesucht ist die Entfernung <b>DB</b> – in Metern also durch 100.',
  d:{seite:'verschieden',strahlen:2,parallelen:2,satz:'Z',
+    szene:'daumen',lage:{psi:1.5708,win:[2.9316,3.3516,2.7216]},
     namen:{S:'D','1-1':'L','1-2':'B','2-1':'R','2-2':'A'},
     werte:{'r1:0-1':'65','p1:1-2':'6,5','p2:1-2':'500'}}},
 {g:'Die Vermessung der Welt',t:'Messkeil',
@@ -856,6 +1091,7 @@ const BEISPIELE=[
   +'Steckt der Keil bis P in der Öffnung, so ist PQ ihre Weite. Miss SP am Bild '
   +'(„Bild“ einfügen und die Figur darüberlegen) und trage es ein.',
  d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    szene:'keil',lage:{psi:-1.5708,win:[0.0000,-0.2443,-0.4538]},
     namen:{S:'S','1-1':'P','1-2':'E','2-1':'Q','2-2':'K'},
     werte:{'r1:0-2':'5','p2:1-2':'1'}}}
 ];
@@ -878,9 +1114,18 @@ function beispielLaden(i){ const b=BEISPIELE[i]; if(!b) return;
   D.seite=b.d.seite; D.strahlen=b.d.strahlen; D.parallelen=b.d.parallelen;
   D.satz=b.d.satz||''; D.namen=Object.assign({},b.d.namen||{});
   D.werte=Object.assign({},b.d.werte||{}); D.calc=[]; D.frei=null;
+  D.szene=b.d.szene||''; D.szeneAus=false;
+  /* Die Lage macht aus dem Schema ein Bild der Sachlage: Boden waagerecht, Brunnen nach
+     unten, Baum nach oben. Die Parallelen stehen darin gestutzt (schema), damit auch der
+     62,5 Fu\u00df tiefe Brunnen neben seinem 5 Fu\u00df hohen Stab noch zu erkennen ist. */
+  D.lage=pruefeLage(b.d.lage);
   D.aufg=b.a||'';
   namenOffen=!!(b.d.namen&&Object.keys(b.d.namen).length);
-  aufraeumen(); bauen(); knoepfe(); zeichnen(); gleichung(); aufgabeZeigen(); sync();
+  aufraeumen(); bauen();
+  /* Erst jetzt einpassen: die Verhältnisse liest wPositionen aus den Eingabefeldern,
+     und die stehen erst nach bauen() auf den Werten dieses Beispiels. */
+  lageLegen();
+  knoepfe(); zeichnen(); gleichung(); aufgabeZeigen(); sync();
   melden(Object.keys(D.werte).length?'Beispiel geladen – jetzt „Berechnen“.'
                                    :'Beispiel geladen – die Längen selbst eintragen.'); }
 
@@ -889,6 +1134,7 @@ function beispielLaden(i){ const b=BEISPIELE[i]; if(!b) return;
    Teilen-Link kommt es nicht: ein Foto sprengt jeden QR-Code. */
 function bildSetzen(url){
   D.bild=url||'';
+  if($('bSkizze')) knoepfe();
   if(!D.bild){ bildEl=null; if($('bImgX')) $('bImgX').hidden=true; zeichnen(); return; }
   const im=new Image();
   im.onload=()=>{ bildEl=im; if($('bImgX')) $('bImgX').hidden=false; zeichnen(); };
@@ -926,7 +1172,11 @@ function knoepfe(){
   $('bPar').classList.toggle('on',D.parallelen===3);
   ['V','F','X','Z'].forEach(s=>$('s'+s).classList.toggle('on',D.satz===s));
   $('bLage').hidden=!D.frei;
-  $('bImgX').hidden=!D.bild; }
+  $('bImgX').hidden=!D.bild;
+  const sk=$('bSkizze');
+  sk.hidden=!(D.szene&&SZENEN[D.szene]);
+  sk.classList.toggle('on',skizzeSichtbar());
+  sk.textContent=D.bild?'Skizze (Foto liegt darüber)':'Skizze'; }
 $('bSeite').onclick=()=>{ D.seite=(D.seite==='gleich')?'verschieden':'gleich';
   if(D.satz&&((D.seite==='gleich')!==(D.satz==='V'||D.satz==='F'))) D.satz=({V:'X',F:'Z',X:'V',Z:'F'})[D.satz];
   knoepfe(); zeichnen(); gleichung(); sync(); };
@@ -942,6 +1192,8 @@ $('tModell').onclick=()=>tabWaehlen('modell');
 $('bImg').onclick=()=>$('imgFile').click();
 $('imgFile').onchange=e=>{ bildLaden(e.target.files&&e.target.files[0]); e.target.value=''; };
 $('bImgX').onclick=()=>{ bildSetzen(''); knoepfe(); sync(); };
+$('bSkizze').onclick=()=>{ D.szeneAus=!D.szeneAus; knoepfe(); zeichnen(); sync();
+  if(D.bild&&!D.szeneAus) melden('Die Skizze liegt unter dem Foto – erst „Bild ✕“ zeigt sie wieder.'); };
 function aufraeumen(){ const gueltig=new Set(); strecken().forEach(g=>g.keys.forEach(k=>gueltig.add(k)));
   Object.keys(D.werte).forEach(k=>{ if(!gueltig.has(k)) delete D.werte[k]; });
   D.calc=D.calc.filter(k=>gueltig.has(k));
@@ -970,6 +1222,8 @@ function uebernehmen(d){ if(!d) return;
   D.frei=pruefeFrei(d.frei);
   D.aufg=typeof d.aufg==='string'?d.aufg:'';
   D.tab=(d.tab==='modell')?'modell':'mathe'; beispieleBauen();
+  D.szene=(typeof d.szene==='string'&&SZENEN[d.szene])?d.szene:'';
+  D.szeneAus=!!d.szeneAus; D.lage=pruefeLage(d.lage);
   bildSetzen(typeof d.bild==='string'?d.bild:'');
   aufgabeZeigen();
   D.fontSize=d.fontSize||15; if(d.edit!==undefined) D.edit=!!d.edit;

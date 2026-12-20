@@ -3937,6 +3937,22 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     Längen und den **Aufgabentext** mit, der über der Figur erscheint und auch im Teilen-Link
     mitgeht. Wo das Arbeitsblatt keine Zahlen nennt (Flussbreite, Nachbarhaus, Baumhöhe), kommt
     nur die Figur – die Messwerte trägt man selbst ein.
+  - **Skizze zur Anwendung** (seit v1059): Jede Aufgabe im Reiter *Modellierung* bringt ein
+    schematisches Bild mit - See, Brunnen im Schnitt, Baum mit Schatten, Stadtmauer mit Toren,
+    Fluss, Straße mit Nachbarhaus, Augenpaar mit Auto, Messkeil in der Öffnung. Der Knopf
+    **Skizze** blendet es aus und wieder ein.
+    - Die Skizze wird **aus den Punkten der Figur** gezeichnet, nicht als fertiges Bild
+      hineingelegt. Sie passt deshalb immer: zieht man den Scheitel, wandert der See mit;
+      dreht man einen Strahl, dreht sich der Schatten mit.
+    - Damit das ein Bild der Sachlage ergibt, bringt jedes dieser Beispiele auch eine **Lage**
+      mit: Boden waagerecht, Brunnen nach unten, Baum nach oben. Die Parallelen stehen darin
+      **gestutzt** wie in der berechneten Lage - sonst wäre der 62,5 Fuß tiefe Brunnen neben
+      seinem 5 Fuß hohen Stab nur ein Strich. Sobald man einen Punkt auf der zweiten (oder
+      dritten) Parallelen selbst zieht, wird die Figur maßstäblich und sagt es.
+    - **Lage zurück** bringt die Figur bei diesen Aufgaben wieder in die Lage des Beispiels
+      (sonst, wie bisher, in die berechnete Lage).
+    - Ein eingefügtes **Foto ersetzt die Skizze**; der Knopf sagt dann „Skizze (Foto liegt
+      darüber)“.
   - **Bild als Hintergrund** (seit v1058): **Bild** legt ein Foto oder eine Skizze hinter die Figur,
     eingepasst und vollständig sichtbar; **Bild ✕** nimmt es wieder weg. Das Bild wird auf etwa
     1400 px verkleinert und gehört zum Tafelobjekt – in den **Teilen-Link kommt es nicht**, ein Foto
