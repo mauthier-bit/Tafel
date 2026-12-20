@@ -3913,7 +3913,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     (AB, A′B′). „Berechnen" ergänzt alles, was sich daraus ergibt, in **Blau**; „Leeren" nimmt die
     berechneten Werte wieder heraus. In der X-Figur wird richtig gerechnet, dass die Teilstrecke AA′
     **durch den Scheitel** läuft (AA′ = SA + SA′). Die Längen stehen auch an der Figur.
-  - Die Figur ist **maßstäblich**: Sind die Verhältnisse bekannt, rücken die Parallelen entsprechend.
+  - Die Figur ist **maßstäblich**: Sind die Verhältnisse bekannt, rücken die Parallelen entsprechend
+    (in der berechneten Lage gestutzt, in der freien Lage genau – siehe unten).
     **Widersprüchliche Längen werden beim Berechnen gemeldet:** Jede eingetragene Strecke wird mit der
     Figur verglichen; passt eine nicht, erscheint rot „Widerspruch: SB′ = 12 passt nicht zu den übrigen
     Angaben (daraus ergäbe sich 9)" und das Feld wird rot. Gerundete Eingaben (3,3 statt 3,33…) lösen
@@ -3922,6 +3923,41 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     bzw. verkleinert **alles**: die Beschriftung der Figur **und** rechts die Überschriften,
     Streckennamen, Eingabefelder, berechneten Werte und die Verhältnisgleichung – die rechte Spalte
     wird dabei etwas breiter, damit die Felder nicht gequetscht werden.
+  - **Punktnamen** (seit v1058): Oben rechts steht zugeklappt **Punktnamen**. Dort bekommt jeder
+    Punkt einen eigenen Namen – der Scheitel und jeder Schnittpunkt. Die Aufgaben der
+    Arbeitsblätter heißen so wirklich **Z, A, B, C** statt **S, A, A′**. Bleibt ein Feld leer,
+    gilt der alte Name. Die Namen wandern sofort in die Figur, in die Streckennamen rechts und in
+    die Verhältnisgleichung („ED : EC = DB : CA“ statt „SA : SA′ = AB : A′B′“).
+  - **Beispiele** (seit v1058): Zwei Reiter **Mathematik** und **Modellierung**, daneben die
+    Auswahlliste. **Mathematik** bringt die acht Rechenaufgaben des Blattes „Aufgaben
+    Strahlensätze“ (a bis f, die Zusatzaufgabe h und das Viereck ABCD aus Level 2),
+    **Modellierung** die zehn Anwendungen aus „Die Vermessung der Welt“ (beide Seen, Brunnentiefe,
+    Baumhöhe aus Schattenlängen, chinesisches Rechenbuch, Flussbreite, Nachbarhaus mit V- und
+    X-Methode, Daumensprung, Messkeil). Jedes Beispiel bringt Figur, Punktnamen, die gegebenen
+    Längen und den **Aufgabentext** mit, der über der Figur erscheint und auch im Teilen-Link
+    mitgeht. Wo das Arbeitsblatt keine Zahlen nennt (Flussbreite, Nachbarhaus, Baumhöhe), kommt
+    nur die Figur – die Messwerte trägt man selbst ein.
+  - **Bild als Hintergrund** (seit v1058): **Bild** legt ein Foto oder eine Skizze hinter die Figur,
+    eingepasst und vollständig sichtbar; **Bild ✕** nimmt es wieder weg. Das Bild wird auf etwa
+    1400 px verkleinert und gehört zum Tafelobjekt – in den **Teilen-Link kommt es nicht**, ein Foto
+    sprengt jeden QR-Code. Geteilt werden Figur, Zahlen, Namen und Aufgabentext.
+  - **Figur über das Bild legen** (seit v1058): **Scheitel und Schnittpunkte lassen sich ziehen.**
+    Der helle Ring um einen Punkt zeigt es an. Der Scheitel verschiebt die ganze Figur; ein
+    Schnittpunkt dreht seinen Strahl; an der **gestrichelten Parallelen** selbst dreht sich die
+    Richtung **aller** Parallelen. Beim ersten Ziehen springt die Figur in die **freie Lage**, der
+    Knopf **Lage zurück** stellt die berechnete wieder her.
+    - **Die Verhältnisse bleiben dabei richtig.** Scheitel verschieben und Strahlen drehen ändert
+      ohnehin keines. Eine **Parallele** lässt sich nur verschieben, solange die eingetragenen
+      Längen ihre Lage noch nicht festlegen; sonst dreht sich nur der Strahl und es erscheint
+      „Die eingetragenen Längen legen fest, wo diese Parallele liegt“. So kann die gezeichnete
+      Figur den Zahlen nie widersprechen – man darf am Bild nachmessen.
+    - **Zwei Maßstäbe:** Die **berechnete** Lage bleibt wie bisher schematisch – die Parallelen
+      rücken höchstens im Verhältnis 1 : 3,4 auseinander, sonst wäre die Brunnenaufgabe
+      (1 : 13,5) nicht mehr lesbar. Die **frei gelegte** Figur ist dagegen **maßstäblich**, weil
+      sie zum Foto passen muss. Beim Umschalten kann sie deshalb springen; dann steht kurz
+      „Die Figur liegt jetzt maßstäblich – die Parallelen stehen im Verhältnis 1 : 13,5“.
+      Sie wird dabei in den Rahmen eingepasst. Landet eine aus einem anderen Rahmen übernommene
+      Lage ganz neben dem Bild (geteilter Link, gedrehtes iPad), passt sie sich einmal selbst ein.
   - **Beim Benutzen** bleibt die **ganze Bedienzeile** stehen (gleiche Seite, 3. Strahl,
     3. Parallele, V F X Z, Berechnen, Leeren) – nur **A−/A+**, **🖼 Tafel** und **📋 Kopieren**
     verschwinden. Der **Teilen-Knopf** bleibt ebenfalls.

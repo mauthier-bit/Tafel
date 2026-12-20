@@ -38,10 +38,30 @@
   #eq b{font-size:1.06em;color:#334155;}
   #eq .mk{border-radius:5px;padding:1px 4px;font-weight:800;}
   #eq .z{color:#64748b;font-size:.88em;margin-left:4px;}
+  #aufg{flex:none;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:6px 10px;
+    font-size:calc(var(--k) * 13px);line-height:1.45;color:#3f3016;max-height:28vh;overflow:auto;
+    -webkit-overflow-scrolling:touch;}
+  #aufg b{color:#92400e;}
+  #tabs{display:inline-flex;border:1px solid #cfd6e0;border-radius:9px;overflow:hidden;background:#f4f7fb;}
+  #tabs button{border:0;border-radius:0;background:transparent;padding:5px 11px;color:#64748b;}
+  #tabs button.on{background:#2563eb;color:#fff;}
+  #exSel{border:1px solid #cfd6e0;background:#fff;border-radius:8px;padding:5px 6px;
+    font:600 13px -apple-system,sans-serif;color:#1f2430;max-width:190px;}
   #msg{font-size:calc(var(--k) * 12px);color:#b45309;flex:none;line-height:1.35;}
   #msg.err{color:#b91c1c;font-weight:700;}
   #msg:empty{display:none;}
   #hilfe{font-size:calc(var(--k) * 12px);color:#64748b;line-height:1.4;}
+  details.namen{flex:none;border:1px solid #e2e8f0;border-radius:8px;padding:3px 6px;background:#fbfcfe;}
+  details.namen>summary{font:800 calc(var(--k) * 10px) -apple-system,sans-serif;letter-spacing:.05em;
+    text-transform:uppercase;color:#93a0b4;cursor:pointer;list-style:none;padding:2px 0;}
+  details.namen>summary::-webkit-details-marker{display:none;}
+  details.namen>summary::before{content:'▸ ';}
+  details.namen[open]>summary::before{content:'▾ ';}
+  .nrow{display:flex;gap:3px;align-items:center;margin-top:3px;}
+  .nrow b{font:700 calc(var(--k) * 10px) -apple-system,sans-serif;color:#93a0b4;flex:0 0 auto;min-width:46px;}
+  .nin{flex:1 1 0;min-width:0;border:1px solid #cfd6e0;border-radius:6px;padding:2px 4px;
+    font:700 calc(var(--k) * 12px) -apple-system,sans-serif;color:#1f2430;background:#fff;text-align:center;}
+  .nin:focus{outline:2px solid #93c5fd;outline-offset:-1px;}
   #shotBtns{display:inline-flex;gap:5px;}
   #shotBtns button,#teilenBtn button{padding:4px 9px;font-size:12px;}
   #teilenBtn{display:inline-flex;gap:5px;}
@@ -245,9 +265,17 @@
     <button type="button" id="bCalc" title="Aus den eingetragenen Längen die übrigen Strecken berechnen">Berechnen</button>
     <button type="button" id="bClr" title="Berechnete (blaue) Werte entfernen">Leeren</button>
     <span class="sep tafelEdit"></span>
+    <span id="tabs" class="tafelEdit"><button type="button" id="tMathe" title="Reine Rechenaufgaben zu den Strahlensätzen">Mathematik</button><button type="button" id="tModell" title="Anwendungsaufgaben: die Vermessung der Welt">Modellierung</button></span>
+    <select id="exSel" class="tafelEdit" title="Aufgabe aus dem gewählten Bereich laden"></select>
+    <button type="button" id="bImg" class="tafelEdit" title="Foto oder Skizze als Hintergrund einfügen; die Figur lässt sich dann darüberlegen">Bild</button>
+    <button type="button" id="bImgX" class="tafelEdit" title="Hintergrundbild entfernen" hidden>Bild ✕</button>
+    <button type="button" id="bLage" title="Figur wieder nach den Zahlen legen" hidden>Lage zurück</button>
+    <input type="file" id="imgFile" accept="image/*" hidden>
+    <span class="sep tafelEdit"></span>
     <span id="shotBtns" class="tafelEdit"><button type="button" id="fsM" title="Schrift kleiner">A−</button><button type="button" id="fsP" title="Schrift größer">A+</button></span>
     <span id="teilenBtn"></span>
   </div>
+  <div id="aufg" hidden></div>
   <div id="msg"></div>
   <div id="eq" class="leer"></div>
   <div id="stage">
@@ -263,21 +291,28 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const BUCH=['A','B','C'], STRICH=['','′','″'];
+/* Punktnamen: Jeder Punkt darf einen eigenen Namen bekommen - die Aufgaben der
+   Arbeitsblaetter heissen Z, A, B, C ... und nicht S, A, A′. Fehlt ein Name,
+   gilt das alte Schema. Schluessel: 'S' fuer den Scheitel, sonst 'i-j'. */
+const nTrim=t=>(t==null?'':String(t)).trim();
 const FARBE=['#334155','#334155','#334155'];          /* Figur bleibt schwarz – Farbe tragen nur die Marker */
 const SATZFARBE={V:'#16a34a',F:'#d97706',X:'#7c3aed',Z:'#db2777'};
 /* Marker-Farben nach Rolle: kurze Strahlenabschnitte, lange, ganz lange – und die Parallelenabschnitte */
 const MFARBE=['#16a34a','#2563eb','#7c3aed'], MPAR='#ea580c';
 
-let D={ seite:'gleich', strahlen:2, parallelen:2, werte:{}, calc:[], satz:'', fontSize:15, edit:true };
+let D={ seite:'gleich', strahlen:2, parallelen:2, werte:{}, calc:[], satz:'',
+         namen:{}, frei:null, bild:'', aufg:'', tab:'mathe', fontSize:15, edit:true };
 let ready=false;
 
 /* ---------- Namen und Schlüssel ----------
    Punkt auf Strahl i (1..3) und Parallele j (1..3): A, A′, A″ / B, B′, B″ / C …
    Strecken-Schlüssel:  r<i>:<a>-<b>  auf einem Strahl (a=0 meint den Scheitel S)
                         p<j>:<i>-<k>  auf einer Parallelen                        */
-const pName=(i,j)=>BUCH[i-1]+STRICH[j-1];
+const pStd=(i,j)=>BUCH[i-1]+STRICH[j-1];
+const pName=(i,j)=>nTrim(D.namen&&D.namen[i+'-'+j])||pStd(i,j);
+const sPkt=()=>nTrim(D.namen&&D.namen.S)||'S';
 const sName=k=>{ const m=/^r(\d):(\d)-(\d)$/.exec(k);
-  if(m){ const i=+m[1], a=+m[2], b=+m[3]; return (a===0?'S':pName(i,a))+pName(i,b); }
+  if(m){ const i=+m[1], a=+m[2], b=+m[3]; return (a===0?sPkt():pName(i,a))+pName(i,b); }
   const n=/^p(\d):(\d)-(\d)$/.exec(k); return n?pName(+n[2],+n[1])+pName(+n[3],+n[1]):k; };
 function strecken(){ const L=[];
   for(let i=1;i<=D.strahlen;i++){ const g=[];
@@ -351,11 +386,39 @@ function loesen(eingaben){
   return {out,w,r,d}; }
 
 /* ---------- Eingabefelder ---------- */
-function bauen(){ const box=$('side'); box.innerHTML='';
-  strecken().forEach(g=>{ const h=document.createElement('div'); h.className='grp'; h.textContent=g.titel; box.appendChild(h);
+let namenOffen=false;
+let marken=[];                                   /* Beschriftungen, die ein Namenswechsel mitzieht */
+function beschrifte(){ marken.forEach(m=>{ m.el.textContent=m.txt(); }); }
+/* Felder fuer die Punktnamen. Sie stehen oben im Seitenbereich und sind zugeklappt,
+   solange sie niemand braucht - die Beispiele der Arbeitsblaetter klappen sie auf. */
+function namensFelder(box){
+  const d=document.createElement('details'); d.className='namen'; d.open=namenOffen;
+  d.addEventListener('toggle',()=>{ namenOffen=d.open; });
+  const sm=document.createElement('summary'); sm.textContent='Punktnamen'; d.appendChild(sm);
+  const feld=(key,std)=>{ const w=document.createElement('input'); w.type='text'; w.className='nin';
+    w.value=D.namen[key]||''; w.placeholder=std; w.maxLength=3; w.title='Name statt „'+std+'“';
+    w.onfocus=()=>w.select();
+    w.oninput=()=>{ const t=w.value.trim(); if(t) D.namen[key]=t; else delete D.namen[key];
+      beschrifte(); zeichnen(); gleichung(); sync(); };
+    w.onkeydown=e=>e.stopPropagation();
+    return w; };
+  const z1=document.createElement('div'); z1.className='nrow';
+  const b1=document.createElement('b'); b1.textContent='Scheitel'; z1.appendChild(b1);
+  z1.appendChild(feld('S','S')); d.appendChild(z1);
+  for(let i=1;i<=D.strahlen;i++){ const z=document.createElement('div'); z.className='nrow';
+    const bb=document.createElement('b'); bb.textContent='Strahl '+i; z.appendChild(bb);
+    for(let j=1;j<=D.parallelen;j++) z.appendChild(feld(i+'-'+j,pStd(i,j)));
+    d.appendChild(z); }
+  box.appendChild(d); }
+
+function bauen(){ const box=$('side'); box.innerHTML=''; marken=[];
+  namensFelder(box);
+  strecken().forEach((g,gi)=>{ const h=document.createElement('div'); h.className='grp'; h.textContent=g.titel;
+    marken.push({el:h, txt:()=>strecken()[gi].titel}); box.appendChild(h);
     const rows=document.createElement('div'); rows.className='rows'; box.appendChild(rows);
     g.keys.forEach(k=>{ const cell=document.createElement('div'); cell.className='seg';
       const lab=document.createElement('span'); lab.textContent=sName(k); lab.style.color=g.farbe;
+      marken.push({el:lab, txt:()=>sName(k)});
       const inp=document.createElement('input'); inp.type='text'; inp.inputMode='decimal'; inp.id='in_'+k;
       inp.value=D.werte[k]||''; inp.classList.toggle('calc',D.calc.includes(k));
       inp.onfocus=()=>inp.select();
@@ -363,7 +426,9 @@ function bauen(){ const box=$('side'); box.innerHTML='';
       inp.onkeydown=e=>{ e.stopPropagation(); if(e.key==='Enter') rechnen(); };
       cell.appendChild(lab); cell.appendChild(inp); rows.appendChild(cell); }); });
   const h=document.createElement('div'); h.id='hilfe';
-  h.textContent='Bekannte Längen eintragen (auch Teilstrecken wie '+sName('r1:1-2')+'), dann „Berechnen". Blaue Werte sind berechnet.';
+  const hTxt=()=>'Bekannte Längen eintragen (auch Teilstrecken wie '+sName('r1:1-2')+'), dann „Berechnen". '
+    +'Blaue Werte sind berechnet. Im Bild lassen sich Scheitel und Schnittpunkte verschieben.';
+  h.textContent=hTxt(); marken.push({el:h, txt:hTxt});
   box.appendChild(h); }
 function werteLesen(){ const e={};
   strecken().forEach(g=>g.keys.forEach(k=>{ const v=zahl(D.werte[k]); if(v!=null) e[k]=v; })); return e; }
@@ -393,47 +458,130 @@ function melden(t,bleibt){ $('msg').textContent=t; $('msg').classList.toggle('er
   clearTimeout(msgT); if(!bleibt) msgT=setTimeout(()=>{ $('msg').textContent=''; },6000); }
 function leeren(){ D.calc.forEach(k=>{ D.werte[k]=''; }); D.calc=[]; bauen(); zeichnen(); gleichung(); sync(); melden(''); }
 
-/* ---------- Figur ---------- */
+/* ---------- Figur ----------
+   Alles wird in Bildschirmkoordinaten gerechnet. Es gibt zwei Wege dorthin:
+   • berechnete Lage: feste Winkel, Figur in den Rahmen eingepasst (wie bisher),
+   • freie Lage: Scheitel, Strahlrichtungen, Richtung der Parallelen und Größe sind
+     gezogen. Die Teilung der Parallelen kommt in beiden Fällen aus den Zahlen,
+     solange sie feststeht - die Figur bleibt also maßstäblich richtig. */
 const cv=$('cv'), ctx=cv.getContext('2d');
-let geo=null;                                   // zuletzt gezeichnete Punkte (für die Beschriftung)
+let geo=null;                                   // zuletzt gezeichnete Lage (für Beschriftung und Ziehen)
+let bildEl=null;                                // Hintergrundbild, falls eines geladen ist
 function winkel(i){ const n=D.strahlen;
   if(n===2) return [-26,26][i-1]*Math.PI/180;
   return [-32,0,32][i-1]*Math.PI/180; }
-function wPositionen(){                          // Lage der Parallelen (Vielfache von Parallele 1)
-  const {w}=loesen(werteLesen());
-  const std=(D.seite==='gleich')?[1,1.75,2.45]:[1,1.35,1.95];
-  const out=[];
-  for(let j=1;j<=D.parallelen;j++){ let v=(w[j]!=null&&isFinite(w[j])&&w[j]>0)?w[j]:std[j-1];
-    out.push(Math.max(0.3,Math.min(3.4,v))*sigma(j)); }
+const wStd=()=>(D.seite==='gleich')?[1,1.75,2.45]:[1,1.35,1.95];
+/* Lage der Parallelen als Vielfaches von Parallele 1.
+   roh=false (berechnete Lage): auf 0,3 bis 3,4 gestutzt, damit die Figur lesbar bleibt -
+     bei der Brunnenaufgabe stehen die Parallelen sonst im Verhältnis 1 : 13,5.
+   roh=true (freie Lage): echte Werte, denn dort soll die Figur maßstäblich über dem Bild liegen. */
+function wPositionen(roh){
+  const {w}=loesen(werteLesen()), std=wStd(), frei=D.frei&&D.frei.w, out=[];
+  for(let j=1;j<=D.parallelen;j++){
+    let v=(w[j]!=null&&isFinite(w[j])&&w[j]>0)?w[j]
+         :((frei&&frei[j-1]>0)?frei[j-1]:std[j-1]);
+    out.push(roh?Math.max(0.01,Math.min(1e4,v)):Math.max(0.3,Math.min(3.4,v))); }
   return out; }
+/* Steht die Lage dieser Parallelen schon durch die eingetragenen Längen fest? */
+function wFest(j){ if(j===1) return true;
+  const {w}=loesen(werteLesen()); return w[j]!=null&&isFinite(w[j])&&w[j]>0; }
 function applySchrift(){ document.documentElement.style.setProperty('--k',(D.fontSize||15)/15); }
+const kreuz=(a,b)=>a.x*b.y-a.y*b.x;
+const richt=p=>({x:Math.cos(p),y:Math.sin(p)});
+
+function autoFigur(W,H){
+  const xs=wPositionen(false).map((v,j)=>v*sigma(j+1)), nr=D.strahlen, mp=[];
+  for(let i=1;i<=nr;i++){ const t=Math.tan(winkel(i)), row=[];
+    for(let j=1;j<=D.parallelen;j++) row.push({x:xs[j-1], y:xs[j-1]*t});
+    mp.push(row); }
+  let x0=0,x1=0,y0=0,y1=0;
+  mp.forEach(r=>r.forEach(p=>{ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }));
+  const fs=D.fontSize||15, rand=fs*2.2;
+  const sc=Math.min((W-2*rand)/Math.max(.001,x1-x0), (H-2*rand)/Math.max(.001,y1-y0));
+  const ox=rand-x0*sc, oy=(H-(y1-y0)*sc)/2-y0*sc;
+  return { S:{x:ox,y:oy}, pts:mp.map(r=>r.map(p=>({x:ox+p.x*sc, y:oy+p.y*sc}))) }; }
+
+function freieFigur(W,H){
+  const f=D.frei, m=Math.min(W,H), S={x:f.sx*W, y:f.sy*H}, L=f.L*m;
+  const v=richt(f.psi), ws=wPositionen(true), pts=[];
+  let c1=kreuz(richt(f.win[0]),v); if(Math.abs(c1)<1e-4) c1=(c1<0?-1:1)*1e-4;
+  for(let i=1;i<=D.strahlen;i++){ const ui=richt(f.win[i-1]);
+    let ci=kreuz(ui,v); if(Math.abs(ci)<1e-4) ci=(ci<0?-1:1)*1e-4;
+    const row=[];
+    for(let j=1;j<=D.parallelen;j++){ const sL=sigma(j)*ws[j-1]*L*c1/ci;
+      row.push({x:S.x+ui.x*sL, y:S.y+ui.y*sL}); }
+    pts.push(row); }
+  return {S,pts}; }
+
+/* Aus der berechneten Lage freie Werte machen - das geschieht beim ersten Ziehen,
+   damit die Figur dabei nicht springt. */
+function freiMachen(W,H){
+  const {S,pts}=autoFigur(W,H), m=Math.min(W,H), win=[];
+  const W3=[-32,0,32].map(g=>g*Math.PI/180);
+  for(let i=1;i<=3;i++){
+    if(i<=D.strahlen){ const r=pts[i-1][0]; win.push(Math.atan2(r.y-S.y, r.x-S.x)); }
+    else win.push(win[0]+(W3[i-1]-W3[0])); }
+  const a=pts[0][0], b=pts[D.strahlen-1][0], ws=wPositionen(false), std=wStd();
+  D.frei={ sx:S.x/W, sy:S.y/H,
+           L:Math.max(0.02,Math.hypot(a.x-S.x,a.y-S.y)/m),
+           psi:Math.atan2(b.y-a.y, b.x-a.x),
+           win:win, w:[0,1,2].map(j=>(ws[j]!=null?ws[j]:std[j])) };
+  einpassen(W,H);
+  /* Beim Umschalten kann die Figur springen: berechnet wird sie gestutzt gezeichnet,
+     frei gelegt dagegen maßstäblich. Das sagen wir, statt es zu verschweigen. */
+  const e=wPositionen(true), gr=Math.max.apply(null,e), kl=Math.min.apply(null,e);
+  if(gr/kl>4) melden('Die Figur liegt jetzt maßstäblich – die Parallelen stehen im Verhältnis 1 : '
+    +fmt(gr/kl)+'.'); }
+/* Die maßstäbliche Figur so groß und so weit in der Mitte, dass sie in den Rahmen passt. */
+function einpassen(W,H){
+  const f=D.frei; if(!f) return;
+  const {S,pts}=freieFigur(W,H);
+  let x0=S.x,x1=S.x,y0=S.y,y1=S.y;
+  pts.forEach(r=>r.forEach(p=>{ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }));
+  const rand=(D.fontSize||15)*2.4;
+  const k=Math.min((W-2*rand)/Math.max(1,x1-x0), (H-2*rand)/Math.max(1,y1-y0));
+  if(!isFinite(k)||k<=0) return;
+  f.L=Math.max(0.005,f.L*k);
+  const mx=S.x+((x0+x1)/2-S.x)*k, my=S.y+((y0+y1)/2-S.y)*k;
+  f.sx+=(W/2-mx)/W; f.sy+=(H/2-my)/H; }
+/* Freie Lage aus einem gespeicherten Stand: nur übernehmen, was vollständig und
+   brauchbar ist - sonst gilt wieder die berechnete Lage. */
+function pruefeFrei(f){
+  if(!f||typeof f!=='object') return null;
+  const z=v=>typeof v==='number'&&isFinite(v);
+  if(!z(f.sx)||!z(f.sy)||!z(f.L)||f.L<=0||!z(f.psi)) return null;
+  if(!Array.isArray(f.win)||f.win.length<3||!f.win.every(z)) return null;
+  if(!Array.isArray(f.w)||f.w.length<3||!f.w.every(v=>z(v)&&v>0)) return null;
+  return { sx:f.sx, sy:f.sy, L:f.L, psi:f.psi, win:f.win.slice(0,3), w:f.w.slice(0,3) }; }
+function lageZurueck(){ D.frei=null; zeichnen(); knoepfe(); sync(); melden('Die Figur liegt wieder nach den Zahlen.'); }
+
 function zeichnen(){ applySchrift();
   const box=$('figBox'), dpr=window.devicePixelRatio||1;
   const W=box.clientWidth||320, H=box.clientHeight||240;
   cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
-  const xs=wPositionen(), nr=D.strahlen;
-  /* Punkte in „Modell-Koordinaten“: Parallele j liegt bei x = xs[j] */
-  const pts=[];
-  for(let i=1;i<=nr;i++){ const t=Math.tan(winkel(i)); const row=[];
-    for(let j=1;j<=D.parallelen;j++) row.push({x:xs[j-1], y:xs[j-1]*t});
-    pts.push(row); }
-  let x0=0,x1=0,y0=0,y1=0;
-  pts.forEach(r=>r.forEach(p=>{ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }));
-  const fs=D.fontSize||15, rand=fs*2.2;
-  const sc=Math.min((W-2*rand)/Math.max(.001,x1-x0), (H-2*rand)/Math.max(.001,y1-y0));
-  const ox=rand-x0*sc, oy=(H-(y1-y0)*sc)/2-y0*sc;
-  const X=p=>ox+p.x*sc, Y=p=>oy+p.y*sc;
-  const S={x:ox, y:oy};
-  geo={pts,S,X,Y,sc};
+  /* Hintergrundbild ganz nach hinten, vollständig sichtbar eingepasst */
+  if(bildEl&&bildEl.complete&&bildEl.naturalWidth){
+    const k=Math.min(W/bildEl.naturalWidth, H/bildEl.naturalHeight);
+    const bw=bildEl.naturalWidth*k, bh=bildEl.naturalHeight*k;
+    ctx.drawImage(bildEl,(W-bw)/2,(H-bh)/2,bw,bh); }
+  const nr=D.strahlen, np=D.parallelen;
+  let {S,pts}=D.frei?freieFigur(W,H):autoFigur(W,H);
+  /* Notbremse: Eine frei gelegte Figur aus einem anderen Rahmen (geteilter Link, gedrehtes
+     iPad) kann vollständig neben dem Bild landen. Liegt kein einziger Punkt mehr im Rahmen,
+     wird sie einmal eingepasst - sonst sieht man gar nichts mehr. */
+  if(D.frei){
+    const drin=p=>p.x>-20&&p.y>-20&&p.x<W+20&&p.y<H+20;
+    if(!drin(S)&&!pts.some(r=>r.some(drin))){ einpassen(W,H); ({S,pts}=freieFigur(W,H)); } }
+  const fs=D.fontSize||15;
   const linie=(a,b,farbe,breite,gestrichelt)=>{ ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.lineCap='round';
     if(gestrichelt) ctx.setLineDash([5,4]);
     ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.restore(); };
   /* ---- Marker: wie mit dem Textmarker über die beteiligten Strecken ----
      Die Strecken vom Scheitel aus liegen ineinander (SA steckt in SA′), deshalb liegen ihre
-     Marker gestaffelt neben dem Strahl – wie die Maßbänder in einem Schulbuch. */
+     Marker gestaffelt neben dem Strahl - wie die Maßbänder in einem Schulbuch. */
   let mx0=S.x, my0=S.y, mn=1;
-  for(let i=1;i<=nr;i++) for(let j=1;j<=D.parallelen;j++){ mx0+=X(pts[i-1][j-1]); my0+=Y(pts[i-1][j-1]); mn++; }
+  for(let i=1;i<=nr;i++) for(let j=1;j<=np;j++){ mx0+=pts[i-1][j-1].x; my0+=pts[i-1][j-1].y; mn++; }
   mx0/=mn; my0/=mn;
   const marker=(a,b,farbe,stufe)=>{ const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy)||1;
     let nx=dy/L, ny=-dx/L;
@@ -442,42 +590,55 @@ function zeichnen(){ applySchrift();
     const off=(stufe<0)?0:(stufe+1)*9.5, br=(stufe<0)?12:9;
     ctx.save(); ctx.strokeStyle=farbe; ctx.globalAlpha=(stufe<0)?.38:.5; ctx.lineWidth=br; ctx.lineCap='round';
     ctx.beginPath(); ctx.moveTo(a.x+nx*off,a.y+ny*off); ctx.lineTo(b.x+nx*off,b.y+ny*off); ctx.stroke(); ctx.restore(); };
-  if(D.satz){ const P=(i,j)=>({x:X(pts[i-1][j-1]),y:Y(pts[i-1][j-1])});
+  if(D.satz){ const Pk=(i,j)=>pts[i-1][j-1];
     const strahlen=(D.satz==='V'||D.satz==='X')?Array.from({length:nr},(_,i)=>i+1):[1];
     /* Versetzt wird nur, was sich sonst überdecken würde: Strecken auf derselben Seite des
        Scheitels liegen ineinander. In der X-Figur liegt die erste Parallele allein auf ihrer
-       Seite – ihr Marker darf direkt auf dem Strahl liegen. */
+       Seite - ihr Marker darf direkt auf dem Strahl liegen. */
     const stufe=j=>{ let n=0; for(let v=1;v<j;v++) if(sigma(v)===sigma(j)) n++; return n; };
-    for(const i of strahlen) for(let j=1;j<=D.parallelen;j++){
-      const st=stufe(j), allein=(st===0)&&!(()=>{ for(let v=j+1;v<=D.parallelen;v++) if(sigma(v)===sigma(j)) return true; return false; })();
-      marker(S,P(i,j),MFARBE[j-1], allein?-1:st); }
-    if(D.satz==='F'||D.satz==='Z') for(let j=1;j<=D.parallelen;j++) marker(P(1,j),P(2,j),MPAR,-1);
+    for(const i of strahlen) for(let j=1;j<=np;j++){
+      const st=stufe(j), allein=(st===0)&&!(()=>{ for(let v=j+1;v<=np;v++) if(sigma(v)===sigma(j)) return true; return false; })();
+      marker(S,Pk(i,j),MFARBE[j-1], allein?-1:st); }
+    if(D.satz==='F'||D.satz==='Z') for(let j=1;j<=np;j++) marker(Pk(1,j),Pk(2,j),MPAR,-1);
   }
-  /* Strahlen (bis etwas über den äußersten Punkt hinaus) */
-  for(let i=1;i<=nr;i++){ const t=Math.tan(winkel(i));
-    const enden=[Math.min(...xs), Math.max(...xs)].map(v=>v+(v>=0?0.22:-0.22));
-    for(const e of enden){ if(Math.abs(e)<0.001) continue;
-      linie(S,{x:X({x:e}),y:Y({x:e,y:e*t})},'#cbd5e1',1.4,false); } }
-  /* Parallelen als Geraden */
-  for(let j=1;j<=D.parallelen;j++){
-    const ys=pts.map(r=>r[j-1].y), yA=Math.min(...ys), yB=Math.max(...ys), sp=(yB-yA)*0.22+0.08;
-    linie({x:X({x:xs[j-1]}),y:Y({y:yA-sp})},{x:X({x:xs[j-1]}),y:Y({y:yB+sp})},'#94a3b8',1.4,true); }
+  /* Strahlen: vom Scheitel aus bis etwas über den äußersten Punkt hinaus */
+  for(let i=1;i<=nr;i++){ const row=pts[i-1];
+    let ux=row[0].x-S.x, uy=row[0].y-S.y, Lr=Math.hypot(ux,uy)||1; ux/=Lr; uy/=Lr;
+    let lo=0, hi=0;
+    row.forEach(p=>{ const t=(p.x-S.x)*ux+(p.y-S.y)*uy; lo=Math.min(lo,t); hi=Math.max(hi,t); });
+    const luft=Math.max(fs*0.9,(hi-lo)*0.2);
+    linie({x:S.x+ux*(lo-luft), y:S.y+uy*(lo-luft)},
+          {x:S.x+ux*(hi+luft), y:S.y+uy*(hi+luft)},'#cbd5e1',1.4,false); }
+  /* Parallelen als Geraden - und zugleich die Griffe, an denen sich ihre Richtung dreht */
+  const par=[];
+  for(let j=1;j<=np;j++){ const A=pts[0][j-1], B=pts[nr-1][j-1];
+    let ux=B.x-A.x, uy=B.y-A.y, Lp=Math.hypot(ux,uy);
+    if(Lp<1){ const v=richt(D.frei?D.frei.psi:Math.PI/2); ux=v.x; uy=v.y; Lp=1; } else { ux/=Lp; uy/=Lp; }
+    let lo=0, hi=0;
+    for(let i=1;i<=nr;i++){ const p=pts[i-1][j-1], t=(p.x-A.x)*ux+(p.y-A.y)*uy; lo=Math.min(lo,t); hi=Math.max(hi,t); }
+    const luft=Math.max(fs*1.2,(hi-lo)*0.22);
+    const a={x:A.x+ux*(lo-luft), y:A.y+uy*(lo-luft)}, b={x:A.x+ux*(hi+luft), y:A.y+uy*(hi+luft)};
+    par.push({a,b}); linie(a,b,'#94a3b8',1.4,true); }
+  geo={S,pts,par};
   /* Strecken auf den Strahlen */
-  for(let i=1;i<=nr;i++){ let vor={x:S.x,y:S.y}, vorIdx=0;
-    for(let j=1;j<=D.parallelen;j++){ const p={x:X(pts[i-1][j-1]),y:Y(pts[i-1][j-1])};
-      linie(vor,p, FARBE[i-1], 2.4, false);
-      vor=p; vorIdx=j; } }
+  for(let i=1;i<=nr;i++){ let vor=S;
+    for(let j=1;j<=np;j++){ const p=pts[i-1][j-1]; linie(vor,p,FARBE[i-1],2.4,false); vor=p; } }
   /* Strecken auf den Parallelen */
-  for(let j=1;j<=D.parallelen;j++) for(let i=1;i<nr;i++){
-    const a={x:X(pts[i-1][j-1]),y:Y(pts[i-1][j-1])}, b={x:X(pts[i][j-1]),y:Y(pts[i][j-1])};
-    linie(a,b, '#334155', 2.4, false); }
-  /* Punkte und Namen */
+  for(let j=1;j<=np;j++) for(let i=1;i<nr;i++)
+    linie(pts[i-1][j-1], pts[i][j-1], '#334155', 2.4, false);
+  /* Punkte und Namen. Der helle Ring zeigt: hier lässt sich ziehen. */
   ctx.font='700 '+fs+'px -apple-system,sans-serif'; ctx.textBaseline='middle';
-  const punkt=(x,y,name,farbe,rechts)=>{ ctx.beginPath(); ctx.arc(x,y,3.4,0,7); ctx.fillStyle=farbe; ctx.fill();
-    ctx.fillStyle='#1f2430'; ctx.textAlign=rechts?'left':'right'; ctx.fillText(name, x+(rechts?8:-8), y); };
-  punkt(S.x,S.y,'S','#1f2430',false);
-  for(let i=1;i<=nr;i++) for(let j=1;j<=D.parallelen;j++){ const p=pts[i-1][j-1];
-    punkt(X(p),Y(p),pName(i,j),'#1f2430', p.x>=0); }
+  const punkt=(x,y,name,farbe,rechts)=>{
+    ctx.save(); ctx.beginPath(); ctx.arc(x,y,8.5,0,7);
+    ctx.strokeStyle='rgba(37,99,235,.35)'; ctx.lineWidth=1.6; ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(x,y,3.4,0,7); ctx.fillStyle=farbe; ctx.fill();
+    ctx.save(); ctx.fillStyle='rgba(255,255,255,.85)';
+    const br=ctx.measureText(name).width+5;
+    ctx.fillRect(x+(rechts?11:-11-br), y-fs*0.55, br, fs*1.1); ctx.restore();
+    ctx.fillStyle='#1f2430'; ctx.textAlign=rechts?'left':'right'; ctx.fillText(name, x+(rechts?13:-13), y); };
+  punkt(S.x,S.y,sPkt(),'#1f2430',false);
+  for(let i=1;i<=nr;i++) for(let j=1;j<=np;j++){ const p=pts[i-1][j-1];
+    punkt(p.x,p.y,pName(i,j),'#1f2430', p.x>=S.x); }
   /* Längen an die Strecken schreiben */
   ctx.font='600 '+(fs*0.82)+'px -apple-system,sans-serif'; ctx.textAlign='center';
   const beschriften=(a,b,k)=>{ const t=D.werte[k]; if(!t) return;
@@ -487,12 +648,69 @@ function zeichnen(){ applySchrift();
     ctx.save(); ctx.fillStyle='rgba(255,255,255,.88)';
     ctx.fillRect(mx+nx-br/2, my+ny-fs*0.45, br, fs*0.9);
     ctx.fillStyle=D.calc.includes(k)?'#2563eb':'#1f2430'; ctx.fillText(txt, mx+nx, my+ny); ctx.restore(); };
-  for(let i=1;i<=nr;i++){ let vor={x:S.x,y:S.y}, vorIdx=0;
-    for(let j=1;j<=D.parallelen;j++){ const p={x:X(pts[i-1][j-1]),y:Y(pts[i-1][j-1])};
+  for(let i=1;i<=nr;i++){ let vor=S, vorIdx=0;
+    for(let j=1;j<=np;j++){ const p=pts[i-1][j-1];
       beschriften(vor,p,'r'+i+':'+vorIdx+'-'+j); vor=p; vorIdx=j; } }
-  for(let j=1;j<=D.parallelen;j++) for(let i=1;i<nr;i++)
-    beschriften({x:X(pts[i-1][j-1]),y:Y(pts[i-1][j-1])},{x:X(pts[i][j-1]),y:Y(pts[i][j-1])},'p'+j+':'+i+'-'+(i+1));
+  for(let j=1;j<=np;j++) for(let i=1;i<nr;i++)
+    beschriften(pts[i-1][j-1], pts[i][j-1], 'p'+j+':'+i+'-'+(i+1));
 }
+
+/* ---------- Figur ziehen ----------
+   Scheitel verschieben und Strahlen drehen ändert kein einziges Verhältnis. Eine Parallele
+   lässt sich nur dann schieben, wenn die Zahlen ihre Lage noch nicht festlegen - sonst bliebe
+   die gezeichnete Figur hinter den eingetragenen Längen zurück. */
+let zieh=null;
+function cvPos(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function abstStrecke(q,a,b){ const dx=b.x-a.x, dy=b.y-a.y, L2=dx*dx+dy*dy;
+  let t=L2?((q.x-a.x)*dx+(q.y-a.y)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
+  return Math.hypot(q.x-(a.x+dx*t), q.y-(a.y+dy*t)); }
+function treffer(q){ if(!geo) return null;
+  const nah=Math.max(15,(D.fontSize||15)*1.1);
+  if(Math.hypot(q.x-geo.S.x, q.y-geo.S.y)<nah) return {art:'S'};
+  for(let i=1;i<=D.strahlen;i++) for(let j=1;j<=D.parallelen;j++){ const p=geo.pts[i-1][j-1];
+    if(Math.hypot(q.x-p.x, q.y-p.y)<nah) return {art:'P',i,j}; }
+  for(let j=1;j<=D.parallelen;j++){ const r=geo.par[j-1];
+    if(r&&abstStrecke(q,r.a,r.b)<10) return {art:'par',j}; }
+  return null; }
+function ziehen(q){ const f=D.frei; if(!f||!zieh) return;
+  const W=zieh.W, H=zieh.H, m=Math.min(W,H), t=zieh.t;
+  if(t.art==='S'){ f.sx=zieh.sx0+(q.x-zieh.q0.x)/W; f.sy=zieh.sy0+(q.y-zieh.q0.y)/H; }
+  else if(t.art==='par'){
+    const S={x:f.sx*W, y:f.sy*H}, L=f.L*m, ws=wPositionen(true), u1=richt(f.win[0]);
+    const d=sigma(t.j)*ws[t.j-1]*L;
+    const ax=S.x+u1.x*d, ay=S.y+u1.y*d;
+    if(Math.hypot(q.x-ax, q.y-ay)>8) f.psi=Math.atan2(q.y-ay, q.x-ax); }
+  else {
+    const S={x:f.sx*W, y:f.sy*H}, R=Math.hypot(q.x-S.x, q.y-S.y);
+    if(R<10) return;
+    const v=richt(f.psi), alt=f.win[t.i-1], phi=Math.atan2(q.y-S.y, q.x-S.x);
+    let fertig=false;
+    for(const p of [phi, phi+Math.PI]){
+      f.win[t.i-1]=p;
+      const c1=kreuz(richt(f.win[0]),v), ci=kreuz(richt(p),v);
+      if(Math.abs(c1)<2e-3||Math.abs(ci)<2e-3) continue;
+      if(t.j===1){ const Ln=R*ci/c1;
+        if(Ln>0){ f.L=Math.max(0.02,Math.min(8,Ln/m)); fertig=true; break; } }
+      else if(zieh.fest){ fertig=true; break; }
+      else { const rho=R*ci/(sigma(t.j)*f.L*m*c1);
+        if(rho>0){ f.w[t.j-1]=Math.max(0.05,Math.min(20,rho)); fertig=true; break; } } }
+    if(!fertig) f.win[t.i-1]=alt; }
+  zeichnen(); }
+cv.style.touchAction='none';
+cv.addEventListener('pointerdown',e=>{
+  const q=cvPos(e), t=treffer(q); if(!t) return;
+  e.preventDefault();
+  const box=$('figBox'), W=box.clientWidth||320, H=box.clientHeight||240;
+  if(!D.frei){ freiMachen(W,H); knoepfe(); }
+  const fest=(t.art==='P'&&t.j>1&&wFest(t.j));
+  zieh={t, W, H, q0:q, sx0:D.frei.sx, sy0:D.frei.sy, fest};
+  if(fest) melden('Die eingetragenen Längen legen fest, wo diese Parallele liegt – der Strahl dreht sich trotzdem mit.');
+  zeichnen(); },{passive:false});
+addEventListener('pointermove',e=>{ if(!zieh) return; e.preventDefault(); ziehen(cvPos(e)); },{passive:false});
+function ziehEnde(){ if(!zieh) return; zieh=null; sync(); }
+addEventListener('pointerup',ziehEnde);
+addEventListener('pointercancel',ziehEnde);
+
 const satzFarbe=()=>SATZFARBE[D.satz]||'#2563eb';
 
 /* ---------- Verhältnisgleichung ---------- */
@@ -526,6 +744,175 @@ function gleichung(){ const e=$('eq');
   e.innerHTML='<b>'+titel+':</b> '+
     zeilen.map(z=>z.t+(z.z?'<span class="z">('+z.z+')</span>':'')).join('<br>'); }
 
+/* ---------- Beispiele ----------
+   Die Aufgaben der beiden Arbeitsblätter „Aufgaben Strahlensätze“ und „Die Vermessung
+   der Welt“. Jede bringt Figur, Punktnamen und die gegebenen Längen mit; gesucht ist,
+   was nach „Berechnen“ blau erscheint. Aufgaben ohne Zahlen bringen nur die Figur mit. */
+const BEISPIELE=[
+{g:'Streckenberechnungen',t:'a) X-Figur',
+ a:'<b>a)</b> Berechne die farbigen Strecken <b>AB</b> und <b>ZC</b>.',
+ d:{seite:'verschieden',strahlen:2,parallelen:2,satz:'X',
+    namen:{S:'Z','1-1':'D','1-2':'A','2-1':'C','2-2':'B'},
+    werte:{'r1:0-1':'3,0','r1:0-2':'4,0','r2:0-2':'3,2','p1:1-2':'2,7'}}},
+{g:'Streckenberechnungen',t:'b) V-Figur',
+ a:'<b>b)</b> Berechne die farbigen Strecken <b>ZC</b> und <b>AD</b>.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',
+    namen:{S:'Z','1-1':'B','1-2':'A','2-1':'C','2-2':'D'},
+    werte:{'r1:0-1':'3,0','r1:1-2':'1,0','r2:0-2':'3,2','p1:1-2':'2,7'}}},
+{g:'Streckenberechnungen',t:'c) V-Figur, drei Parallelen',
+ a:'<b>c)</b> Berechne die farbigen Strecken <b>AD</b>, <b>ZC</b>, <b>ZF</b> und <b>FE</b>.',
+ d:{seite:'gleich',strahlen:2,parallelen:3,satz:'V',
+    namen:{S:'Z','1-1':'C','1-2':'B','1-3':'A','2-1':'F','2-2':'E','2-3':'D'},
+    werte:{'r1:1-2':'2,0','r1:2-3':'3,0','r2:2-3':'3,6','p1:1-2':'5,0','p2:1-2':'7,0'}}},
+{g:'Streckenberechnungen',t:'d) V-Figur, drei Strahlen',
+ a:'<b>d)</b> Berechne die farbigen Strecken <b>BA</b>, <b>ZD</b> und <b>AC</b>. '
+  +'Der mittlere Strahl trifft die Parallelen in M und N.',
+ d:{seite:'gleich',strahlen:3,parallelen:2,satz:'V',
+    namen:{S:'Z','1-1':'B','1-2':'A','2-1':'M','2-2':'N','3-1':'D','3-2':'C'},
+    werte:{'r1:0-1':'5,5','r2:0-1':'5,0','r2:1-2':'4,0','r3:1-2':'4,8','p1:1-3':'4,5'}}},
+{g:'Streckenberechnungen',t:'e) X-Figur, drei Parallelen',
+ a:'<b>e)</b> Berechne die farbigen Strecken <b>DA</b>, <b>ZE</b>, <b>ZC</b> und <b>ZF</b>.',
+ d:{seite:'verschieden',strahlen:2,parallelen:3,satz:'X',
+    namen:{S:'Z','1-1':'C','1-2':'E','1-3':'D','2-1':'F','2-2':'B','2-3':'A'},
+    werte:{'r1:2-3':'4,2','r2:0-2':'5,0','r2:2-3':'3,0','p1:1-2':'2,8','p2:1-2':'7,0'}}},
+{g:'Streckenberechnungen',t:'f) X-Figur',
+ a:'<b>f)</b> Berechne die farbigen Strecken <b>ZC</b> und <b>BA</b>. Zusatz: <b>FC</b> und <b>ED</b>.',
+ d:{seite:'verschieden',strahlen:2,parallelen:3,satz:'X',
+    namen:{S:'Z','1-1':'F','1-2':'E','1-3':'D','2-1':'C','2-2':'B','2-3':'A'},
+    werte:{'r1:0-1':'3,6','r1:0-2':'2,4','r2:0-2':'2,0','p2:1-2':'1,2','p3:1-2':'4,0'}}},
+{g:'Streckenberechnungen',t:'h) drei Strahlen, drei Parallelen',
+ a:'<b>h)</b> Drei Parallelen g, h, k und drei Strahlen durch einen Punkt. Gesucht sind '
+  +'<b>u = SB</b>, <b>v = SC</b>, <b>x = SC′</b> und <b>y = A′A″</b>. '
+  +'Die Parallele g liegt allein auf ihrer Seite des Scheitels.',
+ d:{seite:'verschieden',strahlen:3,parallelen:3,satz:'X',namen:{},
+    werte:{'r1:0-1':'12','r1:0-2':'15','r2:0-2':'10','r2:2-3':'8','r3:2-3':'9'}}},
+{g:'Streckenberechnungen',t:'Level 2: Viereck ABCD',
+ a:'Im Viereck ABCD ist AB ∥ EH ∥ DC mit AB = 24 cm, CD = 18 cm, '
+  +'AE = 5 cm, ED = 9 cm und AC = 23 cm. Berechne EF, FG und GH. '
+  +'<br>Hier liegt die erste Teilfigur: das Dreieck ACD mit EF ∥ DC. '
+  +'Für FG brauchst du danach das Dreieck ABD, für GH das Dreieck BDC.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',
+    namen:{S:'A','1-1':'E','1-2':'D','2-1':'F','2-2':'C'},
+    werte:{'r1:0-1':'5','r1:1-2':'9','r2:0-2':'23','p2:1-2':'18'}}},
+
+{g:'Die Vermessung der Welt',t:'Größe des Sees (a)',
+ a:'Von E aus wurden C und A angepeilt. Gemessen wurden EB = 102 m, DB = 57 m und '
+  +'CA = 138 m; dabei ist DB ∥ CA. Wie lang ist der See, also <b>BA</b>?',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    namen:{S:'E','1-1':'D','1-2':'C','2-1':'B','2-2':'A'},
+    werte:{'r2:0-1':'102','p1:1-2':'57','p2:1-2':'138'}}},
+{g:'Die Vermessung der Welt',t:'Größe des Sees (b)',
+ a:'Von T aus wurden P und Q angepeilt. Gemessen wurden PQ = 95 m, SR = 58 m und '
+  +'RQ = 86 m; dabei ist SR ∥ PQ. Wie lang ist der See, also <b>TR</b>?',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    namen:{S:'T','1-1':'S','1-2':'P','2-1':'R','2-2':'Q'},
+    werte:{'r2:1-2':'86','p1:1-2':'58','p2:1-2':'95'}}},
+{g:'Die Vermessung der Welt',t:'Tiefe des Brunnens',
+ a:'Ein 5 Fuß hoher Stab steht 4 Zoll vor dem Brunnenrand, der Brunnen ist 5 Fuß weit '
+  +'(10 Zoll = 1 Fuß). Vom oberen Ende A des Stabes peilt man über den näheren Rand R '
+  +'zum gegenüberliegenden Grund T. Gesucht ist die Tiefe <b>FG</b>. '
+  +'<br>Alle Längen in Fuß: FR = 0,4 und GT = 0,4 + 5 = 5,4.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',
+    namen:{S:'A','1-1':'F','1-2':'G','2-1':'R','2-2':'T'},
+    werte:{'r1:0-1':'5','p1:1-2':'0,4','p2:1-2':'5,4'}}},
+{g:'Die Vermessung der Welt',t:'Höhe eines Baumes (Schatten)',
+ a:'Stelle einen Stab so auf, dass seine Schattenspitze mit der des Baumes zusammenfällt. '
+  +'Dann ist S die gemeinsame Schattenspitze, SF der Schatten des Stabes, SB der des Baumes. '
+  +'Trage SF, SB und die Stabhöhe FK ein; <b>BW</b> ist die Baumhöhe. '
+  +'<br>Die Messwerte stehen auf dem Arbeitsblatt.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    namen:{S:'S','1-1':'F','1-2':'B','2-1':'K','2-2':'W'},werte:{}}},
+{g:'Die Vermessung der Welt',t:'Chinesisches Rechenbuch',
+ a:'Eine quadratische Stadt mit 200 m Seitenlänge hat in der Mitte jeder Seite ein Tor. '
+  +'20 m vor dem Osttor O steht ein Baum B. E ist die Südost-Ecke, M die Stadtmitte. '
+  +'Berechne <b>MP</b> – so weit liegt der Sichtpunkt P von der Mitte entfernt. '
+  +'<br>Vom Südtor aus sind das 100 m weniger.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    namen:{S:'B','1-1':'O','1-2':'M','2-1':'E','2-2':'P'},
+    werte:{'r1:0-1':'20','r1:1-2':'100','p1:1-2':'100'}}},
+{g:'Die Vermessung der Welt',t:'Breite des Flusses',
+ a:'Vom Pflock aus wird ein Baum am anderen Ufer angepeilt. Zwei weitere Pflöcke stehen '
+  +'parallel zum Ufer im Abstand a und b. Beschreibe, welche Längen gemessen werden müssen, '
+  +'und trage sie ein. Auf dem Blatt steht die Formel Breite = b : a · x.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',namen:{},werte:{}}},
+{g:'Die Vermessung der Welt',t:'Nachbarhaus – Methode 1 (V)',
+ a:'Aus dem Klassenzimmer wird das Haus gegenüber angepeilt. Bei der ersten Methode liegen '
+  +'beide Parallelen auf derselben Seite des Auges: eine V-Figur. Beschreibe, welche Längen '
+  +'gemessen werden müssen, und trage sie ein.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'V',namen:{},werte:{}}},
+{g:'Die Vermessung der Welt',t:'Nachbarhaus – Methode 2 (X)',
+ a:'Bei der zweiten Methode liegt das Haus auf der anderen Seite des Peilpunktes: eine '
+  +'X-Figur. Beschreibe, welche Längen gemessen werden müssen, und trage sie ein.',
+ d:{seite:'verschieden',strahlen:2,parallelen:2,satz:'X',namen:{},werte:{}}},
+{g:'Die Vermessung der Welt',t:'Daumensprung',
+ a:'Der Daumen D springt zwischen linkem Auge L und rechtem Auge R über die Autolänge BA. '
+  +'Alle Längen in Zentimetern: Augenabstand LR = 6,5, Armlänge DL = 65, '
+  +'Autolänge BA = 500. Gesucht ist die Entfernung <b>DB</b> – in Metern also durch 100.',
+ d:{seite:'verschieden',strahlen:2,parallelen:2,satz:'Z',
+    namen:{S:'D','1-1':'L','1-2':'B','2-1':'R','2-2':'A'},
+    werte:{'r1:0-1':'65','p1:1-2':'6,5','p2:1-2':'500'}}},
+{g:'Die Vermessung der Welt',t:'Messkeil',
+ a:'Die Katheten des Messkeils sind 1 cm und 5 cm lang: SE = 5 und EK = 1. '
+  +'Steckt der Keil bis P in der Öffnung, so ist PQ ihre Weite. Miss SP am Bild '
+  +'(„Bild“ einfügen und die Figur darüberlegen) und trage es ein.',
+ d:{seite:'gleich',strahlen:2,parallelen:2,satz:'F',
+    namen:{S:'S','1-1':'P','1-2':'E','2-1':'Q','2-2':'K'},
+    werte:{'r1:0-2':'5','p2:1-2':'1'}}}
+];
+/* Reiter: reine Rechenaufgaben links, Anwendungen rechts. Die Liste zeigt nur,
+   was zum gewählten Reiter gehört. */
+const tabVon=b=>(b.g==='Die Vermessung der Welt')?'modell':'mathe';
+function beispieleBauen(){ const sel=$('exSel'); if(!sel) return;
+  sel.innerHTML='';
+  const leer=document.createElement('option'); leer.value='';
+  leer.textContent=(D.tab==='modell')?'Anwendung wählen …':'Aufgabe wählen …';
+  sel.appendChild(leer);
+  BEISPIELE.forEach((b,i)=>{ if(tabVon(b)!==D.tab) return;
+    const o=document.createElement('option'); o.value=String(i); o.textContent=b.t; sel.appendChild(o); });
+  const tm=$('tMathe'), tv=$('tModell');
+  if(tm) tm.classList.toggle('on',D.tab==='mathe');
+  if(tv) tv.classList.toggle('on',D.tab==='modell'); }
+function tabWaehlen(t){ if(D.tab===t) return; D.tab=t; beispieleBauen(); sync(); }
+function beispielLaden(i){ const b=BEISPIELE[i]; if(!b) return;
+  D.tab=tabVon(b);
+  D.seite=b.d.seite; D.strahlen=b.d.strahlen; D.parallelen=b.d.parallelen;
+  D.satz=b.d.satz||''; D.namen=Object.assign({},b.d.namen||{});
+  D.werte=Object.assign({},b.d.werte||{}); D.calc=[]; D.frei=null;
+  D.aufg=b.a||'';
+  namenOffen=!!(b.d.namen&&Object.keys(b.d.namen).length);
+  aufraeumen(); bauen(); knoepfe(); zeichnen(); gleichung(); aufgabeZeigen(); sync();
+  melden(Object.keys(D.werte).length?'Beispiel geladen – jetzt „Berechnen“.'
+                                   :'Beispiel geladen – die Längen selbst eintragen.'); }
+
+/* ---------- Hintergrundbild ----------
+   Das Bild gehört zum Tafelobjekt, wird aber auf etwa 1400 px verkleinert. In den
+   Teilen-Link kommt es nicht: ein Foto sprengt jeden QR-Code. */
+function bildSetzen(url){
+  D.bild=url||'';
+  if(!D.bild){ bildEl=null; if($('bImgX')) $('bImgX').hidden=true; zeichnen(); return; }
+  const im=new Image();
+  im.onload=()=>{ bildEl=im; if($('bImgX')) $('bImgX').hidden=false; zeichnen(); };
+  im.onerror=()=>{ bildEl=null; D.bild=''; zeichnen(); };
+  im.src=D.bild; }
+function bildLaden(datei){
+  if(!datei) return;
+  const leser=new FileReader();
+  leser.onload=()=>{ const im=new Image();
+    im.onload=()=>{ const max=1400, k=Math.min(1, max/Math.max(im.naturalWidth,im.naturalHeight));
+      const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      bildSetzen(c.toDataURL('image/jpeg',0.82)); sync();
+      melden('Bild eingefügt – Scheitel und Schnittpunkte lassen sich jetzt darauf ziehen.'); };
+    im.onerror=()=>melden('Dieses Bild lässt sich nicht lesen.',true);
+    im.src=leser.result; };
+  leser.onerror=()=>melden('Dieses Bild lässt sich nicht lesen.',true);
+  leser.readAsDataURL(datei); }
+
+/* ---------- Aufgabentext ---------- */
+function aufgabeZeigen(){ const e=$('aufg');
+  e.innerHTML=D.aufg||''; e.hidden=!D.aufg; }
+
 /* ---------- Bedienung ---------- */
 function satzWaehlen(s){
   D.satz=(D.satz===s)?'':s;
@@ -537,7 +924,9 @@ function knoepfe(){
   $('bSeite').title=(D.seite==='gleich')?'Die Parallelen liegen auf derselben Seite des Scheitels (V-Figur)':'Die Parallelen liegen auf verschiedenen Seiten des Scheitels (X-Figur)';
   $('bStrahl').classList.toggle('on',D.strahlen===3);
   $('bPar').classList.toggle('on',D.parallelen===3);
-  ['V','F','X','Z'].forEach(s=>$('s'+s).classList.toggle('on',D.satz===s)); }
+  ['V','F','X','Z'].forEach(s=>$('s'+s).classList.toggle('on',D.satz===s));
+  $('bLage').hidden=!D.frei;
+  $('bImgX').hidden=!D.bild; }
 $('bSeite').onclick=()=>{ D.seite=(D.seite==='gleich')?'verschieden':'gleich';
   if(D.satz&&((D.seite==='gleich')!==(D.satz==='V'||D.satz==='F'))) D.satz=({V:'X',F:'Z',X:'V',Z:'F'})[D.satz];
   knoepfe(); zeichnen(); gleichung(); sync(); };
@@ -545,21 +934,44 @@ $('bStrahl').onclick=()=>{ D.strahlen=(D.strahlen===3)?2:3; aufraeumen(); bauen(
 $('bPar').onclick=()=>{ D.parallelen=(D.parallelen===3)?2:3; aufraeumen(); bauen(); knoepfe(); zeichnen(); gleichung(); sync(); };
 ['V','F','X','Z'].forEach(s=>$('s'+s).onclick=()=>satzWaehlen(s));
 $('bCalc').onclick=rechnen; $('bClr').onclick=leeren;
+$('bLage').onclick=lageZurueck;
+$('exSel').onchange=e=>{ const v=e.target.value; e.target.value='';
+  if(v!=='') beispielLaden(+v); };
+$('tMathe').onclick=()=>tabWaehlen('mathe');
+$('tModell').onclick=()=>tabWaehlen('modell');
+$('bImg').onclick=()=>$('imgFile').click();
+$('imgFile').onchange=e=>{ bildLaden(e.target.files&&e.target.files[0]); e.target.value=''; };
+$('bImgX').onclick=()=>{ bildSetzen(''); knoepfe(); sync(); };
 function aufraeumen(){ const gueltig=new Set(); strecken().forEach(g=>g.keys.forEach(k=>gueltig.add(k)));
   Object.keys(D.werte).forEach(k=>{ if(!gueltig.has(k)) delete D.werte[k]; });
-  D.calc=D.calc.filter(k=>gueltig.has(k)); }
+  D.calc=D.calc.filter(k=>gueltig.has(k));
+  if(!D.namen||typeof D.namen!=='object') D.namen={};
+  Object.keys(D.namen).forEach(k=>{ if(k==='S') return;
+    const m=/^(\d)-(\d)$/.exec(k);
+    if(!m||+m[1]>D.strahlen||+m[2]>D.parallelen) delete D.namen[k]; }); }
 for(const [id,d] of [['fsM',-1],['fsP',1]]){ $(id).addEventListener('pointerdown',e=>e.preventDefault());
   $(id).onclick=()=>{ D.fontSize=Math.max(10,Math.min(32,(D.fontSize||15)+d)); zeichnen(); sync(); }; }
 
 /* ---------- Tafel-Anbindung ---------- */
-function sync(){ if(window.parent===window||!ready) return;
-  try{ parent.postMessage({type:'embed-data',data:D},'*'); }catch(e){} }
+/* Entprellt, weil der Zustand jetzt auch ein Foto enthalten kann - das muss nicht
+   bei jedem Tastendruck durch die Tafel wandern. */
+let syncT=null;
+function sync(){ if(window.parent===window) return;
+  if(syncT) return;
+  syncT=setTimeout(()=>{ syncT=null; if(!ready) return;
+    try{ parent.postMessage({type:'embed-data',data:D},'*'); }catch(e){} },250); }
 function uebernehmen(d){ if(!d) return;
   D.seite=(d.seite==='verschieden')?'verschieden':'gleich';
   D.strahlen=(d.strahlen===3)?3:2; D.parallelen=(d.parallelen===3)?3:2;
   D.werte=(d.werte&&typeof d.werte==='object')?Object.assign({},d.werte):{};
   D.calc=Array.isArray(d.calc)?d.calc.slice():[];
   D.satz=['V','F','X','Z'].includes(d.satz)?d.satz:'';
+  D.namen=(d.namen&&typeof d.namen==='object')?Object.assign({},d.namen):{};
+  D.frei=pruefeFrei(d.frei);
+  D.aufg=typeof d.aufg==='string'?d.aufg:'';
+  D.tab=(d.tab==='modell')?'modell':'mathe'; beispieleBauen();
+  bildSetzen(typeof d.bild==='string'?d.bild:'');
+  aufgabeZeigen();
   D.fontSize=d.fontSize||15; if(d.edit!==undefined) D.edit=!!d.edit;
   aufraeumen(); bauen(); knoepfe(); zeichnen(); gleichung();
   if(window.TafelModus) TafelModus.refresh(); }
@@ -568,20 +980,23 @@ addEventListener('message',e=>{ if(e.source!==window&&(window.parent===window||e
 
 if(window.TafelShot) TafelShot.buttons($('shotBtns'),()=>TafelShot.rasterize($('app'),{exclude:'#bar',pad:6}));
 if(window.TafelTeilen&&!TafelTeilen.istGeteilt())
-  TafelTeilen.knopf($('teilenBtn'),'strahlensatz.html',()=>({w:'str2', d:D}));
+  TafelTeilen.knopf($('teilenBtn'),'strahlensatz.html',
+    ()=>({w:'str2', d:Object.assign({},D,{bild:''})}));
 
 function schmal(){ document.body.classList.toggle('schmal', innerWidth<520); }
 addEventListener('resize',()=>{ schmal(); zeichnen(); });
 window.addEventListener('load',()=>{
   const geteilt=window.TafelTeilen&&TafelTeilen.istGeteilt();
-  schmal(); bauen(); knoepfe(); zeichnen(); gleichung();
+  schmal(); beispieleBauen(); bauen(); knoepfe(); zeichnen(); gleichung(); aufgabeZeigen();
   if(geteilt){ TafelTeilen.nurBenutzen('#shotBtns'); D.edit=false; ready=true;
     TafelTeilen.empfangen().then(p=>{ if(p&&p.w==='str2'&&p.d){ p.d.edit=false; uebernehmen(p.d); } }).catch(()=>{});
     return; }
   /* Allein geöffnet schwebt der Umschalter „Benutzen/Bearbeiten“ oben rechts. Beim Bearbeiten
      endet die Leiste ohnehin vorher, beim Benutzen läge „Teilen“ sonst darunter. */
+  /* Der schwebende Umschalter deckt sonst die Knoepfe der ersten Zeile zu - die Leiste
+     ist mit Reitern und Beispielliste laenger geworden. */
   function platz(){ const p=$('tafelModus');
-    $('bar').style.paddingRight=(p&&document.body.classList.contains('nurBenutzen'))?(p.offsetWidth+16)+'px':''; }
+    $('bar').style.paddingRight=p?(p.offsetWidth+16)+'px':''; }
   if(window.TafelModus) TafelModus.init({get:()=>D.edit!==false, set:v=>{ D.edit=v; zeichnen(); sync(); }, after:platz});
   platz();
   if(window.parent===window){ ready=true; return; }
