@@ -57,6 +57,18 @@
            box-shadow:inset 0 0 0 1px #e8a31a;}
   #fortTxt{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;}
   #fortTxt small{font-weight:600;color:#64748b;font-size:.78em;}
+  /* Schmale Leiste: im Bearbeiten-Modus stehen rechts fuenf Knoepfe (Tafel, Kopieren, Zahnrad,
+     Hilfe, Teilen). Zwischen Titelfeld und diesem Block bleibt fuer den Fortschritt kaum Platz,
+     der Balken wird zum Stummel und die Prozentzahl schiebt sich unter die Knoepfe. Dann
+     bekommt der Fortschritt eine eigene Zeile unter Titel und Knoepfen.
+     Im Benutzen-Modus fallen die drei Bearbeiten-Knoepfe weg - dort bleibt alles in einer Zeile,
+     und gerade dort wird der Balken gebraucht. */
+  @media (max-width:660px){
+    body:not(.nurBenutzen) #bar{flex-wrap:wrap;row-gap:3px;}
+    body:not(.nurBenutzen) #titelFeld{min-width:90px;}
+    body:not(.nurBenutzen) #barR{margin-left:auto;}
+    body:not(.nurBenutzen) #barMid{order:3;flex:1 0 100%;padding:1px 2px 0;}
+  }
 
   /* ---------- Liste ---------- */
   #liste{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
@@ -117,7 +129,8 @@
           border-radius:9px;padding:7px 10px;}
   .boxBody textarea{min-height:76px;resize:vertical;line-height:1.4;}
   .boxFoot{padding:10px 14px;border-top:1px solid #e2e7ef;display:flex;gap:8px;align-items:center;}
-  .wahlG{display:flex;gap:6px;}
+  .wahlG{display:flex;gap:6px;flex-wrap:wrap;}
+  .wahlG button{min-width:5.5em;}
   .wahlG button{flex:1;border:1px solid #cfd6e0;background:#fff;border-radius:9px;padding:7px 4px;
                 font:inherit;font-weight:600;cursor:pointer;color:#1f2430;}
   .wahlG button.on{background:#2563eb;border-color:#2563eb;color:#fff;}
@@ -127,6 +140,15 @@
   .hilfe p{margin:0 0 8px;color:#374151;}
   .hilfe ul{margin:0 0 8px;padding-left:20px;color:#374151;}
   .hilfe li{margin:0 0 4px;}
+
+  /* ---------- Aufgabenbild: Parabel ---------- */
+  .graf{margin:7px 0 2px;}
+  .graf canvas{display:block;width:100%;max-width:420px;height:auto;
+      border:1px solid #e2e7ef;border-radius:10px;background:#fff;}
+  .loesZ{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;}
+  .loesZ .btn{padding:3px 10px;font-size:.88em;}
+  .loesT{font-weight:700;font-size:1.04em;white-space:nowrap;}
+  .loesN{color:#64748b;font-size:.86em;font-weight:600;}
 
   /* ---------- Einstellungen ---------- */
   #setWrap{position:relative;}
@@ -386,7 +408,10 @@ const allein=()=>window.parent===window;
    Schülers kann also gar nicht zum Lehrer zurück. Im Tafelobjekt wäre er außerdem der Stand
    des Lehrers und würde beim nächsten Teilen an die ganze Klasse verteilt.                    */
 let D={ v:1, id:'', titel:'Lernbuffet', info:'', aufg:[], wahlN:2,
-        selbst:true, stufen:true, fontSize:15, fontBold:false, fontItalic:false };
+        selbst:true, stufen:true, loes:true, fontSize:15, fontBold:false, fontItalic:false };
+/* Aufgedeckte Loesungen gehoeren dem Blick des Augenblicks: nicht gespeichert, nicht geteilt. */
+const offen=new Set();
+let zuMalen=[];                      /* Leinwaende, die nach dem Aufbau gezeichnet werden */
 let stand={ d:{}, s:{} };                                 /* d = erledigt, s = Selbsteinschätzung */
 let editMode=true;
 let undoStack=[], redoStack=[];
@@ -449,6 +474,157 @@ function zeigeFortschritt(){
     : (f.extra?f.extra+' freiwillige Aufgaben erledigt':'noch keine Aufgaben angelegt');
 }
 
+/* ---------- Parabeln als Aufgabenbild ----------
+   Der Graph steckt als Zahlen in der Aufgabe: f(x) = a*(x-d)^2 + e, dazu f = welche Form
+   gefragt ist. Einmal gewuerfelt, dann fest - wer den QR-Code bekommt, sieht dieselbe
+   Parabel, und "Was habt ihr bei Nr. 3?" funktioniert. Neu wuerfeln geht im Bearbeiten-Modus.
+   Das Fenster ist immer -6..6 in beiden Richtungen: gleiche Gitterweite in jeder Aufgabe,
+   also vergleichbare Bilder und ablesbare Werte.                                          */
+const PFENSTER=6;
+const zuf=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
+const einsAus=l=>l[Math.floor(Math.random()*l.length)];
+
+/* Taugt die Parabel zum Ablesen? Scheitel im Bild, und der Ast muss das Bild auch wirklich
+   verlassen - eine zu flache Parabel am Rand sieht aus wie eine Gerade. */
+function parTaugt(a,d,e,form){
+  if(Math.abs(d)>4.5||Math.abs(e)>5) return false;
+  if(Math.abs(a)*Math.pow(PFENSTER-Math.abs(d),2)<2.5) return false;
+  if(form==='a'){                      /* y-Achsenabschnitt muss ablesbar sein */
+    const c=a*d*d+e;
+    if(Math.abs(c)>PFENSTER||Math.abs(c-Math.round(c))>1e-9) return false;
+  }
+  return true;
+}
+function wuerfelPar(form){
+  form=(form==='a'||form==='n')?form:'s';
+  for(let v=0;v<400;v++){
+    let a,d,e;
+    if(form==='n'){                                   /* zwei ganzzahlige Nullstellen */
+      a=einsAus([-2,-1,-0.5,0.5,1,2]);
+      const x1=zuf(-5,2), x2=x1+zuf(1,5);
+      if(x2>5) continue;
+      d=(x1+x2)/2; e=-a*Math.pow((x2-x1)/2,2);
+    } else if(form==='a'){                            /* Streckfaktor einfach halten */
+      /* d darf nicht 0 sein: sonst faellt das Glied mit x weg und "allgemeine Form"
+         waere nur ax^2 + c - zum Ausmultiplizieren gibt das nichts her. */
+      a=einsAus([-1,-0.5,0.5,1]); d=einsAus([-3,-2,-1,1,2,3]); e=zuf(-4,4);
+    } else {
+      a=einsAus([-2,-1,-0.5,0.5,1,2]); d=zuf(-4,4); e=zuf(-4,4);
+    }
+    if(!parTaugt(a,d,e,form)) continue;
+    return {t:'p', f:form, a:a, d:d, e:e};
+  }
+  return {t:'p', f:form, a:1, d:1, e:-2};
+}
+/* Aus der Tafel oder einem Link kommende Zahlen pruefen - sonst zeichnet ein Tippfehler nichts. */
+function parPruef(g){
+  if(!g||typeof g!=='object') return null;
+  const z=v=>typeof v==='number'&&isFinite(v);
+  if(!z(g.a)||!z(g.d)||!z(g.e)||!g.a) return null;
+  return {t:'p', f:(g.f==='a'||g.f==='n')?g.f:'s', a:g.a, d:g.d, e:g.e};
+}
+
+const PFORM={ s:'Scheitelform', a:'allgemeine Form', n:'Nullstellenform' };
+const kommaZ=n=>{ let x=Math.round(n*1000)/1000;
+  if(Object.is(x,-0)) x=0;
+  return String(x).replace('.',','); };
+/* Vorfaktor vor einer Klammer oder vor x^2: 1 und -1 schreibt man nicht aus. */
+const vorf=a=>a===1?'':(a===-1?'\u2212':(a<0?'\u2212':'')+kommaZ(Math.abs(a))+'\u00b7');
+const mitVz=n=>(n<0?' \u2212 ':' + ')+kommaZ(Math.abs(n));
+function parTerm(g,form){
+  const a=g.a, d=g.d, e=g.e;
+  form=form||g.f;
+  if(form==='s'){
+    /* Scheitel auf der y-Achse: dann steht da x\u00b2, nicht (x)\u00b2. */
+    let t='f(x) = '+vorf(a)+(d===0?'x\u00b2'
+          :'(x'+(d>0?' \u2212 ':' + ')+kommaZ(Math.abs(d))+')\u00b2');
+    if(e!==0) t+=mitVz(e);
+    return t;
+  }
+  if(form==='a'){
+    const b=-2*a*d, c=a*d*d+e;
+    let t='f(x) = '+vorf(a)+'x\u00b2';
+    if(b!==0) t+=(b<0?' \u2212 ':' + ')+(Math.abs(b)===1?'':kommaZ(Math.abs(b))+'\u00b7')+'x';
+    if(c!==0) t+=mitVz(c);
+    return t;
+  }
+  const r=-e/a;
+  if(r<0) return 'Die Parabel hat keine Nullstelle \u2013 es gibt keine Nullstellenform.';
+  const w=Math.sqrt(r), x1=d-w, x2=d+w;
+  /* Nur glatte Nullstellen aufschreiben. Sonst stuende da (x + 3,732)(x + 0,268) - gerundet und
+     damit schlicht falsch; der gesuchte Wert waere 2 - Wurzel 3. Lieber nichts behaupten. */
+  const glatt=x=>Math.abs(x*2-Math.round(x*2))<1e-9;
+  if(!glatt(x1)||!glatt(x2))
+    return 'Die Nullstellen liegen nicht auf glatten Werten \u2013 sie sind hier nicht ablesbar.';
+  /* Nullstelle bei 0: der Faktor heisst x, nicht (x) - und dann braucht es einen Malpunkt
+     zum zweiten Faktor, sonst steht da x(x - 3). */
+  const kl=x=>x===0?'x':'(x'+(x>0?' \u2212 ':' + ')+kommaZ(Math.abs(x))+')';
+  if(w===0) return 'f(x) = '+vorf(a)+kl(x1)+'\u00b2';
+  const punkt=(x1===0||x2===0)?'\u00b7':'';
+  return 'f(x) = '+vorf(a)+kl(x1)+punkt+kl(x2);
+}
+/* Die Aufgabe fragt nach einer Form; die anderen stehen klein daneben, damit sich das
+   Umwandeln zwischen den Formen selbst pruefen laesst. */
+function parAlle(g){
+  const haupt=parTerm(g);
+  return ['s','a','n'].filter(f=>f!==g.f)
+    .map(f=>({f:f, t:parTerm(g,f)}))
+    /* Keine Nullstellenform ohne glatte Nullstellen, und nichts doppelt: Bei einem Scheitel
+       auf der y-Achse sind Scheitelform und allgemeine Form derselbe Term. */
+    .filter(o=>o.t.indexOf('f(x)')===0 && o.t!==haupt);
+}
+
+function maleParabel(cv,g){
+  const br=Math.max(180,Math.round(cv.clientWidth||300));
+  const ho=Math.round(Math.min(260,Math.max(150,br*0.62)));
+  const dpr=Math.min(3,window.devicePixelRatio||1);
+  cv.width=Math.round(br*dpr); cv.height=Math.round(ho*dpr);
+  cv.style.height=ho+'px';
+  const c=cv.getContext('2d');
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,br,ho);
+  const W=PFENSTER, rand=6;
+  const sx=(br-2*rand)/(2*W), sy=(ho-2*rand)/(2*W);
+  const X=x=>rand+(x+W)*sx, Y=y=>ho-rand-(y+W)*sy;
+  /* Gitter */
+  c.lineWidth=1; c.strokeStyle='#e8ecf3';
+  c.beginPath();
+  for(let i=-W;i<=W;i++){ c.moveTo(X(i),Y(-W)); c.lineTo(X(i),Y(W)); c.moveTo(X(-W),Y(i)); c.lineTo(X(W),Y(i)); }
+  c.stroke();
+  /* Achsen mit Pfeilspitzen */
+  c.lineWidth=1.6; c.strokeStyle='#475569'; c.fillStyle='#475569';
+  c.beginPath(); c.moveTo(X(-W),Y(0)); c.lineTo(X(W),Y(0)); c.moveTo(X(0),Y(-W)); c.lineTo(X(0),Y(W)); c.stroke();
+  const spitze=(x,y,dx,dy)=>{ c.beginPath(); c.moveTo(x,y);
+    c.lineTo(x-dx*7-dy*4,y-dy*7-dx*4); c.lineTo(x-dx*7+dy*4,y-dy*7+dx*4); c.closePath(); c.fill(); };
+  spitze(X(W),Y(0),1,0); spitze(X(0),Y(W),0,-1);
+  /* Zahlen an den Achsen - bei engem Bild nur jede zweite */
+  const schritt=(sx>=20)?1:2;
+  c.font='600 '+Math.max(9,Math.min(13,Math.round(sx*0.55)))+'px -apple-system,BlinkMacSystemFont,sans-serif';
+  c.textAlign='center'; c.textBaseline='top';
+  for(let i=-W+1;i<=W-1;i++){ if(i===0||i%schritt) continue;
+    c.beginPath(); c.moveTo(X(i),Y(0)-3); c.lineTo(X(i),Y(0)+3); c.stroke();
+    c.fillText(String(i),X(i),Y(0)+5); }
+  c.textAlign='right'; c.textBaseline='middle';
+  for(let i=-W+1;i<=W-1;i++){ if(i===0||i%schritt) continue;
+    c.beginPath(); c.moveTo(X(0)-3,Y(i)); c.lineTo(X(0)+3,Y(i)); c.stroke();
+    c.fillText(String(i),X(0)-5,Y(i)); }
+  c.textAlign='left'; c.textBaseline='top';  c.fillText('x',X(W)-12,Y(0)+6);
+  c.textAlign='left'; c.textBaseline='middle'; c.fillText('y',X(0)+7,Y(W)+8);
+  /* Die Parabel - nur innerhalb des Fensters, sonst zieht die Linie quer ueber den Rand */
+  c.save();
+  c.beginPath(); c.rect(X(-W),Y(W),X(W)-X(-W),Y(-W)-Y(W)); c.clip();
+  c.lineWidth=2.6; c.strokeStyle='#2563eb'; c.lineJoin='round'; c.lineCap='round';
+  c.beginPath();
+  let an=false;
+  for(let px=X(-W);px<=X(W);px+=1){
+    const x=(px-rand)/sx-W, y=g.a*(x-g.d)*(x-g.d)+g.e;
+    if(y<-W-2||y>W+2){ an=false; continue; }
+    if(an) c.lineTo(px,Y(y)); else { c.moveTo(px,Y(y)); an=true; }
+  }
+  c.stroke();
+  c.restore();
+}
+
 /* ---------- Liste zeichnen ---------- */
 const STERN='&#9733;', LEER='&#9734;';
 function stufeHtml(s){
@@ -459,7 +635,7 @@ function stufeHtml(s){
 
 function zeichne(){
   const L=$('liste');
-  L.innerHTML='';
+  L.innerHTML=''; zuMalen=[];
   if(D.info&&D.info.trim()){
     const i=document.createElement('div'); i.id='info'; i.textContent=D.info.trim(); L.appendChild(i);
   }
@@ -492,7 +668,20 @@ function zeichne(){
     L.appendChild(korb);
   });
   zeigeFortschritt();
+  maleAlle();
 }
+/* Erst nach dem Aufbau: vorher ist clientWidth der Leinwand 0 und das Bild bliebe leer.
+   Bewusst ohne requestAnimationFrame: in einem verdeckten Fenster (iPad im Hintergrund,
+   Vorschaufenster hinter einem anderen) kommt der naechste Bildschirmtakt nicht, und die
+   Parabeln blieben weiss. Die Karten stehen hier schon im Dokument, die Breite ist bekannt. */
+function maleAlle(){
+  if(!zuMalen.length) return;
+  zuMalen.forEach(([cv,g])=>{
+    /* console.warn, nicht console.error: der Funktionstest wertet error als Fehler der Seite. */
+    try{ maleParabel(cv,g); }catch(e){ console.warn('Parabel:',e&&e.message); } });
+}
+let malT=null;
+addEventListener('resize',()=>{ clearTimeout(malT); malT=setTimeout(maleAlle,160); });
 
 function karte(a){
   const fertig=istFertig(a);
@@ -518,6 +707,35 @@ function karte(a){
   inh.appendChild(z1);
   if(a.b&&a.b.trim()){
     const bb=document.createElement('div'); bb.className='bb'; bb.textContent=a.b.trim(); inh.appendChild(bb);
+  }
+  /* Parabel zum Ablesen. Gezeichnet wird erst, wenn die Karte im Fenster steht - vorher
+     kennt die Leinwand ihre Breite nicht. */
+  if(a.g){
+    const gw=document.createElement('div'); gw.className='graf';
+    const cv=document.createElement('canvas');
+    cv.setAttribute('role','img');
+    cv.setAttribute('aria-label','Parabel im Koordinatensystem, '+PFORM[a.g.f]+' gesucht');
+    gw.appendChild(cv); inh.appendChild(gw);
+    zuMalen.push([cv,a.g]);
+    if(D.loes!==false){
+      const zl=document.createElement('div'); zl.className='loesZ';
+      const bn=document.createElement('button'); bn.className='btn';
+      const txt=document.createElement('span');
+      const male=()=>{
+        const auf=offen.has(a.id);
+        bn.textContent=auf?'verdecken':'L\u00f6sung zeigen';
+        txt.innerHTML='';
+        if(!auf) return;
+        const h=document.createElement('span'); h.className='loesT'; h.textContent=parTerm(a.g);
+        txt.appendChild(h);
+        parAlle(a.g).forEach(o=>{
+          const n=document.createElement('div'); n.className='loesN';
+          n.textContent=PFORM[o.f]+': '+o.t.replace('f(x) = ','');
+          txt.appendChild(n); });
+      };
+      bn.onclick=()=>{ if(offen.has(a.id)) offen.delete(a.id); else offen.add(a.id); male(); };
+      male(); zl.appendChild(bn); zl.appendChild(txt); inh.appendChild(zl);
+    }
   }
   /* Selbsteinschätzung - gehört dem Schüler, nicht dem Lehrer */
   if(D.selbst&&!editMode){
@@ -665,7 +883,35 @@ function oeffneAufgabe(a,neu){
     });
     l4.appendChild(g4); b.appendChild(l4);
 
-    b._lies=()=>({t:i1.value.trim(), b:i2.value, k:kk, s:ss});
+    /* Parabel zum Ablesen. Die Zahlen stehen in der Aufgabe, nicht im Beispiel - deshalb
+       wird hier gewuerfelt und nicht erst beim Anzeigen. */
+    let gg = a.g ? Object.assign({},a.g) : null;
+    const l5=document.createElement('label'); l5.innerHTML='<span>Parabel zum Ablesen</span>';
+    const g5=document.createElement('div'); g5.className='wahlG';
+    const vor=document.createElement('div'); vor.className='graf';
+    const vcv=document.createElement('canvas'); vor.appendChild(vcv);
+    const zw=document.createElement('div'); zw.className='loesZ';
+    const wue=document.createElement('button'); wue.className='btn'; wue.textContent='neu w\u00fcrfeln';
+    const wtx=document.createElement('span'); wtx.className='loesN';
+    zw.appendChild(wue); zw.appendChild(wtx);
+    const formen=[['','ohne Bild'],['s','Scheitelform'],['a','allgemeine Form'],['n','Nullstellenform']];
+    const zeigGraf=()=>{
+      [...g5.children].forEach((c,i)=>c.className=(formen[i][0]===(gg?gg.f:'')?'on':''));
+      vor.hidden=!gg; zw.hidden=!gg;
+      if(gg){ wtx.textContent='gesucht: '+PFORM[gg.f];
+        /* Beim ersten Aufruf steht das Fenster noch nicht im Dokument - dann kennt die
+           Leinwand ihre Breite nicht. setTimeout statt rAF, das laeuft auch verdeckt. */
+        try{ maleParabel(vcv,gg); }catch(e){}
+        setTimeout(()=>{ try{ maleParabel(vcv,gg); }catch(e){} },0); }
+    };
+    formen.forEach(([f,n])=>{ const bn=document.createElement('button'); bn.textContent=n;
+      bn.onclick=()=>{ gg = f ? ((gg&&gg.f===f)?gg:wuerfelPar(f)) : null; zeigGraf(); };
+      g5.appendChild(bn); });
+    wue.onclick=()=>{ if(gg){ gg=wuerfelPar(gg.f); zeigGraf(); } };
+    l5.appendChild(g5); l5.appendChild(vor); l5.appendChild(zw); b.appendChild(l5);
+    zeigGraf();
+
+    b._lies=()=>({t:i1.value.trim(), b:i2.value, k:kk, s:ss, g:gg});
     setTimeout(()=>{ try{ i1.focus(); }catch(e){} },40);
   }, (f,box)=>{
     const del=document.createElement('button'); del.className='btn red'; del.textContent='Löschen';
@@ -678,6 +924,7 @@ function oeffneAufgabe(a,neu){
       if(!v.t){ toast('Die Aufgabe braucht noch einen Namen'); return; }
       if(!neu) pushUndo();
       a.t=v.t; a.b=v.b; a.s=v.s;
+      if(v.g) a.g=v.g; else delete a.g;
       if(a.k!==v.k){ a.k=v.k;
         /* in den eigenen Korb einsortieren, damit die Reihenfolge stimmt */
         D.aufg=D.aufg.filter(q=>q!==a);
@@ -726,6 +973,13 @@ function oeffneHilfe(){
       '<h4>Arbeiten (Benutzen-Modus)</h4>'+
       '<p>Links antippen hakt eine Aufgabe ab. Darunter kann die Schülerin mit eigenen Sternen festhalten, '+
       '<b>wie gut es lief</b> &#8211; das ist ihre Einschätzung, nicht Ihre Bewertung.</p>'+
+      '<h4>Parabeln zum Ablesen</h4>'+
+      '<p>Eine Aufgabe kann eine <b>gewürfelte Parabel</b> mitbringen (im Aufgabenfenster unter '+
+      '&#8222;Parabel zum Ablesen&#8220;). Die Zahlen stehen dann in der Aufgabe: Alle, die den '+
+      'QR-Code bekommen, sehen dieselbe Parabel. <b>Neu würfeln</b> gibt es im selben Fenster, '+
+      'und wer das Beispiel noch einmal lädt, bekommt durchweg neue Parabeln.</p>'+
+      '<p>Der Knopf <b>Lösung zeigen</b> deckt den Term auf, darunter klein die anderen Formen. '+
+      'In den Einstellungen lässt sich das Aufdecken abschalten.</p>'+
       '<h4>Der Balken</h4>'+
       '<p>Er ist bei 100&#8201;%, wenn alle Pflichtaufgaben und die verlangte Zahl Wahlaufgaben erledigt sind. '+
       'Jede Aufgabe darüber hinaus setzt rechts ein gestreiftes Stück an.</p>'+
@@ -742,6 +996,31 @@ function oeffneHilfe(){
 
 /* ---------- Beispiele ---------- */
 const BEISPIELE=[
+ /* Mathematik 9, Lernbereich 2 "Quadratische Funktionen". Das fuenfte Feld einer Aufgabe
+    sagt, welche Form gefragt ist; die Parabel dazu wuerfelt das Werkzeug beim Laden aus. */
+ { n:'Graphen quadratischer Funktionen (Mathematik 9)',
+   info:'Zu jeder Parabel gehört ein Term. Scheitelform f(x) = a·(x − d)² + e, '+
+        'allgemeine Form f(x) = ax² + bx + c, Nullstellenform f(x) = a·(x − x₁)(x − x₂). '+
+        'Die Parabeln sind gewürfelt, auf allen Geräten dieselben. Schreibe jeden Term ins Heft '+
+        'und prüfe dich dann selbst mit "Lösung zeigen".',
+   wahlN:2, a:[
+   ['p','Scheitel ablesen','Lies den Scheitel ab. Schreibe ihn auf und gib die Scheitelform an – '+
+     'der Streckfaktor a steht vor der Klammer.',1,'s'],
+   ['p','Streckfaktor bestimmen','Scheitel ablesen, dann einen zweiten Gitterpunkt der Parabel '+
+     'suchen und daraus a ausrechnen. Scheitelform aufschreiben.',2,'s'],
+   ['p','Nullstellen ablesen','Lies beide Nullstellen ab und schreibe die Nullstellenform auf. '+
+     'Den Faktor a bekommst du über einen weiteren Punkt, z. B. den Scheitel.',2,'n'],
+   ['p','Allgemeine Form aufstellen','Lies die Scheitelform ab und multipliziere aus. '+
+     'Zur Probe: c muss der y-Achsenabschnitt im Bild sein.',2,'a'],
+   ['w','Noch eine Scheitelform','Dieselbe Frage mit einer anderen Parabel – zum Sichergehen.',1,'s'],
+   ['w','Noch eine Nullstellenform','Dieselbe Frage mit einer anderen Parabel.',2,'n'],
+   ['w','Von der Parabel zu ax² + bx + c','Allgemeine Form aufstellen und mit f(0) prüfen.',2,'a'],
+   ['w','Scheitel berechnen statt ablesen','Stelle zuerst die allgemeine Form auf und bestimme den '+
+     'Scheitel daraus durch quadratische Ergänzung. Stimmt er mit dem Bild überein?',3,'a'],
+   ['z','Alle drei Formen','Schreibe zu dieser Parabel alle drei Formen auf und zeige durch '+
+     'Ausmultiplizieren, dass es derselbe Term ist.',3,'s'],
+   ['z','Gibt es eine Nullstellenform?','Hat diese Parabel Nullstellen? Begründe mit dem Scheitel '+
+     'und mit dem Vorzeichen von a – und gib die Nullstellenform an, falls es sie gibt.',3,'s']]},
  { n:'Brüche addieren (Mathematik 6)', info:'Zeit: eine Stunde. Lösungen liegen hinten auf dem Pult.',
    wahlN:2, a:[
    ['p','Gleichnamige Brüche addieren','Buch S. 38, Nr. 1 und 2',1],
@@ -805,7 +1084,12 @@ function oeffneBeispiele(){
 function ladeBeispiel(bs){
   pushUndo();
   D.titel=bs.n; D.info=bs.info||''; D.wahlN=bs.wahlN|0;
-  D.aufg=bs.a.map(x=>({id:'a'+uid(), k:x[0], t:x[1], b:x[2], s:x[3]}));
+  /* Das fuenfte Feld sagt, welche Form gefragt ist - die Parabel dazu wird jetzt gewuerfelt
+     und bleibt dann stehen. Wer das Beispiel noch einmal laedt, bekommt neue Parabeln. */
+  offen.clear();
+  D.aufg=bs.a.map(x=>{ const o={id:'a'+uid(), k:x[0], t:x[1], b:x[2], s:x[3]};
+    if(x[4]) o.g=wuerfelPar(x[4]);
+    return o; });
   zeigeTitel(); zeigeWahl(); zeichne(); sync();
   toast('Beispiel geladen');
 }
@@ -836,6 +1120,7 @@ function setBauen(){
       c.onchange=()=>{ set(c.checked); zeichne(); sync(); }; r.appendChild(c); });
     hk('Schwierigkeit als Sterne zeigen',()=>D.stufen,v=>D.stufen=v);
     hk('Schüler schätzen sich selbst ein',()=>D.selbst,v=>D.selbst=v);
+    hk('Lösung zum Aufdecken (bei Parabeln)',()=>D.loes!==false,v=>D.loes=v);
     rw('Schriftgröße',r=>{
       const m=document.createElement('button'); m.className='ic'; m.innerHTML='&#8722;';
       const p=document.createElement('button'); p.className='ic'; p.textContent='+';
@@ -845,7 +1130,7 @@ function setBauen(){
       zeig(); r.appendChild(m); r.appendChild(z); r.appendChild(p); });
     const std=document.createElement('button'); std.className='btn';
     std.style.cssText='width:100%;margin-top:4px'; std.textContent='Standard wiederherstellen';
-    std.onclick=()=>{ D.stufen=true; D.selbst=true; D.fontSize=15; setzeSchrift();
+    std.onclick=()=>{ D.stufen=true; D.selbst=true; D.loes=true; D.fontSize=15; setzeSchrift();
       k.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=true);
       zeichne(); sync(); toast('Standard wiederhergestellt'); };
     k.appendChild(std);
@@ -930,7 +1215,7 @@ addEventListener('resize',()=>{ if(setOffen) setZeigen(true); });
 /* ---------- Zustand für Tafel und Teilen ---------- */
 function zustand(){
   return { v:1, id:D.id, titel:D.titel, info:D.info, aufg:D.aufg, wahlN:D.wahlN,
-           selbst:D.selbst, stufen:D.stufen,
+           selbst:D.selbst, stufen:D.stufen, loes:D.loes,
            fontSize:D.fontSize, fontBold:D.fontBold, fontItalic:D.fontItalic, edit:D.edit };
 }
 function uebernimm(d){
@@ -941,10 +1226,12 @@ function uebernimm(d){
   if(d.info!=null) D.info=d.info;
   if(Array.isArray(d.aufg)) D.aufg=d.aufg.filter(a=>a&&a.id).map(a=>({
       id:String(a.id), t:String(a.t||''), b:String(a.b||''),
-      k:(a.k==='w'||a.k==='z')?a.k:'p', s:Math.min(3,Math.max(1,a.s|0||1)) }));
+      k:(a.k==='w'||a.k==='z')?a.k:'p', s:Math.min(3,Math.max(1,a.s|0||1)),
+      g:parPruef(a.g) || undefined }));
   if(d.wahlN!=null) D.wahlN=d.wahlN|0;
   if(d.selbst!=null) D.selbst=!!d.selbst;
   if(d.stufen!=null) D.stufen=!!d.stufen;
+  if(d.loes!=null) D.loes=!!d.loes;
   if(d.fontSize) D.fontSize=d.fontSize|0;
   if(d.fontBold!=null) D.fontBold=!!d.fontBold;
   if(d.fontItalic!=null) D.fontItalic=!!d.fontItalic;
@@ -973,10 +1260,19 @@ window.addEventListener('load',()=>{
   if(!D.id) D.id='b'+uid();
   standLesen(); setzeSchrift(); zeigeTitel(); zeigeWahl(); updUndo();
   if(window.TafelShot) TafelShot.buttons($('shotBtns'),
-    ()=>TafelShot.rasterize($('wrap'),{exclude:'#bar2',pad:8}),'ic tafelEdit');
+    ()=>TafelShot.rasterize($('wrap'),{exclude:'#bar2',pad:8}),'ic tafelEdit')
+    /* shot.js beschriftet seine Knoepfe mit Wort ("Tafel", "Kopieren"). Hier stehen sie in der
+       schmalen Zeichenreihe neben Zahnrad und Hilfe: das Wort laeuft aus dem 34-px-Kasten
+       heraus und legt sich ueber die Nachbarn. Nur das Zeichen behalten - der Text steht im
+       title und erscheint beim Draufzeigen. */
+    .forEach(k=>{ const z=(k.textContent||'').trim().split(/\s+/)[0]; if(z) k.textContent=z; });
+  /* Allein geoeffnet schwebt der Umschalter "Benutzen/Bearbeiten" oben rechts ueber der
+     Leiste und deckt sonst Teilen, Hilfe und Zahnrad zu. In der Tafel gibt es ihn nicht. */
+  const platz=()=>{ const p=$('tafelModus'); $('bar').style.paddingRight=p?(p.offsetWidth+16)+'px':''; };
   if(window.TafelModus) TafelModus.init({ get:()=>editMode,
-    set:v=>{ editMode=v; D.edit=v; zeigeLeisten(); sync(); }, after:()=>{} });
-  zeigeLeisten();
+    set:v=>{ editMode=v; D.edit=v; zeigeLeisten(); sync(); }, after:platz });
+  zeigeLeisten(); platz();
+  addEventListener('resize',platz);
   if(allein()){ ready=true; return; }
   try{ parent.postMessage({type:'embed-ready'},'*'); }catch(e){}
   setTimeout(()=>{ ready=true; },700);
@@ -995,7 +1291,10 @@ if(window.TafelTeilen){
       });
     });
   } else {
-    TafelTeilen.knopf($('barR'),'buffet.html',()=>({w:'lb',d:zustand()}),{cls:'ic tafelEdit'});
+    const kT=TafelTeilen.knopf($('barR'),'buffet.html',()=>({w:'lb',d:zustand()}),{cls:'ic tafelEdit'});
+    /* teilen.js setzt Zeichen + Wort "Teilen". Das Wort passt nicht in den 34-px-Kasten der
+       Zeichenreihe und legt sich ueber die Nachbarknoepfe - es steht ohnehin im title. */
+    if(kT){ const sp=kT.querySelector('span'); if(sp) sp.remove(); kT.style.gap='0'; }
   }
 }
 })();

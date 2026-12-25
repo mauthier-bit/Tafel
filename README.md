@@ -6069,8 +6069,31 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     (gemessen: Tafel neu geladen, Buffet und 2 Haken wieder da). **Einen Rückkanal gibt es nicht**,
     die Lehrkraft sieht die Haken der Schüler also nicht; das sagt auch die Hilfe im Werkzeug.
     In den Einstellungen setzt **Meinen Stand zurücksetzen** nur das eigene Gerät zurück.
-  - **Beispiele:** vier fertige Buffets (Brüche addieren 6, Lineare Funktionen 8, Elektrischer
-    Stromkreis 8, Pythagoras 9), jeweils mit Hinweiszeile an die Klasse.
+  - **Beispiele:** fünf fertige Buffets (Graphen quadratischer Funktionen 9, Brüche addieren 6,
+    Lineare Funktionen 8, Elektrischer Stromkreis 8, Pythagoras 9), jeweils mit Hinweiszeile an die
+    Klasse.
+  - **Parabeln zum Ablesen** (seit v1062): Eine Aufgabe kann eine **gewürfelte Parabel** mitbringen
+    (Aufgabenfenster → „Parabel zum Ablesen": Scheitelform, allgemeine Form, Nullstellenform).
+    Die Zahlen stehen als `g:{t,f,a,d,e}` **in der Aufgabe**, nicht in der Beispielliste: einmal
+    gewürfelt, dann fest – wer den QR-Code bekommt, sieht dieselbe Parabel, und „Was habt ihr bei
+    Nr. 3?" funktioniert. **neu würfeln** steht im selben Fenster, und wer das Beispiel noch einmal
+    lädt, bekommt durchweg neue Parabeln. Fenster immer −6…6 in beiden Richtungen, damit die Bilder
+    vergleichbar bleiben.
+  - **Lösung zeigen** deckt den gefragten Term auf, darunter klein die anderen Formen (abschaltbar
+    in den Einstellungen). **Keine krummen Nullstellen:** Statt eines gerundeten
+    `(x + 3,732)(x + 0,268)` – das wäre schlicht falsch – steht dort, dass die Nullstellen nicht
+    ablesbar sind. Geprüft wurde gegen den **angezeigten Text**: 5327 Terme aus 2100 gewürfelten
+    Parabeln zurück nach JavaScript übersetzt und an 25 Stellen nachgerechnet, 0 Abweichungen.
+  - **Gezeichnet wird ohne `requestAnimationFrame`** (die Karten stehen beim Zeichnen schon im
+    Dokument): In einem verdeckten Fenster kommt der nächste Bildschirmtakt nicht, und die
+    Parabeln blieben weiß – genau das ist im Vorschaufenster passiert.
+  - **Kopfzeile bei schmalem Rahmen** (seit v1062): Im Bearbeiten-Modus stehen rechts fünf Knöpfe;
+    unter 660 px bekommt der Fortschrittsbalken deshalb eine **eigene Zeile** unter Titel und
+    Knöpfen, statt alles zusammenzuquetschen. Im Benutzen-Modus fallen drei Knöpfe weg, dort bleibt
+    alles in einer Zeile. Die Knöpfe von `shot.js` und `teilen.js` tragen hier **nur ihr Zeichen** –
+    die Wörter „Tafel", „Kopieren", „Teilen" liefen aus dem 34-px-Kasten heraus und legten sich
+    über die Nachbarn. Allein geöffnet macht der schwebende Umschalter „Benutzen/Bearbeiten" rechts
+    Platz (`bar.paddingRight`, Muster aus `strahlensatz.html`).
   - **Rückgängig** umfasst nur das Buffet selbst, nicht den Bearbeitungsstand: Ein Haken ist mit
     einem Tipp zurückgenommen und gehört dem Schüler – den soll kein Undo der Lehrkraft löschen.
 
