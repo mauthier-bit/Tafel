@@ -6052,7 +6052,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   **überlappen sich die beiden Lichtflecke** (unten steht, was gerade gilt). Von Beugung weiß dieses
   Modell nichts – genau das ist der Vergleich mit den anderen drei.
 - **Lernbuffet** (Diverses, seit v1060): eine Tafel voller Aufgaben zu einem Thema, aus denen die
-  Klasse in eigenem Tempo auswählt und abhakt.
+  Klasse in eigenem Tempo auswählt und abhakt. Symbol seit v1063: ein **Teller mit Messer und
+  Gabel**, in der Mitte ein Häkchen.
   - **Drei Körbe:** **Pflicht** (macht jeder), **Zur Wahl** (davon so viele, wie in der Leiste
     eingestellt – „davon 2 bearbeiten") und **Zusatz** (freiwillig, für die Schnellen).
   - **Zwei Arten von Sternen, bewusst getrennt:** Die Sterne rechts an der Aufgabe sind die
