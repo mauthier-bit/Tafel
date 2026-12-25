@@ -6051,6 +6051,29 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   **Quelle breit** wird sie ausgedehnt, es entsteht ein **Halbschatten**, und ab einer gewissen Breite
   **überlappen sich die beiden Lichtflecke** (unten steht, was gerade gilt). Von Beugung weiß dieses
   Modell nichts – genau das ist der Vergleich mit den anderen drei.
+- **Lernbuffet** (Diverses, seit v1060): eine Tafel voller Aufgaben zu einem Thema, aus denen die
+  Klasse in eigenem Tempo auswählt und abhakt.
+  - **Drei Körbe:** **Pflicht** (macht jeder), **Zur Wahl** (davon so viele, wie in der Leiste
+    eingestellt – „davon 2 bearbeiten") und **Zusatz** (freiwillig, für die Schnellen).
+  - **Zwei Arten von Sternen, bewusst getrennt:** Die Sterne rechts an der Aufgabe sind die
+    **Schwierigkeit** und gehören der Lehrkraft. Darunter steht „Wie lief’s?" – das sind die Sterne
+    der **Schülerin**, ihre eigene Einschätzung, keine Note. Beides lässt sich einzeln abschalten.
+  - **Der Balken ist bei 100 %, wenn das Verlangte getan ist** – alle Pflichtaufgaben und die
+    geforderte Zahl Wahlaufgaben. Wer mehr macht, setzt rechts ein gestreiftes Stück an (15 px je
+    Aufgabe, höchstens 90 px). So steht niemand bei 63 %, der alles erledigt hat, was er musste,
+    und Mehrarbeit bleibt trotzdem sichtbar.
+  - **Der Bearbeitungsstand gehört dem Gerät, nicht dem Buffet.** Haken und Selbsteinschätzung
+    liegen im localStorage unter `lbf-<id>`, **nicht** im Tafelobjekt: Im Tafelobjekt wären sie der
+    Stand der Lehrkraft und gingen beim nächsten Teilen an die ganze Klasse. Die `id` wandert
+    dagegen mit, deshalb findet jedes Gerät seinen eigenen Stand wieder – auch nach dem Neuladen
+    (gemessen: Tafel neu geladen, Buffet und 2 Haken wieder da). **Einen Rückkanal gibt es nicht**,
+    die Lehrkraft sieht die Haken der Schüler also nicht; das sagt auch die Hilfe im Werkzeug.
+    In den Einstellungen setzt **Meinen Stand zurücksetzen** nur das eigene Gerät zurück.
+  - **Beispiele:** vier fertige Buffets (Brüche addieren 6, Lineare Funktionen 8, Elektrischer
+    Stromkreis 8, Pythagoras 9), jeweils mit Hinweiszeile an die Klasse.
+  - **Rückgängig** umfasst nur das Buffet selbst, nicht den Bearbeitungsstand: Ein Haken ist mit
+    einem Tipp zurückgenommen und gehört dem Schüler – den soll kein Undo der Lehrkraft löschen.
+
 - **Lernlandkarte** (Diverses): eine Karte aus **Orten** (Aufgaben, Themen, Stationen), die durch
   **Wege** verbunden sind – der Fortschritt schaltet nach und nach neue Orte frei.
   - **Teilen mit Hintergrundbild**: Das Hintergrundbild einer Karte ging früher in voller Größe mit
