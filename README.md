@@ -6105,6 +6105,31 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     die **Anzahl**. Beim Antippen öffnet sich ein Fenster mit allen Aufträgen und je einem Knopf pro
     Werkzeug (**„▸ Funktionsplotter"** usw.) – das Werkzeug wird dann **neben der Karte auf die Tafel
     gelegt** – sowie **„erledigt ✓"**.
+  - **Lernpfade** (seit v1061): Ein Pfad ist eine benannte **Folge vorhandener Orte** – der Weg, den
+    eine Gruppe durch die Karte nehmen soll. Über der Karte steht eine Leiste mit **„ganze Karte"** und
+    je einem Knopf pro Pfad (mit Zählerstand, z. B. „Tag 2 – Methode und Excel 3/4"). Ein Tipp hebt den
+    Pfad hervor: Seine Orte und Wege bleiben kräftig, alles andere tritt zurück, und **rechts erscheint
+    der Pfad als Liste** zum Abarbeiten – nummeriert, mit Haken und einem eigenen Fortschrittsbalken.
+    Unter 620 px Breite rutscht die Liste unter die Karte.
+    Ein Pfad hat **keinen eigenen Fortschritt**: Erledigt ist, was am Ort steht, deshalb zeigen Karte und
+    Liste immer dasselbe – ein Haken in der Liste färbt sofort den Ort in der Karte und umgekehrt.
+    Ein Ort darf in **mehreren Pfaden** liegen. Orte auf dem gewählten Pfad zeigen ihren Namen auch
+    dann, wenn sie noch gesperrt sind – der Pfad ist ja die Ansage, was der Reihe nach kommt.
+    Im Bearbeiten-Modus: **„+ Pfad"** legt einen an und schaltet den Sammelmodus ein (Orte in der Karte
+    nacheinander antippen), **„Orte anhängen"** nimmt ihn später wieder auf, das Namensfeld benennt ihn,
+    **✕** in der Liste nimmt einen Ort **vom Pfad** (der Ort selbst bleibt in der Karte).
+  - **Beispiele** (seit v1061): Der Knopf **📖 Beispiele** in der ersten Leiste öffnet eine kleine
+    Bibliothek fertiger Karten, nach Fach und Jahrgangsstufe geordnet. Sie ersetzen die jetzige Karte und
+    sind danach frei änderbar. Enthalten sind bisher:
+    **Physik 10 – Elektromagnetismus** (14 Orte, Lernbereich 1 des LehrplanPLUS: Feld, Lorentzkraft,
+    Motor, Induktion, Generator, Transformator; drei Pfade) und
+    **Mathematik 11 – Methode der kleinen Schritte** (19 Orte, Wissenschaftswoche für eine Dreiergruppe:
+    Fallschirmsprung mit Luftwiderstand in Excel modellieren; ein Pfad je Tag plus „Kür").
+    An jedem Ort hängt der Arbeitsauftrag als Text. Die Lage der Orte wird aus einem Raster gerechnet,
+    damit die Karten auf jedem Seitenverhältnis ordentlich liegen; die Tage laufen als Schlangenlinie,
+    sodass der Übergang von einem Tag zum nächsten immer waagerecht nebeneinander liegt.
+    Die Wissenschaftswochen-Karte ist mit ihren langen Aufträgen **zu groß für einen QR-Code** – der
+    Teilen-Knopf sagt das und bietet den Link zum Kopieren an.
   - **Verschachtelte Karten:** Jeder Ort kann eine eigene **Unterkarte** bekommen (z. B. ein Modul mit
     mehreren Aufgaben). Orte mit Unterkarte tragen ein **»**; ein Tipp öffnet sie, eine Leiste oben links
     („Lernweg » Übung") führt zurück. Eine Unterkarte gilt automatisch als erledigt, sobald alle ihre
