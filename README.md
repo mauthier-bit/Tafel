@@ -6073,8 +6073,20 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Beispiele:** fünf fertige Buffets (Graphen quadratischer Funktionen 9, Brüche addieren 6,
     Lineare Funktionen 8, Elektrischer Stromkreis 8, Pythagoras 9), jeweils mit Hinweiszeile an die
     Klasse.
-  - **Dazu: Bild, Link, QR-Code, Parabel** (seit v1064): Jede Aufgabe kann **eines** davon
-    mitbringen (Aufgabenfenster, Zeile „Dazu"). **Bild** – ein Foto oder abfotografiertes
+  - **Aktivitäten** (seit v1065, vorher „Dazu"): Jede Aufgabe führt eine **Liste** von
+    Aktivitäten – Aufbau und Bedienung wie bei einem Ort der Lernlandkarte (Auswahl, Textfeld,
+    ✕, unten „+ Aktivität"). Möglich sind **Bild**, **Link**, **QR-Code zum Link**,
+    **Parabel zum Ablesen** und **jedes Werkzeug der Tafel** aus `OPEN_TOOLS` (50 Einträge in vier
+    Gruppen: Zur Aufgabe, Mathematik, Physik, Diverses). Mehrere je Aufgabe sind erlaubt, sie
+    erscheinen in der Reihenfolge der Liste; jede Parabel deckt ihre Lösung für sich auf.
+    Der Werkzeugknopf öffnet das Werkzeug **auf der Tafel** als eigenes Objekt
+    (`embed-open`, geprüft: 7 → 8 Rahmen) und **allein geöffnet** in einem neuen Fenster; es
+    startet leer, es gibt keinen Rückkanal ins Buffet. Der Katalog `AKT` ist von `lernkarte.html`
+    übernommen – kommt dort ein Werkzeug hinzu, gehört es auch hierher.
+    Daten: `a.akt=[{typ,…}]`; alte Zustände mit `a.g` (v1062) oder `a.anh` (v1064) werden beim
+    Laden umgeschrieben, geteilte Links von damals gehen also weiter auf.
+  - Früher „Dazu: Bild, Link, QR-Code, Parabel" (v1064): Jede Aufgabe konnte **eines** davon
+    mitbringen. **Bild** – ein Foto oder abfotografiertes
     Arbeitsblatt, beim Einfügen auf 1200 px gerechnet. **Link** – ein Knopf, der die Seite
     öffnet (im Rahmen über `open-url` an die Tafel, sonst `window.open`); nur `http`/`https`,
     `javascript:` wird abgewiesen, auch aus einem geteilten Link. **QR-Code zum Link** – dieselbe
