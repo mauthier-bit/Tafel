@@ -6073,8 +6073,20 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   - **Beispiele:** fünf fertige Buffets (Graphen quadratischer Funktionen 9, Brüche addieren 6,
     Lineare Funktionen 8, Elektrischer Stromkreis 8, Pythagoras 9), jeweils mit Hinweiszeile an die
     Klasse.
+  - **Dazu: Bild, Link, QR-Code, Parabel** (seit v1064): Jede Aufgabe kann **eines** davon
+    mitbringen (Aufgabenfenster, Zeile „Dazu"). **Bild** – ein Foto oder abfotografiertes
+    Arbeitsblatt, beim Einfügen auf 1200 px gerechnet. **Link** – ein Knopf, der die Seite
+    öffnet (im Rahmen über `open-url` an die Tafel, sonst `window.open`); nur `http`/`https`,
+    `javascript:` wird abgewiesen, auch aus einem geteilten Link. **QR-Code zum Link** – dieselbe
+    Adresse zum Abscannen, 360 px gerechnet, 164 px gezeigt, mit weißer Ruhezone. **Parabel** –
+    die Besonderheit für quadratische Funktionen (Mathematik 9), siehe nächster Punkt.
+    **Bilder und das Teilen:** Beim Teilen werden sie stufenweise kleiner gerechnet (700/520/380/260 px,
+    Budget 120 000 Zeichen), und passt es dann immer noch nicht, geht das Buffet ohne Bilder mit und
+    sagt es – Muster aus `lernkarte.html`. **Ehrliche Grenze:** Schon ein Foto macht den Link zu
+    lang für einen QR-Code (gemessen: 33 KB Bild → 8382 Zeichen); dann geht nur „Link kopieren".
+    Links und QR-Anhänge kosten dagegen fast nichts.
   - **Parabeln zum Ablesen** (seit v1062): Eine Aufgabe kann eine **gewürfelte Parabel** mitbringen
-    (Aufgabenfenster → „Parabel zum Ablesen": Scheitelform, allgemeine Form, Nullstellenform).
+    (Aufgabenfenster → „Dazu" → „Parabel": Scheitelform, allgemeine Form, Nullstellenform).
     Die Zahlen stehen als `g:{t,f,a,d,e}` **in der Aufgabe**, nicht in der Beispielliste: einmal
     gewürfelt, dann fest – wer den QR-Code bekommt, sieht dieselbe Parabel, und „Was habt ihr bei
     Nr. 3?" funktioniert. **neu würfeln** steht im selben Fenster, und wer das Beispiel noch einmal
