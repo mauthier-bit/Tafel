@@ -6074,7 +6074,9 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **Termumformungen 7**, Lineare Funktionen 8, Elektrischer Stromkreis 8, Pythagoras 9), jeweils
     mit Hinweiszeile an die Klasse.
   - **Neu · Speichern · Laden** (seit v1066) stehen links in der Bearbeiten-Zeile, sind also nur im
-    Bearbeiten-Modus da. **Neu** leert das Buffet **und vergibt eine neue `id`** – die Haken der
+    Bearbeiten-Modus da. Seit v1068 als **Symbole** (leeres Blatt, Diskette, Ordner mit Pfeil – die
+    beiden letzten sind die Symbole der Tafel für „Projekt speichern/laden"), Erklärung im `title`;
+    die Zeile wurde dadurch von 1147 px auf 1068 px schmaler und passt aufs iPad quer. **Neu** leert das Buffet **und vergibt eine neue `id`** – die Haken der
     Klasse zum alten Buffet bleiben dort liegen und wandern nicht ins frische mit (gemessen:
     Kennung wechselte, Rückgängig holt alle 19 Aufgaben zurück). **Speichern** legt
     `{typ:'lernbuffet', d:zustand()}` als Datei ab, der Name kommt aus dem Titel
@@ -6095,7 +6097,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     und passt damit **in keinen QR-Code** (Grenze der QR-Norm, nicht unsere) – „Link kopieren".
   - **Aktivitäten** (seit v1065, vorher „Dazu"): Jede Aufgabe führt eine **Liste** von
     Aktivitäten – Aufbau und Bedienung wie bei einem Ort der Lernlandkarte (Auswahl, Textfeld,
-    ✕, unten „+ Aktivität"). Möglich sind **Bild**, **Link**, **QR-Code zum Link**,
+    ✕, unten „+ Aktivität"). Möglich sind **Hilfekarte**, **Bild**, **Link**, **QR-Code zum Link**,
     **Parabel zum Ablesen** und **jedes Werkzeug der Tafel** aus `OPEN_TOOLS` (seit v1066
     51 Einträge in vier Gruppen: Zur Aufgabe, Mathematik, Physik, Diverses; neu dabei der
     **Term-Umformer**, der dafür auch in `OPEN_TOOLS` in `index.html` und in `AKT` der
@@ -6107,6 +6109,16 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     übernommen – kommt dort ein Werkzeug hinzu, gehört es auch hierher.
     Daten: `a.akt=[{typ,…}]`; alte Zustände mit `a.g` (v1062) oder `a.anh` (v1064) werden beim
     Laden umgeschrieben, geteilte Links von damals gehen also weiter auf.
+  - **Hilfekarten** (seit v1068, auch in der Lernlandkarte): eine Art Aktivität, die **verdeckt**
+    bleibt, bis die Schülerin sie antippt – gestufte Hilfe statt Lösungsblatt. Mehrere an einer
+    Aufgabe werden von selbst zu **Hilfe 1, Hilfe 2, Hilfe 3** (bei nur einer steht schlicht
+    „Hilfe"), vom Anstupser bis zum Rechenweg. Eine Karte trägt Text (bis 800 Zeichen statt der
+    160 einer Beschriftung) und wahlweise ein **Bild**; im Aufgabenfenster steht dafür ein
+    mehrzeiliges Feld statt der engen Zeile. Leere Karten fallen beim Übernehmen weg.
+    Was offen ist, gehört dem Blick des Augenblicks: Es wird **nicht gespeichert und nicht
+    geteilt** – beim nächsten Öffnen ist alles wieder zu (geprüft in der geteilten Fassung:
+    Karten da, verdeckt, einzeln aufdeckbar, Bearbeiten-Leiste weg). `+ Aktivität` legt jetzt
+    eine Hilfekarte an, nicht mehr ein Bild.
   - Früher „Dazu: Bild, Link, QR-Code, Parabel" (v1064): Jede Aufgabe konnte **eines** davon
     mitbringen. **Bild** – ein Foto oder abfotografiertes
     Arbeitsblatt, beim Einfügen auf 1200 px gerechnet. **Link** – ein Knopf, der die Seite
@@ -6146,9 +6158,15 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
 
 - **Lernlandkarte** (Diverses): eine Karte aus **Orten** (Aufgaben, Themen, Stationen), die durch
   **Wege** verbunden sind – der Fortschritt schaltet nach und nach neue Orte frei.
-  - **Teilen mit Hintergrundbild**: Das Hintergrundbild einer Karte ging früher in voller Größe mit
+  - **Teilen mit Bildern**: Das Hintergrundbild einer Karte ging früher in voller Größe mit
     (1400 px). Jetzt wird es beim Teilen verkleinert (gemessen: 162 KB → 21 KB), **▣ QR** dampft es
-    für einen QR-Code weiter ein, soweit es die Vorlage hergibt.
+    für einen QR-Code weiter ein, soweit es die Vorlage hergibt. Seit v1068 gilt das auch für die
+    **Bilder der Hilfekarten**: `paketBauen` sammelt jedes Bild der Karte ein, nicht mehr nur die
+    Hintergründe (gemessen: zwei Bilder à 76 KB → Link 10 022 Zeichen statt rund 200 000).
+  - **Hilfekarten an den Orten** (seit v1068): wie im Lernbuffet – verdeckter Hinweis, der erst auf
+    Antippen erscheint, mehrere werden **Hilfe 1, Hilfe 2, Hilfe 3**. Sie stehen nicht im
+    Aufgabentext des Fensters, sondern als eigene Knöpfe darüber; ein Bild darf dazu (1000 px,
+    JPEG 0,78, derselbe Weg wie beim Hintergrund). Beim Schließen des Fensters sind sie wieder zu.
   - **Arbeiten mit der Karte:** Ein Ort wird durch Antippen als **erledigt** markiert (grüner Haken);
     daraufhin werden die Wege eingefärbt und die nächsten Orte **freigeschaltet** (sie pulsieren blau).
     Noch nicht erreichbare Orte sind grau mit „?" – mit **verbergen** blendet man sie ganz aus, sodass

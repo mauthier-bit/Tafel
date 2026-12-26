@@ -82,6 +82,17 @@
   #panel h3{margin:0 0 6px;font-size:1.05em;}
   #panel p{margin:0 0 10px;color:#334155;line-height:1.45;white-space:pre-wrap;}
   #panel #pBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  /* Hilfekarte: verdeckt, bis sie jemand braucht */
+  #pHilfe{margin:0 0 10px;display:flex;flex-direction:column;gap:6px;}
+  #pHilfe button{border-color:#fcd34d;background:#fffbeb;color:#92400e;align-self:flex-start;}
+  .hilfeT{padding:8px 11px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;
+      color:#3f3214;white-space:pre-wrap;line-height:1.45;margin-top:5px;}
+  .hilfeT img{display:block;width:100%;max-width:360px;height:auto;margin-top:6px;border-radius:9px;}
+  #abListe textarea{width:100%;min-height:72px;border:1px solid #cfd6e0;border-radius:9px;
+      padding:7px 9px;font:inherit;line-height:1.4;resize:vertical;}
+  .hilfeBearb{display:flex;flex-direction:column;gap:6px;width:100%;}
+  .hilfeBearb .zeile{display:flex;gap:6px;align-items:center;}
+  .hilfeBearb img{max-width:170px;height:auto;border-radius:8px;border:1px solid #e2e7ef;}
   #panel button{border:1px solid #cfd6e0;background:#fff;border-radius:9px;padding:6px 11px;font:inherit;font-weight:600;cursor:pointer;}
   #panel button.pri{background:#2563eb;border-color:#2563eb;color:#fff;}
   #panel button.ok{background:#16a34a;border-color:#16a34a;color:#fff;}
@@ -316,6 +327,7 @@
     <button class="tb" id="fLoad" title="Karte laden"><svg viewBox="0 0 32 20"><g transform="translate(6,0) scale(.833)"><path d="M3 20V9.5a1.8 1.8 0 0 1 1.8-1.8h3.9l1.8 1.8H18a1.8 1.8 0 0 1 1.8 1.8v1"/><path d="M3 20l2.4-6.6h16L19 20Z"/><path d="M12 7V1.8M9.6 4.2 12 1.8l2.4 2.4"/></g></svg><span>Laden</span></button>
     <input type="file" id="fFile" accept=".json,application/json" hidden>
     <input type="file" id="bgFile" accept="image/*" hidden>
+    <input type="file" id="hilfeFile" accept="image/*" hidden>
     <span class="sep"></span>
     </div><div id="barMid">
     <button class="tb" data-tool="ort" title="Ort setzen: auf freie Fläche tippen"><svg viewBox="0 0 32 20"><path d="M16 18s7-6.2 7-10.6A7 7 0 0 0 9 7.4C9 11.8 16 18 16 18Z"/><circle cx="16" cy="7.6" r="2.4"/></svg><span>Ort</span></button>
@@ -333,7 +345,7 @@
   <div id="pfadBar" hidden></div>
   <div id="mitte">
   <div id="cvbox"><canvas id="cv"></canvas><div id="crumbs"></div><div id="hint"></div>
-    <div id="panel" hidden><h3 id="pTitel"></h3><p id="pText"></p><div id="pBtns"></div></div>
+    <div id="panel" hidden><h3 id="pTitel"></h3><p id="pText"></p><div id="pHilfe"></div><div id="pBtns"></div></div>
     <div id="aktBox" hidden><h3 id="abTitel"></h3><div id="abListe"></div>
       <div id="abFoot"><button id="abAdd" class="pri">+ Aktivität</button><span class="grow"></span><button id="abOk">fertig</button></div></div>
     <div id="toolBox" hidden><div id="tbHead"><b id="tbTitel"></b><button id="tbClose" title="Schließen">✕</button></div><iframe id="tbFrame"></iframe></div></div>
@@ -366,7 +378,8 @@ const THEMES=[
 const uid=()=>Math.random().toString(36).slice(2,9);
 /* Aktivitäten, die an einem Ort hinterlegt werden können */
 const AKT=[
-  ['Aufgabe / Hinweis', [['text','Text am Ort','','']]],
+  ['Aufgabe / Hinweis', [['text','Text am Ort','',''],
+                         ['hilfe','Hilfekarte (verdeckt)','','']]],
   ['Dokument',          [['insert','Datei einfügen (PDF, Bild, Video)','','']]],
   ['Mathe & Physik',    [['tool','Term-Umformer','terme','terme-rechner.html'],
                          ['tool','Gleichungslöser','gleichung','gleichung.html'],
@@ -402,6 +415,7 @@ const akts=n=>Array.isArray(n.akts)?n.akts:(n.akt?[n.akt]:[]);      /* ältere K
 const setAkts=(n,arr)=>{ n.akts=arr; delete n.akt; };
 const aktName=a=>{ if(!a) return 'keine';
   if(a.typ==='text') return 'Text am Ort';
+  if(a.typ==='hilfe') return 'Hilfekarte';
   if(a.typ==='insert') return 'Datei einfügen';
   for(const [,items] of AKT) for(const it of items) if(it[2]===a.etype) return it[1];
   return a.label||'Werkzeug'; };
@@ -907,7 +921,26 @@ function renderAktBox(){
     ti.oninput=()=>{ a.text=ti.value; setAkts(n,liste); sync(); };
     const x=document.createElement('button'); x.textContent='✕'; x.title='Aktivität entfernen';
     x.onclick=()=>{ pushUndo(); liste.splice(idx,1); setAkts(n,liste); renderAktBox(); renderBar2(); draw(); sync(); };
-    z.append(sel,ti,x); box.appendChild(z);
+    if(a.typ==='hilfe'){
+      /* Eine Hilfekarte traegt einen ganzen Hinweis - dafuer ist die Zeile zu eng. */
+      ti.hidden=true;
+      z.append(sel,ti,x); box.appendChild(z);
+      const bear=document.createElement('div'); bear.className='hilfeBearb';
+      const ta=document.createElement('textarea');
+      ta.placeholder='Der Hinweis, den die Schülerin aufdecken kann';
+      ta.value=a.text||'';
+      ta.oninput=()=>{ a.text=ta.value; setAkts(n,liste); sync(); };
+      const zl=document.createElement('div'); zl.className='zeile';
+      const kb=document.createElement('button'); kb.textContent='Bild dazu';
+      const weg=document.createElement('button'); weg.textContent='Bild weg';
+      const vor=document.createElement('img'); vor.alt='Vorschau';
+      const zeig=()=>{ vor.hidden=!a.bild; weg.hidden=!a.bild; if(a.bild) vor.src=a.bild; };
+      kb.onclick=()=>hilfeBild(u=>{ pushUndo(); a.bild=u; setAkts(n,liste); zeig(); sync(); });
+      weg.onclick=()=>{ pushUndo(); delete a.bild; setAkts(n,liste); zeig(); sync(); };
+      zl.append(kb,weg); bear.append(ta,zl,vor); box.appendChild(bear); zeig();
+    } else {
+      z.append(sel,ti,x); box.appendChild(z);
+    }
   });
 }
 $('abAdd').onclick=()=>{ const n=aktNode; if(!n) return; pushUndo();
@@ -919,8 +952,28 @@ function schliessePanel(){ $('panel').hidden=true; $('aktBox').hidden=true; aktN
 function zeigePanel(n){
   const p=$('panel'), aa=akts(n);
   $('pTitel').textContent=n.t||'Ort';
-  $('pText').textContent=aa.map(a=>a.typ==='text'?(a.text||'—')
+  $('pText').textContent=aa.filter(a=>a.typ!=='hilfe').map(a=>a.typ==='text'?(a.text||'—')
       :((a.text?a.text+' – ':'')+(a.typ==='tool'?aktName(a):'Dokument einfügen (PDF, Bild, Video)'))).join('\n');
+  /* Hilfekarten bleiben verdeckt, bis jemand sie antippt - mehrere werden Hilfe 1, 2, 3.
+     Was offen ist, gehoert dem Blick des Augenblicks: beim naechsten Oeffnen ist es wieder zu. */
+  const hb=$('pHilfe'); hb.innerHTML='';
+  const hilfen=aa.filter(a=>a.typ==='hilfe');
+  hilfen.forEach((a,i)=>{
+    const name=hilfen.length>1?('Hilfe '+(i+1)):'Hilfe';
+    const w=document.createElement('div');
+    const bn=document.createElement('button');
+    const tx=document.createElement('div'); tx.className='hilfeT';
+    let auf=false;
+    const male=()=>{
+      bn.textContent=auf?(name+' verdecken'):('\ud83d\udca1 '+name);
+      tx.hidden=!auf; tx.innerHTML='';
+      if(!auf) return;
+      if(a.text){ const p=document.createElement('div'); p.textContent=a.text; tx.appendChild(p); }
+      if(a.bild){ const im=document.createElement('img'); im.src=a.bild; im.alt='Bild zur Hilfe'; tx.appendChild(im); }
+    };
+    bn.onclick=()=>{ auf=!auf; male(); };
+    male(); w.appendChild(bn); w.appendChild(tx); hb.appendChild(w);
+  });
   const box=$('pBtns'); box.innerHTML='';
   const mk=(t,cls,fn)=>{ const b=document.createElement('button'); b.textContent=t; if(cls) b.className=cls; b.onclick=fn; box.appendChild(b); };
   aa.forEach(a=>{ if(a.typ==='tool') mk('▸ '+aktName(a),'pri',()=>oeffneAktivitaet(a));
@@ -979,14 +1032,14 @@ function renderBar2(){
   el('button','btn','📋 Kopieren',()=>TafelShot.copy(shot()));
   if(window.TafelTeilen&&!TafelTeilen.istGeteilt()){
     TafelTeilen.knopf(bar,'lernkarte.html',()=>paketBauen([380,300,240],LINK_PLATZ,0.6,
-      'Die Hintergrundbilder gehen verkleinert mit – der Link wird dadurch lang; notfalls unten „Link kopieren".',
-      'Die Hintergrundbilder passen in keinen Link – die Karte geht ohne sie mit.'),{cls:'btn'});
+      'Die Bilder gehen verkleinert mit – der Link wird dadurch lang; notfalls unten „Link kopieren".',
+      'Die Bilder passen in keinen Link – die Karte geht ohne sie mit.'),{cls:'btn'});
     if(hatBg()){
       const qk=TafelTeilen.knopf(bar,'lernkarte.html',()=>paketBauen([240,200,160,120],QR_PLATZ,0.5,
-        'Fürs Scannen eingedampft: Die Hintergrundbilder sind gröber, dafür passt die Karte in den QR-Code.',
-        'Diese Hintergrundbilder passen auch stark verkleinert nicht in einen QR-Code – bitte den Link weitergeben.',
+        'Fürs Scannen eingedampft: Die Bilder sind gröber, dafür passt die Karte in den QR-Code.',
+        'Diese Bilder passen auch stark verkleinert nicht in einen QR-Code – bitte den Link weitergeben.',
         [380,300,240]),{cls:'btn', html:'▣ QR'});
-      if(qk) qk.title='Teilen mit gröberen Hintergrundbildern, damit die Karte in einen QR-Code passt'; }
+      if(qk) qk.title='Teilen mit gröberen Bildern, damit die Karte in einen QR-Code passt'; }
   }
 }
 /* ---------- Teilen mit Hintergrundbild ----------
@@ -1006,19 +1059,25 @@ function bildKlein(im,kante,webp,guete){
 function bildHolen(url){ return new Promise(f=>{ const im=new Image(); im.onload=()=>f(im); im.onerror=()=>f(null); im.src=url; }); }
 async function paketBauen(stufen,platz,guete,meldungJa,meldungNein,ersatzStufen){
   const d=JSON.parse(JSON.stringify(D));
-  const namen=Object.keys(d.maps||{}).filter(k=>d.maps[k]&&d.maps[k].bg);
-  if(!namen.length) return {w:'lk', d:d};
+  /* Verkleinert werden die Hintergruende und die Bilder der Hilfekarten - jedes Bild, das
+     sonst ungerechnet in den Link ginge. */
+  const traeger=[];
+  Object.keys(d.maps||{}).forEach(k=>{ const m=d.maps[k]; if(!m) return;
+    if(m.bg) traeger.push({lies:()=>m.bg, setz:u=>{ m.bg=u; }});
+    (m.nodes||[]).forEach(nn=>akts(nn).forEach(aa=>{
+      if(aa&&aa.typ==='hilfe'&&aa.bild) traeger.push({lies:()=>aa.bild, setz:u=>{ aa.bild=u; }}); })); });
+  if(!traeger.length) return {w:'lk', d:d};
   const webp=kannWebp();
-  const bilder=await Promise.all(namen.map(k=>bildHolen(d.maps[k].bg)));
+  const bilder=await Promise.all(traeger.map(t=>bildHolen(t.lies())));
   for(const kante of stufen){
     const neu=bilder.map(im=>im?bildKlein(im,kante,webp,guete):'');
     if(neu.reduce((a,u)=>a+u.length,0)<=platz){
-      namen.forEach((k,i)=>{ d.maps[k].bg=neu[i]||''; });
+      traeger.forEach((t,i)=>t.setz(neu[i]||''));
       if(meldungJa) toast(meldungJa);
       return {w:'lk', d:d}; } }
   if(meldungNein) toast(meldungNein);
   if(ersatzStufen) return paketBauen(ersatzStufen,LINK_PLATZ,0.6,'','');
-  namen.forEach(k=>{ d.maps[k].bg=''; });
+  traeger.forEach(t=>t.setz(''));
   return {w:'lk', d:d}; }
 const shot=()=>TafelShot.rasterize($('wrap'),{exclude:'#bar,#bar2',pad:6});
 function fontBy(d){ D.fontSize=Math.max(10,Math.min(30,(D.fontSize||15)+d)); draw(); renderBar2(); sync(); }
@@ -1069,6 +1128,18 @@ $('bAnim').onclick=()=>{ D.anim=!D.anim; $('bAnim').classList.toggle('on',D.anim
 $('bTheme').onclick=()=>{ D.theme=((D.theme|0)+1)%THEMES.length; draw(); sync(); toast('Farbschema: '+TH().n); };
 $('bReset').onclick=()=>{ if(!confirm('Fortschritt aller Karten zurücksetzen?')) return;
   Object.values(D.maps).forEach(m=>m.nodes.forEach(n=>n.done=false)); draw(); renderBar2(); sync(); toast('Fortschritt zurückgesetzt'); };
+/* Bild fuer eine Hilfekarte: derselbe Weg wie beim Hintergrund, nur kleiner gerechnet. */
+let hilfeBildCb=null;
+function hilfeBild(cb){ hilfeBildCb=cb; $('hilfeFile').value=''; $('hilfeFile').click(); }
+$('hilfeFile').onchange=()=>{ const f=$('hilfeFile').files[0]; if(!f||!hilfeBildCb) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ const im=new Image();
+    im.onload=()=>{ const max=1000, sc=Math.min(1,max/Math.max(im.width,im.height));
+      const c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      const cb=hilfeBildCb; hilfeBildCb=null; cb(c.toDataURL('image/jpeg',0.78)); };
+    im.src=rd.result; };
+  rd.readAsDataURL(f); };
 $('bBg').onclick=()=>{ $('bgFile').value=''; $('bgFile').click(); };
 $('bgFile').onchange=()=>{ const f=$('bgFile').files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ const im=new Image();
