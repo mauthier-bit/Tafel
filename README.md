@@ -942,9 +942,13 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
     dem Einplanen der Noten, bis der Ton tatsächlich läuft. Das gilt auch für Gong, Applaus und
     Lärmampel. Der Knopf 🎂 neben einem Namen feiert jederzeit von Hand, auch bei
     ausgeschaltetem Schalter. Der **29. Februar** wird in Nicht-Schaltjahren am 28. gefeiert.
-  - **🏅 Ehrung.** Name (die Klassenliste schlägt vor), Anlass und der Knopf „Ehrung starten"
-    stehen **in einer Zeile**: Der Name erscheint groß auf der Tafel, begleitet von **Feuerwerk,
-    Konfetti und Applaus**.
+  - **🏅 Ehrung.** Name, eine **Auswahl „Aus der Klasse …"**, Anlass und der Knopf
+    „Ehrung starten" stehen **in einer Zeile**: Der Name erscheint groß auf der Tafel, begleitet
+    von **Feuerwerk, Konfetti und Applaus**. Die Auswahl (seit v1069) trägt den Namen mit einem
+    Tippen ein und springt danach auf den Kopfeintrag zurück; ist der Anlass noch leer, landet der
+    Schreibstrich gleich dort. Ohne Klassenliste ist sie ausgeblendet. Sie ersetzt nicht die
+    Vorschlagsliste am Namensfeld, sondern steht daneben – Safari zeigt eine `datalist` auf dem
+    iPad nicht zuverlässig.
   - **🎄 Adventskalender.** Eine Zeile mit zwei Knöpfen: **„⚙ Einstellungen"** öffnet ein
     eigenes Fenster, **„🎄 Öffnen"** holt das Werkzeug `advent.html` (siehe unten).
   - Im Fenster **„Adventskalender"** (kommt beim Öffnen **nach vorne**, auch wenn das Klassenfenster
