@@ -6070,14 +6070,36 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     (gemessen: Tafel neu geladen, Buffet und 2 Haken wieder da). **Einen Rückkanal gibt es nicht**,
     die Lehrkraft sieht die Haken der Schüler also nicht; das sagt auch die Hilfe im Werkzeug.
     In den Einstellungen setzt **Meinen Stand zurücksetzen** nur das eigene Gerät zurück.
-  - **Beispiele:** fünf fertige Buffets (Graphen quadratischer Funktionen 9, Brüche addieren 6,
-    Lineare Funktionen 8, Elektrischer Stromkreis 8, Pythagoras 9), jeweils mit Hinweiszeile an die
-    Klasse.
+  - **Beispiele:** sechs fertige Buffets (Graphen quadratischer Funktionen 9, Brüche addieren 6,
+    **Termumformungen 7**, Lineare Funktionen 8, Elektrischer Stromkreis 8, Pythagoras 9), jeweils
+    mit Hinweiszeile an die Klasse.
+  - **Neu · Speichern · Laden** (seit v1066) stehen links in der Bearbeiten-Zeile, sind also nur im
+    Bearbeiten-Modus da. **Neu** leert das Buffet **und vergibt eine neue `id`** – die Haken der
+    Klasse zum alten Buffet bleiben dort liegen und wandern nicht ins frische mit (gemessen:
+    Kennung wechselte, Rückgängig holt alle 19 Aufgaben zurück). **Speichern** legt
+    `{typ:'lernbuffet', d:zustand()}` als Datei ab, der Name kommt aus dem Titel
+    (`termumformungen-mathematik-7-2026-12-26.json`), **Laden** nimmt sie wieder an; eine fremde
+    Datei wird abgewiesen („Diese Datei enthält kein Lernbuffet"). Unterschied zu **Leeren**:
+    Das behält Titel und Kennung, räumt nur die Aufgaben weg.
+  - **Beispiel „Termumformungen (Mathematik 7)"** (seit v1066): die drei Übungsblätter des Nutzers
+    aus `M 07 Brainkick` in einem Buffet – 4 Pflicht (Blatt 1: Produkte, gleichartige Terme,
+    Klammern auflösen, gemischt), 9 zur Wahl (Blatt 2: drei Schwierigkeitsstufen, Terme aufstellen
+    und interpretieren) und 6 Zusatz (Blatt 3: Klammer mal Klammer, binomische Formeln anwenden und
+    erkennen, Vermischtes; dazu die Randplatten-Aufgabe). Jede Karte ist **ein Aufgabenblock des
+    Blattes** mit allen Teilaufgaben im Text; die Lösungen stehen auf den Blättern. Terme mit
+    Unicode-Hochzahlen und ½ ⅓ ⅔ ¼ ¾ – **⅑ (U+2151) bewusst nicht**, das fehlt in vielen
+    Systemschriften; dort steht `(1/9)x²`. Zwei Karten tragen den **Term-Umformer** als Aktivität
+    zur Selbstkontrolle. Alle Inhalte liegen in **LehrplanPLUS 7, Lernbereich 1 „Terme mit
+    Variablen"** (Ausmultiplizieren, Ausklammern, binomische Formeln) – auch das dritte Blatt.
+    **Ehrliche Grenze:** Mit 19 ausformulierten Aufgaben wird der geteilte Link 3448 Zeichen lang
+    und passt damit **in keinen QR-Code** (Grenze der QR-Norm, nicht unsere) – „Link kopieren".
   - **Aktivitäten** (seit v1065, vorher „Dazu"): Jede Aufgabe führt eine **Liste** von
     Aktivitäten – Aufbau und Bedienung wie bei einem Ort der Lernlandkarte (Auswahl, Textfeld,
     ✕, unten „+ Aktivität"). Möglich sind **Bild**, **Link**, **QR-Code zum Link**,
-    **Parabel zum Ablesen** und **jedes Werkzeug der Tafel** aus `OPEN_TOOLS` (50 Einträge in vier
-    Gruppen: Zur Aufgabe, Mathematik, Physik, Diverses). Mehrere je Aufgabe sind erlaubt, sie
+    **Parabel zum Ablesen** und **jedes Werkzeug der Tafel** aus `OPEN_TOOLS` (seit v1066
+    51 Einträge in vier Gruppen: Zur Aufgabe, Mathematik, Physik, Diverses; neu dabei der
+    **Term-Umformer**, der dafür auch in `OPEN_TOOLS` in `index.html` und in `AKT` der
+    Lernlandkarte steht). Mehrere je Aufgabe sind erlaubt, sie
     erscheinen in der Reihenfolge der Liste; jede Parabel deckt ihre Lösung für sich auf.
     Der Werkzeugknopf öffnet das Werkzeug **auf der Tafel** als eigenes Objekt
     (`embed-open`, geprüft: 7 → 8 Rahmen) und **allein geöffnet** in einem neuen Fenster; es
