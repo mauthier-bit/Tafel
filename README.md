@@ -2604,6 +2604,25 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   antippen deckt auf), Hintergrund **Kork/Hell/Tafelgrün**, **↶** Rückgängig, **A−/A+** und Schrift im
   Kontextmenü, **🖼 Tafel / 📋 Kopieren** als Bild. Hinweis: Die Pinnwand liegt nur auf diesem iPad – Schüler
   können nicht von eigenen Geräten aus Karten hinzufügen.
+  - **Material an einer Karte** (seit v1070): im Kartenfenster unter **Bild** eine Zeile
+    **Material** – eine Datei oder eine Adresse je Karte, wie im Lernbuffet und in der Lernlandkarte.
+    Zur Wahl stehen **Datei** (wird im Tafelobjekt mitgespeichert) oder **Adresse**; ein Umschalter
+    wechselt zwischen beidem, beim Wechsel auf Adresse wird die Datei entfernt (sie läge sonst
+    weiter im Projekt). Erkannt werden **Bild, Audio, Video, PDF, GeoGebra (.ggb)** und
+    **sonstige Dateien** – Bild, Ton und Film erscheinen gleich zum Ansehen bzw. Abspielen, PDF und
+    Adressen öffnen sich in einem neuen Fenster, alles andere lädt zum Sichern herunter.
+    **Grenzen:** 2 MB je Datei, 8 MB je Objekt – nicht wegen des QR-Codes, sondern weil die Tafel
+    das ganze Projekt bei jeder Änderung neu schreibt; ein großes Video machte jeden Strich zäh.
+    Größeres gehört als Adresse hierher. **Beim Teilen** gehen Adressen immer mit, Bilder
+    verkleinert, angehängte Dateien **nicht** – der Eintrag bleibt stehen und sagt „liegt auf der
+    Tafel", damit die Klasse weiß, dass es dazu Material gibt.
+    Eingebettet wird nur, was als Bild, Ton, Film, PDF oder ZIP (davon ist .ggb eine Form) erkannt
+    wird; eine mitgeschickte HTML-Datei wird verworfen, sonst könnte ein geteilter Link fremden
+    Code mitbringen. Das Datenmodell (`{typ:'material', art, quelle:'datei'|'link', daten|url}`)
+    ist auf einen **eigenen Webserver** hin gebaut: Dann lädt das Anhängen hoch und speichert nur
+    noch die Adresse – an Anzeige und Daten ändert sich nichts, alte eingebettete Dateien laufen weiter.
+    Auf der Bedienleiste von Ton und Film wird die Karte **nicht gezogen**, sonst ließe sich nichts
+    abspielen.
   - **Teilen mit Fotos**: Die Kartenfotos liegen mit 800 px im Projekt und gingen früher ungefragt
     in voller Größe in den Link. Jetzt werden sie **erst beim Teilen klein gerechnet** (gemessen:
     drei Fotos 231 KB → 48 KB), und **▣ QR** dampft sie für einen QR-Code weiter ein – das reicht
@@ -6101,7 +6120,7 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     und passt damit **in keinen QR-Code** (Grenze der QR-Norm, nicht unsere) – „Link kopieren".
   - **Aktivitäten** (seit v1065, vorher „Dazu"): Jede Aufgabe führt eine **Liste** von
     Aktivitäten – Aufbau und Bedienung wie bei einem Ort der Lernlandkarte (Auswahl, Textfeld,
-    ✕, unten „+ Aktivität"). Möglich sind **Hilfekarte**, **Bild**, **Link**, **QR-Code zum Link**,
+    ✕, unten „+ Aktivität"). Möglich sind **Hilfekarte**, **Material**, **Bild**, **Link**, **QR-Code zum Link**,
     **Parabel zum Ablesen** und **jedes Werkzeug der Tafel** aus `OPEN_TOOLS` (seit v1066
     51 Einträge in vier Gruppen: Zur Aufgabe, Mathematik, Physik, Diverses; neu dabei der
     **Term-Umformer**, der dafür auch in `OPEN_TOOLS` in `index.html` und in `AKT` der
@@ -6113,6 +6132,23 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     übernommen – kommt dort ein Werkzeug hinzu, gehört es auch hierher.
     Daten: `a.akt=[{typ,…}]`; alte Zustände mit `a.g` (v1062) oder `a.anh` (v1064) werden beim
     Laden umgeschrieben, geteilte Links von damals gehen also weiter auf.
+  - **Material** (seit v1070, ebenso in Lernlandkarte und Pinnwand): hängt einer Aufgabe eine
+    Datei oder eine Adresse an – Arbeitsblatt, Foto, Sprachaufnahme, Erklärfilm, GeoGebra-Datei.
+    Zur Wahl stehen **Datei** (wird im Tafelobjekt mitgespeichert) oder **Adresse**; ein Umschalter
+    wechselt zwischen beidem, beim Wechsel auf Adresse wird die Datei entfernt (sie läge sonst
+    weiter im Projekt). Erkannt werden **Bild, Audio, Video, PDF, GeoGebra (.ggb)** und
+    **sonstige Dateien** – Bild, Ton und Film erscheinen gleich zum Ansehen bzw. Abspielen, PDF und
+    Adressen öffnen sich in einem neuen Fenster, alles andere lädt zum Sichern herunter.
+    **Grenzen:** 2 MB je Datei, 8 MB je Objekt – nicht wegen des QR-Codes, sondern weil die Tafel
+    das ganze Projekt bei jeder Änderung neu schreibt; ein großes Video machte jeden Strich zäh.
+    Größeres gehört als Adresse hierher. **Beim Teilen** gehen Adressen immer mit, Bilder
+    verkleinert, angehängte Dateien **nicht** – der Eintrag bleibt stehen und sagt „liegt auf der
+    Tafel", damit die Klasse weiß, dass es dazu Material gibt.
+    Eingebettet wird nur, was als Bild, Ton, Film, PDF oder ZIP (davon ist .ggb eine Form) erkannt
+    wird; eine mitgeschickte HTML-Datei wird verworfen, sonst könnte ein geteilter Link fremden
+    Code mitbringen. Das Datenmodell (`{typ:'material', art, quelle:'datei'|'link', daten|url}`)
+    ist auf einen **eigenen Webserver** hin gebaut: Dann lädt das Anhängen hoch und speichert nur
+    noch die Adresse – an Anzeige und Daten ändert sich nichts, alte eingebettete Dateien laufen weiter.
   - **Hilfekarten** (seit v1068, auch in der Lernlandkarte): eine Art Aktivität, die **verdeckt**
     bleibt, bis die Schülerin sie antippt – gestufte Hilfe statt Lösungsblatt. Mehrere an einer
     Aufgabe werden von selbst zu **Hilfe 1, Hilfe 2, Hilfe 3** (bei nur einer steht schlicht
@@ -6167,6 +6203,25 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     für einen QR-Code weiter ein, soweit es die Vorlage hergibt. Seit v1068 gilt das auch für die
     **Bilder der Hilfekarten**: `paketBauen` sammelt jedes Bild der Karte ein, nicht mehr nur die
     Hintergründe (gemessen: zwei Bilder à 76 KB → Link 10 022 Zeichen statt rund 200 000).
+  - **Material an den Orten** (seit v1070): dieselbe Art Aktivität wie im Lernbuffet – eine Datei
+    oder eine Adresse am Ort. Sie steht im Fenster des Ortes über den Werkzeugknöpfen.
+    Zur Wahl stehen **Datei** (wird im Tafelobjekt mitgespeichert) oder **Adresse**; ein Umschalter
+    wechselt zwischen beidem, beim Wechsel auf Adresse wird die Datei entfernt (sie läge sonst
+    weiter im Projekt). Erkannt werden **Bild, Audio, Video, PDF, GeoGebra (.ggb)** und
+    **sonstige Dateien** – Bild, Ton und Film erscheinen gleich zum Ansehen bzw. Abspielen, PDF und
+    Adressen öffnen sich in einem neuen Fenster, alles andere lädt zum Sichern herunter.
+    **Grenzen:** 2 MB je Datei, 8 MB je Objekt – nicht wegen des QR-Codes, sondern weil die Tafel
+    das ganze Projekt bei jeder Änderung neu schreibt; ein großes Video machte jeden Strich zäh.
+    Größeres gehört als Adresse hierher. **Beim Teilen** gehen Adressen immer mit, Bilder
+    verkleinert, angehängte Dateien **nicht** – der Eintrag bleibt stehen und sagt „liegt auf der
+    Tafel", damit die Klasse weiß, dass es dazu Material gibt.
+    Eingebettet wird nur, was als Bild, Ton, Film, PDF oder ZIP (davon ist .ggb eine Form) erkannt
+    wird; eine mitgeschickte HTML-Datei wird verworfen, sonst könnte ein geteilter Link fremden
+    Code mitbringen. Das Datenmodell (`{typ:'material', art, quelle:'datei'|'link', daten|url}`)
+    ist auf einen **eigenen Webserver** hin gebaut: Dann lädt das Anhängen hoch und speichert nur
+    noch die Adresse – an Anzeige und Daten ändert sich nichts, alte eingebettete Dateien laufen weiter.
+    Das bisherige **„Datei einfügen"** bleibt daneben bestehen: Es hängt nichts an, sondern öffnet
+    den Einfüge-Dialog der Tafel – nützlich am Beamer, aber in der geteilten Fassung wirkungslos.
   - **Hilfekarten an den Orten** (seit v1068): wie im Lernbuffet – verdeckter Hinweis, der erst auf
     Antippen erscheint, mehrere werden **Hilfe 1, Hilfe 2, Hilfe 3**. Sie stehen nicht im
     Aufgabentext des Fensters, sondern als eigene Knöpfe darüber; ein Bild darf dazu (1000 px,

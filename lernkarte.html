@@ -84,6 +84,19 @@
   #panel #pBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
   /* Hilfekarte: verdeckt, bis sie jemand braucht */
   #pHilfe{margin:0 0 10px;display:flex;flex-direction:column;gap:6px;}
+  /* Material am Ort */
+  #pMat{margin:0 0 10px;display:flex;flex-direction:column;gap:8px;}
+  #pMat audio,#pMat video{display:block;width:100%;border-radius:9px;}
+  #pMat video{background:#000;}
+  #pMat img{display:block;width:100%;height:auto;border-radius:9px;}
+  a.matA{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;text-decoration:none;
+      color:#1f2430;border:1px solid #cfd6e0;background:#fff;border-radius:9px;padding:6px 11px;
+      font:inherit;font-weight:600;}
+  a.matA:active{background:#eef2f8;}
+  .matA .gr{font-weight:400;color:#6b7280;font-size:.9em;}
+  .matFehlt{color:#6b7280;}
+  .matBeschr{color:#475569;font-size:.95em;}
+  .matZeile{display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%;}
   #pHilfe button{border-color:#fcd34d;background:#fffbeb;color:#92400e;align-self:flex-start;}
   .hilfeT{padding:8px 11px;border-radius:11px;background:#fffbeb;border:1px solid #fde68a;
       color:#3f3214;white-space:pre-wrap;line-height:1.45;margin-top:5px;}
@@ -345,7 +358,7 @@
   <div id="pfadBar" hidden></div>
   <div id="mitte">
   <div id="cvbox"><canvas id="cv"></canvas><div id="crumbs"></div><div id="hint"></div>
-    <div id="panel" hidden><h3 id="pTitel"></h3><p id="pText"></p><div id="pHilfe"></div><div id="pBtns"></div></div>
+    <div id="panel" hidden><h3 id="pTitel"></h3><p id="pText"></p><div id="pHilfe"></div><div id="pMat"></div><div id="pBtns"></div></div>
     <div id="aktBox" hidden><h3 id="abTitel"></h3><div id="abListe"></div>
       <div id="abFoot"><button id="abAdd" class="pri">+ Aktivität</button><span class="grow"></span><button id="abOk">fertig</button></div></div>
     <div id="toolBox" hidden><div id="tbHead"><b id="tbTitel"></b><button id="tbClose" title="Schließen">✕</button></div><iframe id="tbFrame"></iframe></div></div>
@@ -380,7 +393,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const AKT=[
   ['Aufgabe / Hinweis', [['text','Text am Ort','',''],
                          ['hilfe','Hilfekarte (verdeckt)','','']]],
-  ['Dokument',          [['insert','Datei einfügen (PDF, Bild, Video)','','']]],
+  ['Dokument',          [['material','Material (Datei oder Adresse)','',''],
+                         ['insert','Datei einfügen (PDF, Bild, Video)','','']]],
   ['Mathe & Physik',    [['tool','Term-Umformer','terme','terme-rechner.html'],
                          ['tool','Gleichungslöser','gleichung','gleichung.html'],
                          ['tool','Funktionsplotter','plotter','plotter.html'],
@@ -413,9 +427,84 @@ const AKT=[
 ];
 const akts=n=>Array.isArray(n.akts)?n.akts:(n.akt?[n.akt]:[]);      /* ältere Karten hatten nur eine */
 const setAkts=(n,arr)=>{ n.akts=arr; delete n.akt; };
+/* ---------- Material: eine Datei am Stueck oder eine Adresse ----------
+   Wie im Lernbuffet. Eine eingebettete Datei liegt im Tafelobjekt und wird bei jedem
+   Speichern mitgeschrieben - daher die Obergrenzen. Eine Adresse kostet nichts und ist
+   der Weg, den ein eigener Webserver spaeter nimmt. */
+const MAT_DATEI=2*1024*1024, MAT_SUMME=8*1024*1024;
+const MAT_ARTEN={bild:'Bild', audio:'Audio', video:'Video', pdf:'PDF', ggb:'GeoGebra', datei:'Datei'};
+const MAT_ZEICHEN={bild:'\ud83d\uddbc\ufe0f', audio:'\ud83d\udd0a', video:'\ud83c\udfac', pdf:'\ud83d\udcc4',
+                   ggb:'\ud83d\udcd0', datei:'\ud83d\udcce'};
+/* data:text/html waere eine fremde Seite im eigenen Fenster - eine geteilte Karte koennte
+   sonst Schadcode mitbringen. Nur diese Datenarten duerfen eingebettet sein. */
+const MAT_MIME=/^data:(image\/[\w.+-]+|audio\/[\w.+-]+|video\/[\w.+-]+|application\/pdf|application\/zip|application\/octet-stream);base64,[A-Za-z0-9+/=]+$/;
+function matAdr(u){ u=String(u||'').trim(); if(!u) return '';
+  if(/^https?:\/\//i.test(u)) return u;
+  if(/^[\w.-]+\.[a-z]{2,}([\/?#]|$)/i.test(u)) return 'https://'+u;
+  return ''; }
+function matArt(name,mime){
+  const n=String(name||'').toLowerCase(), m=String(mime||'').toLowerCase();
+  if(/\.ggb$/.test(n)) return 'ggb';
+  if(m.indexOf('image/')===0||/\.(png|jpe?g|gif|webp|svg|heic)$/.test(n)) return 'bild';
+  if(m.indexOf('audio/')===0||/\.(mp3|m4a|wav|aac|ogg|caf)$/.test(n)) return 'audio';
+  if(m.indexOf('video/')===0||/\.(mp4|mov|m4v|webm)$/.test(n)) return 'video';
+  if(m==='application/pdf'||/\.pdf$/.test(n)) return 'pdf';
+  return 'datei'; }
+function matGroesse(n){ n=n|0;
+  if(n<1024) return n+' B';
+  if(n<1024*1024) return (n/1024).toFixed(0).replace('.',',')+' KB';
+  return (n/1048576).toFixed(1).replace('.',',')+' MB'; }
+function matBelegt(ausser){ let n=0;
+  Object.keys(D.maps||{}).forEach(k=>(D.maps[k].nodes||[]).forEach(nn=>akts(nn).forEach(x=>{
+    if(x!==ausser&&x&&x.typ==='material'&&x.daten) n+=x.daten.length; })));
+  return n; }
+const matBlob=new WeakMap();
+/* Safari oeffnet eine data:-Adresse nicht - ueber einen Blob geht es. Einmal je Material. */
+function matAdresse(x){
+  if(x.quelle==='link') return matAdr(x.url);
+  if(!x.daten||!MAT_MIME.test(x.daten)) return '';
+  let u=matBlob.get(x); if(u) return u;
+  try{
+    const teil=x.daten.split(',');
+    const mime=(teil[0].match(/^data:([^;]+)/)||[])[1]||'application/octet-stream';
+    const roh=atob(teil[1]||''), arr=new Uint8Array(roh.length);
+    for(let i=0;i<roh.length;i++) arr[i]=roh.charCodeAt(i);
+    u=URL.createObjectURL(new Blob([arr],{type:mime}));
+    matBlob.set(x,u); return u;
+  }catch(e){ return ''; }
+}
+const matName=x=>String((x&&(x.text||x.name))||'Material');
+/* Eine Datei anhaengen. Bilder werden klein gerechnet, alles andere bleibt, wie es ist. */
+function matWaehlen(x,fertig){
+  const inp=document.createElement('input'); inp.type='file';
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return;
+    const art=matArt(f.name,f.type);
+    if(art!=='bild'&&f.size>MAT_DATEI){
+      toast('Die Datei ist '+matGroesse(f.size)+' gro\u00df \u2013 h\u00f6chstens '+matGroesse(MAT_DATEI)+
+            ' gehen mit. Gr\u00f6\u00dferes besser als Adresse anh\u00e4ngen.'); return; }
+    const fertigMit=u=>{
+      if(!u){ toast('Die Datei liess sich nicht lesen.'); return; }
+      if(matBelegt(x)+u.length>MAT_SUMME){
+        toast('Mehr als '+matGroesse(MAT_SUMME)+' Material bremst das Speichern der Tafel. '+
+              'Bitte etwas entfernen oder als Adresse anh\u00e4ngen.'); return; }
+      x.quelle='datei'; x.daten=u; x.name=f.name; x.art=art;
+      x.gr=(art==='bild')?Math.round(u.length*0.75):f.size;
+      matBlob.delete(x); fertig(); };
+    const r=new FileReader();
+    r.onerror=()=>toast('Die Datei liess sich nicht lesen.');
+    if(art==='bild'){
+      r.onload=()=>{ const im=new Image();
+        im.onload=()=>fertigMit(bildKlein(im,1200,kannWebp(),0.82));
+        im.onerror=()=>fertigMit(String(r.result||''));
+        im.src=r.result; };
+    } else r.onload=()=>fertigMit(String(r.result||''));
+    r.readAsDataURL(f); };
+  inp.click();
+}
 const aktName=a=>{ if(!a) return 'keine';
   if(a.typ==='text') return 'Text am Ort';
   if(a.typ==='hilfe') return 'Hilfekarte';
+  if(a.typ==='material') return 'Material';
   if(a.typ==='insert') return 'Datei einfügen';
   for(const [,items] of AKT) for(const it of items) if(it[2]===a.etype) return it[1];
   return a.label||'Werkzeug'; };
@@ -921,7 +1010,45 @@ function renderAktBox(){
     ti.oninput=()=>{ a.text=ti.value; setAkts(n,liste); sync(); };
     const x=document.createElement('button'); x.textContent='✕'; x.title='Aktivität entfernen';
     x.onclick=()=>{ pushUndo(); liste.splice(idx,1); setAkts(n,liste); renderAktBox(); renderBar2(); draw(); sync(); };
-    if(a.typ==='hilfe'){
+    if(a.typ==='material'){
+      if(!a.quelle) a.quelle='datei';
+      ti.placeholder='Name (sonst der Dateiname)';
+      z.append(sel,ti,x); box.appendChild(z);
+      const bear=document.createElement('div'); bear.className='hilfeBearb';
+      const zl=document.createElement('div'); zl.className='matZeile';
+      const kb=document.createElement('button'); kb.textContent='Datei wählen';
+      const um=document.createElement('button');
+      const weg=document.createElement('button'); weg.textContent='entfernen';
+      const hin=document.createElement('span'); hin.style.color='#6b7280'; hin.style.fontSize='12.5px';
+      const ad=document.createElement('input'); ad.type='text';
+      ad.placeholder='z. B. www.geogebra.org/m/abc oder die Adresse einer Datei';
+      ad.value=a.url||'';
+      ad.oninput=()=>{ a.url=ad.value; setAkts(n,liste); sync(); };
+      const zeig=()=>{
+        const link=a.quelle==='link';
+        kb.hidden=link; ad.hidden=!link;
+        um.textContent=link?'Datei statt Adresse':'Adresse statt Datei';
+        weg.hidden=!(a.daten||(link&&a.url));
+        const frei=MAT_SUMME-matBelegt(null);
+        hin.textContent=link?'Die Adresse geht beim Teilen mit.'
+          :(a.daten?((MAT_ZEICHEN[a.art]||'')+' '+MAT_ARTEN[a.art]+' · '+(a.name||'')+' · '+matGroesse(a.gr)
+                     +' · noch '+matGroesse(Math.max(0,frei))+' frei')
+                   :'noch keine Datei – höchstens '+matGroesse(MAT_DATEI)+' je Datei'); };
+      kb.onclick=()=>matWaehlen(a,()=>{ pushUndo(); setAkts(n,liste); zeig(); sync(); });
+      um.onclick=()=>{
+        if(a.quelle==='link') a.quelle='datei';
+        else { a.quelle='link';
+          /* Die Datei wuerde sonst weiter im Tafelobjekt liegen und bei jedem Speichern
+             mitgeschrieben, obwohl der Ort die Adresse nutzt. */
+          if(a.daten){ pushUndo(); delete a.daten; delete a.gr; matBlob.delete(a); toast('Die angehängte Datei wurde entfernt.'); } }
+        setAkts(n,liste); zeig(); sync(); };
+      weg.onclick=()=>{ pushUndo();
+        if(a.quelle==='link'){ a.url=''; ad.value=''; }
+        else { delete a.daten; delete a.gr; a.name=''; matBlob.delete(a); }
+        setAkts(n,liste); zeig(); sync(); };
+      zl.append(kb,um,weg,hin); bear.append(zl,ad); box.appendChild(bear); zeig();
+
+    } else if(a.typ==='hilfe'){
       /* Eine Hilfekarte traegt einen ganzen Hinweis - dafuer ist die Zeile zu eng. */
       ti.hidden=true;
       z.append(sel,ti,x); box.appendChild(z);
@@ -952,7 +1079,7 @@ function schliessePanel(){ $('panel').hidden=true; $('aktBox').hidden=true; aktN
 function zeigePanel(n){
   const p=$('panel'), aa=akts(n);
   $('pTitel').textContent=n.t||'Ort';
-  $('pText').textContent=aa.filter(a=>a.typ!=='hilfe').map(a=>a.typ==='text'?(a.text||'—')
+  $('pText').textContent=aa.filter(a=>a.typ!=='hilfe'&&a.typ!=='material').map(a=>a.typ==='text'?(a.text||'—')
       :((a.text?a.text+' – ':'')+(a.typ==='tool'?aktName(a):'Dokument einfügen (PDF, Bild, Video)'))).join('\n');
   /* Hilfekarten bleiben verdeckt, bis jemand sie antippt - mehrere werden Hilfe 1, 2, 3.
      Was offen ist, gehoert dem Blick des Augenblicks: beim naechsten Oeffnen ist es wieder zu. */
@@ -974,6 +1101,36 @@ function zeigePanel(n){
     bn.onclick=()=>{ auf=!auf; male(); };
     male(); w.appendChild(bn); w.appendChild(tx); hb.appendChild(w);
   });
+  /* Material: Bild, Ton und Film gleich zum Ansehen, alles andere als Knopf. */
+  const mb=$('pMat'); mb.innerHTML='';
+  aa.filter(a=>a&&a.typ==='material').forEach(a=>{
+    const u=matAdresse(a), nm=matName(a);
+    const w=document.createElement('div');
+    if(!u){
+      const h=document.createElement('div'); h.className='matFehlt';
+      h.textContent=(MAT_ZEICHEN[a.art]||'')+' '+nm+' – liegt auf der Tafel';
+      w.appendChild(h);
+    } else if(a.art==='bild'){
+      const c=document.createElement('div'); c.className='matBeschr'; c.textContent=nm;
+      const im=document.createElement('img'); im.src=u; im.alt=nm;
+      w.appendChild(c); w.appendChild(im);
+    } else if(a.art==='audio'||a.art==='video'){
+      const c=document.createElement('div'); c.className='matBeschr'; c.textContent=nm;
+      const m=document.createElement(a.art==='audio'?'audio':'video');
+      m.controls=true; m.preload='metadata'; m.src=u;
+      if(a.art==='video') m.setAttribute('playsinline','');
+      w.appendChild(c); w.appendChild(m);
+    } else {
+      /* Ein echter Link statt eines Knopfes: so zaehlt der Tipp als Nutzergeste. */
+      const a2=document.createElement('a'); a2.className='matA'; a2.href=u;
+      if(a.art==='pdf'||a.quelle==='link'){ a2.target='_blank'; a2.rel='noopener'; }
+      else a2.download=(a.name||nm);
+      const nmS=document.createElement('span'); nmS.textContent=(MAT_ZEICHEN[a.art]||'')+' '+nm;
+      a2.appendChild(nmS);
+      if(a.gr){ const g=document.createElement('span'); g.className='gr'; g.textContent=matGroesse(a.gr); a2.appendChild(g); }
+      w.appendChild(a2);
+    }
+    mb.appendChild(w); });
   const box=$('pBtns'); box.innerHTML='';
   const mk=(t,cls,fn)=>{ const b=document.createElement('button'); b.textContent=t; if(cls) b.className=cls; b.onclick=fn; box.appendChild(b); };
   aa.forEach(a=>{ if(a.typ==='tool') mk('▸ '+aktName(a),'pri',()=>oeffneAktivitaet(a));
@@ -1061,11 +1218,20 @@ async function paketBauen(stufen,platz,guete,meldungJa,meldungNein,ersatzStufen)
   const d=JSON.parse(JSON.stringify(D));
   /* Verkleinert werden die Hintergruende und die Bilder der Hilfekarten - jedes Bild, das
      sonst ungerechnet in den Link ginge. */
+  /* Angehaengte Dateien gehen nicht mit: ein Video oder PDF sprengt jeden Link. Der Eintrag
+     bleibt stehen, damit die Klasse sieht, dass es dazu Material gibt. Adressen gehen immer mit. */
+  let dateienWeg=0;
+  Object.keys(d.maps||{}).forEach(k=>(d.maps[k].nodes||[]).forEach(nn=>akts(nn).forEach(aa=>{
+    if(aa&&aa.typ==='material'&&aa.quelle==='datei'&&aa.daten&&aa.art!=='bild'){ delete aa.daten; dateienWeg++; } })));
+  if(dateienWeg) toast(dateienWeg===1?'Die angehängte Datei bleibt auf der Tafel – im Link geht nur der Hinweis mit.'
+                                     :('Die '+dateienWeg+' angehängten Dateien bleiben auf der Tafel – im Link geht nur der Hinweis mit.'));
   const traeger=[];
   Object.keys(d.maps||{}).forEach(k=>{ const m=d.maps[k]; if(!m) return;
     if(m.bg) traeger.push({lies:()=>m.bg, setz:u=>{ m.bg=u; }});
     (m.nodes||[]).forEach(nn=>akts(nn).forEach(aa=>{
-      if(aa&&aa.typ==='hilfe'&&aa.bild) traeger.push({lies:()=>aa.bild, setz:u=>{ aa.bild=u; }}); })); });
+      if(aa&&aa.typ==='hilfe'&&aa.bild) traeger.push({lies:()=>aa.bild, setz:u=>{ aa.bild=u; }});
+      else if(aa&&aa.typ==='material'&&aa.art==='bild'&&aa.daten)
+        traeger.push({lies:()=>aa.daten, setz:u=>{ if(u) aa.daten=u; else delete aa.daten; }}); })); });
   if(!traeger.length) return {w:'lk', d:d};
   const webp=kannWebp();
   const bilder=await Promise.all(traeger.map(t=>bildHolen(t.lies())));

@@ -179,6 +179,16 @@
   .akZeile input[type=text]{flex:1 1 60px;min-width:60px;}
   .akZeile .btn{flex:0 0 auto;}
   .akExtra{margin-top:7px;}
+  /* Material an der Aufgabe */
+  .anhMat{margin:7px 0 0;}
+  .anhMat audio,.anhMat video{display:block;width:100%;max-width:520px;border-radius:9px;}
+  .anhMat video{background:#000;}
+  a.matA{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:#1f2430;
+      border:1px solid #cfd6e0;background:#fff;border-radius:11px;padding:8px 12px;font-weight:600;}
+  a.matA:active{background:#eef2f8;}
+  .matA .gr{font-weight:400;color:#6b7280;font-size:.9em;}
+  .matFehlt{display:inline-flex;align-items:center;gap:7px;color:#6b7280;padding:4px 0;}
+  .matZeile{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 
   /* ---------- Einstellungen ---------- */
   #setWrap{position:relative;}
@@ -527,6 +537,7 @@ function adresse(u){                       /* nur http(s) - javascript: aus eine
    Kommt dort ein Werkzeug hinzu, gehoert es auch hierher.                                   */
 const AKT=[
   ['Zur Aufgabe', [['hilfe','Hilfekarte (verdeckt)','',''],
+                   ['material','Material (Datei oder Adresse)','',''],
                    ['bild','Bild','',''],
                    ['link','Link','',''],
                    ['qr','QR-Code zum Link','',''],
@@ -587,6 +598,59 @@ AKT.forEach(([grp,items])=>items.forEach(([typ,name,et,src])=>{
 const aktName=x=>!x?'':(x.typ==='tool'?((WERKZEUG[x.src]||{}).name||'Werkzeug'):(AKTNAME[x.typ]||''));
 const aktListe=a=>Array.isArray(a.akt)?a.akt:[];
 
+/* ---------- Material: eine Datei am Stueck oder eine Adresse ----------
+   Eine eingebettete Datei liegt als data:-Adresse im Tafelobjekt und wird beim Speichern
+   jedes Mal mitgeschrieben - deshalb die Obergrenzen. Eine Adresse kostet nichts und ist
+   der Weg, den ein eigener Webserver spaeter nimmt: dann wird beim Anhaengen hochgeladen
+   und nur noch die Adresse gespeichert. Am Datenmodell aendert das nichts. */
+const MAT_DATEI=2*1024*1024;        /* eine Datei: 2 MB */
+const MAT_SUMME=8*1024*1024;        /* alle Dateien eines Buffets zusammen: 8 MB */
+const MAT_ARTEN={bild:'Bild', audio:'Audio', video:'Video', pdf:'PDF', ggb:'GeoGebra', datei:'Datei'};
+const MAT_ZEICHEN={bild:'\ud83d\uddbc\ufe0f', audio:'\ud83d\udd0a', video:'\ud83c\udfac', pdf:'\ud83d\udcc4',
+                   ggb:'\ud83d\udcd0', datei:'\ud83d\udcce'};
+/* Nur diese Datenarten duerfen eingebettet werden. data:text/html waere eine fremde Seite
+   im eigenen Fenster - ein geteiltes Buffet koennte sonst Schadcode mitbringen. */
+const MAT_MIME=/^data:(image\/[\w.+-]+|audio\/[\w.+-]+|video\/[\w.+-]+|application\/pdf|application\/zip|application\/octet-stream);base64,[A-Za-z0-9+/=]+$/;
+function matArt(name,mime){
+  const n=String(name||'').toLowerCase(), m=String(mime||'').toLowerCase();
+  if(/\.ggb$/.test(n)) return 'ggb';
+  if(m.indexOf('image/')===0||/\.(png|jpe?g|gif|webp|svg|heic)$/.test(n)) return 'bild';
+  if(m.indexOf('audio/')===0||/\.(mp3|m4a|wav|aac|ogg|caf)$/.test(n)) return 'audio';
+  if(m.indexOf('video/')===0||/\.(mp4|mov|m4v|webm)$/.test(n)) return 'video';
+  if(m==='application/pdf'||/\.pdf$/.test(n)) return 'pdf';
+  return 'datei';
+}
+function matGroesse(n){
+  n=n|0;
+  if(n<1024) return n+' B';
+  if(n<1024*1024) return (n/1024).toFixed(0).replace('.',',')+' KB';
+  return (n/1048576).toFixed(1).replace('.',',')+' MB';
+}
+/* Wie viel Platz die schon angehaengten Dateien belegen (ohne die eine, die gerade ersetzt wird) */
+function matBelegt(ausser){
+  let n=0;
+  (D.aufg||[]).forEach(a=>aktListe(a).forEach(x=>{
+    if(x!==ausser&&x&&x.typ==='material'&&x.daten) n+=x.daten.length; }));
+  return n;
+}
+const matBlob=new WeakMap();
+/* Safari oeffnet eine data:-Adresse nicht - ueber einen Blob geht es. Einmal je Material. */
+function matAdresse(x){
+  if(x.quelle==='link') return adresse(x.url);
+  if(!x.daten) return '';
+  let u=matBlob.get(x);
+  if(u) return u;
+  try{
+    const teil=x.daten.split(',');
+    const mime=(teil[0].match(/^data:([^;]+)/)||[])[1]||'application/octet-stream';
+    const roh=atob(teil[1]||''), arr=new Uint8Array(roh.length);
+    for(let i=0;i<roh.length;i++) arr[i]=roh.charCodeAt(i);
+    u=URL.createObjectURL(new Blob([arr],{type:mime}));
+    matBlob.set(x,u); return u;
+  }catch(e){ return x.daten; }
+}
+const matName=x=>String((x&&(x.text||x.name))||'Material');
+
 function aktPruef(x){
   if(!x||typeof x!=='object') return null;
   /* Eine Hilfekarte traegt einen ganzen Hinweis, keine Beschriftung - sie darf laenger sein. */
@@ -595,6 +659,14 @@ function aktPruef(x){
     const bi=(typeof x.bild==='string'&&/^data:image\//.test(x.bild))?x.bild:'';
     if(!t.trim()&&!bi) return null;
     const o={typ:'hilfe', text:t}; if(bi) o.bild=bi; return o; }
+  if(x.typ==='material'){
+    const art=MAT_ARTEN[x.art]?x.art:'datei';
+    const nm=String(x.name||'').slice(0,120);
+    if(x.quelle==='link'){ const u=adresse(x.url); return u?{typ:'material',art:art,quelle:'link',url:u,name:nm,text:t}:null; }
+    const o={typ:'material', art:art, quelle:'datei', name:nm, text:t, gr:Math.max(0,x.gr|0)};
+    if(typeof x.daten==='string'&&MAT_MIME.test(x.daten)) o.daten=x.daten;
+    else if(!nm) return null;                      /* weder Datei noch Name: nichts zu zeigen */
+    return o; }
   if(x.typ==='bild') return (typeof x.bild==='string'&&/^data:image\//.test(x.bild))?{typ:'bild',bild:x.bild,text:t}:null;
   if(x.typ==='link'||x.typ==='qr'){ const u=adresse(x.u); return u?{typ:x.typ,u:u,text:t}:null; }
   if(x.typ==='parabel'){ const g=parPruef(x.g); return g?{typ:'parabel',g:g,text:t}:null; }
@@ -644,6 +716,34 @@ function bildKlein(im,kante,webp,guete){
   g.drawImage(im,0,0,c.width,c.height);
   try{ return webp?c.toDataURL('image/webp',guete):c.toDataURL('image/jpeg',guete); }catch(e){ return ''; } }
 function bildHolen(url){ return new Promise(f=>{ const im=new Image(); im.onload=()=>f(im); im.onerror=()=>f(null); im.src=url; }); }
+/* Eine Datei anhaengen. Bilder werden wie ueberall klein gerechnet, alles andere bleibt,
+   wie es ist - deshalb die Obergrenze. Zu Grosses gehoert als Adresse hierher. */
+function matWaehlen(x,fertig){
+  const inp=document.createElement('input'); inp.type='file';
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return;
+    const art=matArt(f.name,f.type);
+    if(art!=='bild'&&f.size>MAT_DATEI){
+      toast('Die Datei ist '+matGroesse(f.size)+' gro\u00df \u2013 h\u00f6chstens '+matGroesse(MAT_DATEI)+
+            ' gehen mit. Gr\u00f6\u00dferes besser als Adresse anh\u00e4ngen.'); return; }
+    const fertigMit=u=>{
+      if(!u){ toast('Die Datei liess sich nicht lesen.'); return; }
+      if(matBelegt(x)+u.length>MAT_SUMME){
+        toast('Mehr als '+matGroesse(MAT_SUMME)+' Material bremst das Speichern der Tafel. '+
+              'Bitte etwas entfernen oder als Adresse anh\u00e4ngen.'); return; }
+      x.quelle='datei'; x.daten=u; x.name=f.name; x.art=art;
+      x.gr=(art==='bild')?Math.round(u.length*0.75):f.size;
+      matBlob.delete(x); fertig(); };
+    const r=new FileReader();
+    r.onerror=()=>toast('Die Datei liess sich nicht lesen.');
+    if(art==='bild'){
+      r.onload=()=>{ const im=new Image();
+        im.onload=()=>fertigMit(bildKlein(im,1200,false,0.82));
+        im.onerror=()=>fertigMit(String(r.result||''));      /* z. B. SVG: unveraendert nehmen */
+        im.src=r.result; };
+    } else r.onload=()=>fertigMit(String(r.result||''));
+    r.readAsDataURL(f); };
+  inp.click();
+}
 function bildWaehlen(fertig){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
   inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return;
@@ -894,7 +994,7 @@ function karte(a){
   /* Aktivitaeten der Aufgabe, in der Reihenfolge der Liste */
   const hilfen=aktListe(a).filter(x=>x&&x.typ==='hilfe');
   aktListe(a).forEach((x,ix)=>{
-    if(x.text&&x.typ!=='link'&&x.typ!=='qr'&&x.typ!=='bild'&&x.typ!=='hilfe'){
+    if(x.text&&x.typ!=='link'&&x.typ!=='qr'&&x.typ!=='bild'&&x.typ!=='hilfe'&&x.typ!=='material'){
       const h=document.createElement('div'); h.className='akHin'; h.textContent=x.text; inh.appendChild(h); }
 
     if(x.typ==='bild'&&x.bild){
@@ -903,6 +1003,40 @@ function karte(a){
       im.onload=()=>zeigeFortschritt();        /* Hoehe aendert sich - Leiste neu vermessen */
       inh.appendChild(im);
       if(x.text){ const u=document.createElement('div'); u.className='anhAdr'; u.textContent=x.text; inh.appendChild(u); }
+
+    } else if(x.typ==='material'){
+      const w=document.createElement('div'); w.className='anhMat';
+      const u=matAdresse(x), nm=matName(x);
+      if(!u){
+        /* Geteilt: die Datei blieb auf der Tafel - der Eintrag bleibt trotzdem sichtbar,
+           damit klar ist, dass es dazu Material gibt. */
+        const h=document.createElement('div'); h.className='matFehlt';
+        h.textContent=(MAT_ZEICHEN[x.art]||'')+' '+nm+' \u2013 liegt auf der Tafel';
+        w.appendChild(h);
+      } else if(x.art==='bild'){
+        const im=document.createElement('img'); im.className='anhBild'; im.src=u;
+        im.alt=nm; im.onload=()=>zeigeFortschritt(); w.appendChild(im);
+        const c=document.createElement('div'); c.className='anhAdr'; c.textContent=nm; w.appendChild(c);
+      } else if(x.art==='audio'||x.art==='video'){
+        const m=document.createElement(x.art==='audio'?'audio':'video');
+        m.controls=true; m.preload='metadata'; m.src=u;
+        if(x.art==='video'){ m.setAttribute('playsinline',''); m.onloadedmetadata=()=>zeigeFortschritt(); }
+        const c=document.createElement('div'); c.className='anhAdr'; c.textContent=nm;
+        w.appendChild(c); w.appendChild(m);
+      } else {
+        /* PDF im neuen Fenster, alles andere zum Sichern. Ein echter Link statt eines Knopfes:
+           so zaehlt der Tipp als Nutzergeste und Safari laesst ihn durch. */
+        const a2=document.createElement('a'); a2.className='matA'; a2.href=u;
+        if(x.art==='pdf'||x.quelle==='link'){ a2.target='_blank'; a2.rel='noopener'; }
+        else a2.download=(x.name||nm);
+        /* Name als eigenes Element - sonst klebt die Groesse daran (der Abstand gilt nur
+           zwischen Elementen, nicht zwischen Text und Element). */
+        const nmS=document.createElement('span'); nmS.textContent=(MAT_ZEICHEN[x.art]||'')+' '+nm;
+        a2.appendChild(nmS);
+        if(x.gr){ const g=document.createElement('span'); g.className='gr'; g.textContent=matGroesse(x.gr); a2.appendChild(g); }
+        w.appendChild(a2);
+      }
+      inh.appendChild(w);
 
     } else if(x.typ==='qr'){
       const u=adresse(x.u);
@@ -1157,7 +1291,8 @@ function oeffneAufgabe(a,neu){
 
       const ti=document.createElement('input'); ti.type='text';
       ti.placeholder=(x.typ==='link'||x.typ==='qr')?'Beschriftung (wird angezeigt)'
-        :(x.typ==='bild'?'Bildunterschrift (optional)':'Hinweis (optional)');
+        :(x.typ==='bild'?'Bildunterschrift (optional)'
+        :(x.typ==='material'?'Name (sonst der Dateiname)':'Hinweis (optional)'));
       ti.value=x.text||'';
       ti.oninput=()=>{ x.text=ti.value; };
       /* Die Hilfekarte schreibt ihren Text unten ins grosse Feld - hier waere er zu eng. */
@@ -1198,6 +1333,43 @@ function oeffneAufgabe(a,neu){
                          vor.hidden=!x.bild; if(x.bild) vor.src=x.bild; };
         kb.onclick=()=>bildWaehlen(u=>{ if(u){ x.bild=u; zeig(); } else toast('Das Bild liess sich nicht verkleinern.'); });
         e.appendChild(kb); e.appendChild(hin); w.appendChild(e); w.appendChild(vor); zeig();
+
+      } else if(x.typ==='material'){
+        if(!x.quelle) x.quelle='datei';
+        const e=document.createElement('div'); e.className='akExtra';
+        const zl=document.createElement('div'); zl.className='matZeile';
+        const kb=document.createElement('button'); kb.className='btn'; kb.textContent='Datei w\u00e4hlen';
+        const um=document.createElement('button'); um.className='btn';
+        const weg=document.createElement('button'); weg.className='btn'; weg.textContent='entfernen';
+        const hin=document.createElement('span'); hin.className='loesN';
+        const ad=document.createElement('input'); ad.type='text'; ad.style.width='100%';
+        ad.style.marginTop='6px'; ad.placeholder='z. B. www.geogebra.org/m/abc oder die Adresse einer Datei';
+        ad.value=x.url||'';
+        ad.oninput=()=>{ x.url=ad.value; };
+        const zeig=()=>{
+          const link=x.quelle==='link';
+          kb.hidden=link; ad.hidden=!link;
+          um.textContent=link?'Datei statt Adresse':'Adresse statt Datei';
+          weg.hidden=!(x.daten||(link&&x.url));
+          const frei=MAT_SUMME-matBelegt(null);
+          hin.textContent=link?'Die Adresse geht beim Teilen mit.'
+            :(x.daten?((MAT_ZEICHEN[x.art]||'')+' '+MAT_ARTEN[x.art]+' \u00b7 '+(x.name||'')+' \u00b7 '+matGroesse(x.gr)
+                       +' \u00b7 noch '+matGroesse(Math.max(0,frei))+' frei')
+                     :'noch keine Datei \u2013 h\u00f6chstens '+matGroesse(MAT_DATEI)+' je Datei');
+        };
+        kb.onclick=()=>matWaehlen(x,()=>{ zeig(); });
+        um.onclick=()=>{
+          if(x.quelle==='link') x.quelle='datei';
+          else { x.quelle='link';
+            /* Die Datei wuerde sonst weiter im Tafelobjekt liegen und bei jedem Speichern
+               mitgeschrieben, obwohl die Aufgabe die Adresse nutzt. */
+            if(x.daten){ delete x.daten; delete x.gr; matBlob.delete(x); toast('Die angehängte Datei wurde entfernt.'); } }
+          zeig(); };
+        weg.onclick=()=>{ if(x.quelle==='link'){ x.url=''; ad.value=''; }
+                          else { delete x.daten; delete x.gr; x.name=''; matBlob.delete(x); }
+                          zeig(); };
+        zl.appendChild(kb); zl.appendChild(um); zl.appendChild(weg); zl.appendChild(hin);
+        e.appendChild(zl); e.appendChild(ad); w.appendChild(e); zeig();
 
       } else if(x.typ==='link'||x.typ==='qr'){
         const e=document.createElement('div'); e.className='akExtra';
@@ -1806,17 +1978,30 @@ window.addEventListener('load',()=>{
 const LINK_PLATZ=120000;
 async function paketBauen(){
   const d=JSON.parse(JSON.stringify(zustand()));
-  const mit=[]; (d.aufg||[]).forEach(a=>(a.akt||[]).forEach(x=>{ if(x.typ==='bild'&&x.bild) mit.push(x); }));
+  /* Angehaengte Dateien gehen nicht mit: ein Video oder PDF sprengt jeden Link. Der Eintrag
+     bleibt stehen, damit die Klasse sieht, dass es dazu Material gibt - nur die Datei fehlt.
+     Adressen gehen immer mit; so sieht es auch spaeter aus, wenn alles auf einem Webserver liegt. */
+  let dateienWeg=0;
+  (d.aufg||[]).forEach(a=>(a.akt||[]).forEach(x=>{
+    if(x.typ==='material'&&x.quelle==='datei'&&x.daten&&x.art!=='bild'){ delete x.daten; dateienWeg++; } }));
+  /* Bilder werden gerechnet - gleich welche Art sie traegt. */
+  const mit=[];
+  (d.aufg||[]).forEach(a=>(a.akt||[]).forEach(x=>{
+    if(x.typ==='bild'&&x.bild) mit.push({lies:()=>x.bild, setz:u=>{ x.bild=u; }});
+    else if(x.typ==='hilfe'&&x.bild) mit.push({lies:()=>x.bild, setz:u=>{ x.bild=u; }});
+    else if(x.typ==='material'&&x.art==='bild'&&x.daten) mit.push({lies:()=>x.daten, setz:u=>{ if(u) x.daten=u; else delete x.daten; }}); }));
+  if(dateienWeg) toast(dateienWeg===1?'Die angeh\u00e4ngte Datei bleibt auf der Tafel \u2013 im Link geht nur der Hinweis mit.'
+                                     :('Die '+dateienWeg+' angeh\u00e4ngten Dateien bleiben auf der Tafel \u2013 im Link geht nur der Hinweis mit.'));
   if(!mit.length) return {w:'lb', d:d};
   const webp=kannWebp();
-  const bilder=await Promise.all(mit.map(x=>bildHolen(x.bild)));
+  const bilder=await Promise.all(mit.map(t=>bildHolen(t.lies())));
   for(const kante of [700,520,380,260]){
     const neu=bilder.map(im=>im?bildKlein(im,kante,webp,0.6):'');
     if(neu.reduce((n,u)=>n+u.length,0)<=LINK_PLATZ){
-      mit.forEach((x,i)=>{ x.bild=neu[i]||''; });
+      mit.forEach((t,i)=>t.setz(neu[i]||''));
       toast('Die Bilder gehen verkleinert mit \u2013 der Link wird dadurch lang; notfalls \u201eLink kopieren".');
       return {w:'lb', d:d}; } }
-  mit.forEach(x=>{ x.bild=''; });
+  mit.forEach(t=>t.setz(''));
   toast('Die Bilder passen in keinen Link \u2013 das Buffet geht ohne sie mit.');
   return {w:'lb', d:d};
 }
