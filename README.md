@@ -6211,6 +6211,11 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     für einen QR-Code weiter ein, soweit es die Vorlage hergibt. Seit v1068 gilt das auch für die
     **Bilder der Hilfekarten**: `paketBauen` sammelt jedes Bild der Karte ein, nicht mehr nur die
     Hintergründe (gemessen: zwei Bilder à 76 KB → Link 10 022 Zeichen statt rund 200 000).
+  - **Die Knöpfe der Aktivitäten tragen seit v1072 den Hausstil** (`btn`, Entfernen in Rot).
+    Bei „Datei wählen", „Adresse statt Datei" und „Bild dazu" fehlte die Klasse, darum waren es
+    nackte Browserknöpfe: flacher als die Felder daneben, eckig und in anderer Schrift. Jetzt alle
+    32 px hoch wie das ✕ in der Zeile darüber; das Adressfeld (`matAdr`) sieht aus wie die übrigen
+    Eingaben. Im Lernbuffet war es von Anfang an richtig – dort ist „entfernen" allerdings neutral.
   - **Material an den Orten** (seit v1070): dieselbe Art Aktivität wie im Lernbuffet – eine Datei
     oder eine Adresse am Ort. Sie steht im Fenster des Ortes über den Werkzeugknöpfen.
     Zur Wahl stehen **Datei** (wird im Tafelobjekt mitgespeichert) oder **Adresse**; ein Umschalter
