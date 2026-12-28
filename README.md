@@ -2606,6 +2606,32 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   können nicht von eigenen Geräten aus Karten hinzufügen.
   - **Material an einer Karte** (seit v1070): im Kartenfenster unter **Bild** eine Zeile
     **Material** – eine Datei oder eine Adresse je Karte, wie im Lernbuffet und in der Lernlandkarte.
+  - **Karten verbinden** (seit v1073): „🔗 Verbinden" antippen, dann die eine und die andere
+    Karte – fertig ist die Linie. Eine Linie antippen schaltet weiter: **Linie → Pfeil → Pfeil
+    zurück → gelöst**. Gezeichnet wird auf eine **Leinwand** unter den Karten, nicht als SVG –
+    nur so kommen die Linien in „Bild → Tafel" mit (geprüft: Linie und Pfeilspitze liegen im Bild).
+    Beim Ziehen einer Karte wandern die Linien mit, weil sie aus den DOM-Lagen gezeichnet werden
+    und nicht aus den gespeicherten Anteilen. Auf Kork und Tafelgrün sind sie weiß, auf Hell
+    dunkelgrau; Dicke und Pfeilspitze wachsen mit der Schriftgröße, damit sie am Beamer tragen.
+    **Nur bei frei angeordneten Karten** – in Spalten scrollen die Karten in Listen, dort ist der
+    Knopf ausgegraut und die Leinwand ausgeblendet. Wird eine Karte gelöscht, gehen ihre Linien mit.
+    Datenmodell `S.links=[{a,b,r}]` mit `r` = 0 ohne Richtung, 1 a→b, 2 b→a – wie die Kanten im
+    Begriffsnetz, von dort ist auch die Geometrie (Randpunkt, Pfeilspitze) übernommen.
+    **Falle:** Die Leinwand braucht `width:100%;height:100%` im CSS. Ihr `width`-Attribut ist ihre
+    eigene Größe und schlägt bei einem ersetzten Element das `inset:0` – ohne diese Zeile ist sie
+    doppelt so groß wie die Fläche und alle Linien sitzen falsch (erst so gesehen, dann gemessen).
+  - **Neu · Sichern · Laden** (seit v1073) als Symbole links in der Leiste, nur im Bearbeiten-Modus.
+    Die Datei ist `{typ:'pinnwand', d:S}`; beim Laden werden Verbindungen auf fehlende Karten und
+    auf die Karte selbst verworfen und eine unbekannte Richtung auf „ohne" gesetzt.
+  - **Die Leiste misst sich selbst** (seit v1073): Passt nicht alles in eine Zeile, wandern
+    **Mischen** und **Ordnen** in den Aufklapper ⚙ (dort stehen auch Begriffe, Spalte, Sortieren,
+    Hintergrund und die Schriftgröße). Keine feste Breitenschwelle, sondern `scrollWidth` gegen
+    `clientWidth` – so stimmt es auch im kleinen Tafelobjekt und wenn rechts der Umschalter
+    „Benutzen/Bearbeiten" Platz braucht. Gemessen wird erst nach `load`, weil Teilen- und
+    Bildknopf sonst noch fehlen. Unter 900 Punkten tragen Frei, Spalten, Verbinden und Verdecken
+    nur ihr Zeichen; **Bild, Kopieren, Teilen und QR immer** (mindestens 34 px breit, damit sie
+    mit dem Finger zu treffen sind). Die Leiste bekommt rechts Platz für den Umschalter –
+    dieselbe Zeile wie im Lernbuffet.
     Zur Wahl stehen **Datei** (wird im Tafelobjekt mitgespeichert) oder **Adresse**; ein Umschalter
     wechselt zwischen beidem, beim Wechsel auf Adresse wird die Datei entfernt (sie läge sonst
     weiter im Projekt). Erkannt werden **Bild, Audio, Video, PDF, GeoGebra (.ggb)** und
