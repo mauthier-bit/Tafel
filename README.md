@@ -2623,15 +2623,18 @@ funktioniert nach dem ersten Laden auch **offline** (PWA) und braucht keinen Ser
   - **Neu · Sichern · Laden** (seit v1073) als Symbole links in der Leiste, nur im Bearbeiten-Modus.
     Die Datei ist `{typ:'pinnwand', d:S}`; beim Laden werden Verbindungen auf fehlende Karten und
     auf die Karte selbst verworfen und eine unbekannte Richtung auf „ohne" gesetzt.
-  - **Die Leiste misst sich selbst** (seit v1073): Passt nicht alles in eine Zeile, wandern
-    **Mischen** und **Ordnen** in den Aufklapper ⚙ (dort stehen auch Begriffe, Spalte, Sortieren,
-    Hintergrund und die Schriftgröße). Keine feste Breitenschwelle, sondern `scrollWidth` gegen
-    `clientWidth` – so stimmt es auch im kleinen Tafelobjekt und wenn rechts der Umschalter
-    „Benutzen/Bearbeiten" Platz braucht. Gemessen wird erst nach `load`, weil Teilen- und
-    Bildknopf sonst noch fehlen. Unter 900 Punkten tragen Frei, Spalten, Verbinden und Verdecken
-    nur ihr Zeichen; **Bild, Kopieren, Teilen und QR immer** (mindestens 34 px breit, damit sie
-    mit dem Finger zu treffen sind). Die Leiste bekommt rechts Platz für den Umschalter –
-    dieselbe Zeile wie im Lernbuffet.
+  - **Die Leiste misst sich selbst** (seit v1073, gestuft seit v1074) statt einer festen
+    Breitenschwelle: `scrollWidth` gegen `clientWidth`, in drei Stufen – **1.** alles vorn mit
+    Wort, **2.** nur noch die Zeichen (`#bar.knapp`), **3.** Mischen und Ordnen in den
+    Aufklapper ⚙. So bleibt möglichst viel mit einem Tipp erreichbar: auf dem iPad quer (1024)
+    und hochkant (820) stehen seit v1074 **alle** Knöpfe vorn, nur ohne Worte; ab etwa 1150
+    Punkten kommen die Worte dazu. Im ⚙ bleiben Begriffe, Spalte, Hintergrund und die
+    Schriftgröße. Gemessen wird erst nach `load`, weil Teilen- und Bildknopf sonst noch fehlen.
+    **Bild, Kopieren, Teilen und QR** tragen immer nur ihr Zeichen (mindestens 34 px breit, damit
+    sie mit dem Finger zu treffen sind). Die Leiste bekommt rechts Platz für den Umschalter
+    „Benutzen/Bearbeiten" – dieselbe Zeile wie im Lernbuffet.
+    **⇅ 👍 (nach Daumen sortieren)** steht seit v1074 wieder fest in der Leiste, nicht im ⚙.
+    Das Symbol für **Laden** ist seit v1074 dasselbe wie im Lernbuffet (Mappe mit Pfeil nach oben).
     Zur Wahl stehen **Datei** (wird im Tafelobjekt mitgespeichert) oder **Adresse**; ein Umschalter
     wechselt zwischen beidem, beim Wechsel auf Adresse wird die Datei entfernt (sie läge sonst
     weiter im Projekt). Erkannt werden **Bild, Audio, Video, PDF, GeoGebra (.ggb)** und
