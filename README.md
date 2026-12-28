@@ -6079,6 +6079,14 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
   Gabel**, in der Mitte ein Häkchen.
   - **Drei Körbe:** **Pflicht** (macht jeder), **Zur Wahl** (davon so viele, wie in der Leiste
     eingestellt – „davon 2 bearbeiten") und **Zusatz** (freiwillig, für die Schnellen).
+  - **Ein Knopf „+ Aufgabe"** (seit v1071, vorher drei: „+ Pflicht", „+ Wahl", „+ Zusatz").
+    Der Korb steht ohnehin im Fenster, das sich danach öffnet, und lässt sich dort auch später
+    noch ändern – die drei Knöpfe haben die Leiste nur verbreitert und dieselbe Entscheidung
+    zweimal abgefragt. Eine neue Aufgabe beginnt als **Pflicht mit einem Stern**; vorher setzte
+    „+ Zusatz" gleich drei Sterne, das ist jetzt im Fenster einzustellen.
+    Die Kennung des Knopfes ist `bNeuA` – `bNeu` gehört dem Knopf **Neu**.
+  - Die ersten beiden Felder im Aufgabenfenster heißen seit v1071 **Titel der Aufgabe** und
+    **Anweisungen** (vorher „Aufgabe" und „Woran genau?").
   - **Zwei Arten von Sternen, bewusst getrennt:** Die Sterne rechts an der Aufgabe sind die
     **Schwierigkeit** und gehören der Lehrkraft. Darunter steht „Wie lief’s?" – das sind die Sterne
     der **Schülerin**, ihre eigene Einschätzung, keine Note. Beides lässt sich einzeln abschalten.
