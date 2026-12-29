@@ -7803,6 +7803,31 @@ Lernbuffet und in der Pinnwand:
   Teilen dadurch nicht anklickbar, in der Lernlandkarte „Zurücksetzen". Dieselbe Zeile wie im
   Lernbuffet (`#bar{paddingRight = Umschalterbreite + 16}`).
 
+## Mindmap: Neu, Speichern und Laden (seit v1076)
+
+Die Mindmap war das letzte dieser Werkzeuge ohne eigene Dateien. Sie hat jetzt dieselben drei
+Knöpfe wie Lernbuffet, Pinnwand, Begriffsnetz und Lernlandkarte, mit denselben Symbolen:
+
+- **Neu** fragt nach und setzt auf ein einzelnes „Thema" zurück.
+- **Sichern** schreibt `mindmap-JJJJ-MM-TT.json` (`{typ:'mindmap', d:…}`).
+- **Laden** prüft die Datei **erst** und lässt die vorhandene Mindmap unangetastet, wenn darin
+  keine steckt – auch Schriftgröße und Fettschrift bleiben dann, wie sie waren.
+
+Tafel und Laden benutzen dieselbe Stelle (`mmUebernehmen`), damit die beiden Wege nicht
+auseinanderlaufen.
+
+**Die Leiste hätte das nicht mehr gefasst** – drei Knöpfe mehr, und sie läuft über. Sie kürzt
+sich jetzt in Stufen, gemessen statt nach Gerätebreite geraten (wie die Pinnwand seit v1074):
+**1.** alles mit Wort · **2.** „⟳ Ordnen" nur als Zeichen · **3.** „+ Unterpunkt"/„+ Nachbar"
+werden zu „+ Unter"/„+ Neben" (zwei nackte „+" wären nicht zu unterscheiden) · **4.** die Farbe
+wandert ins ⚙ · **5.** im kleinen Tafelobjekt auch Ordnen und Diktieren.
+Im **⚙** stehen fest Schriftgröße und „📚 Begriffe" – was man einmal beim Vorbereiten einstellt.
+Gemessen: iPad quer (1024) und hochkant (820) ohne Wischen, das Tafelobjekt (614) ebenfalls.
+
+Dabei wieder in die bekannte Falle getreten: Der Aufklapper stand beim Laden offen, weil in
+dieser Datei `[hidden]{display:none!important}` fehlte – `display:flex` schlägt sonst das
+`hidden`-Attribut.
+
 ## Grenzen
 
 - Mikrofon (Lärmampel) nur über https, nicht beim direkten Öffnen der Datei (`file://`).
