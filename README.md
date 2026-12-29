@@ -7828,6 +7828,20 @@ Dabei wieder in die bekannte Falle getreten: Der Aufklapper stand beim Laden off
 dieser Datei `[hidden]{display:none!important}` fehlte – `display:flex` schlägt sonst das
 `hidden`-Attribut.
 
+## Gleich hohe Knöpfe (seit v1077)
+
+In **Lernbuffet**, **Pinnwand**, **Lernlandkarte**, **Begriffsnetz** und **Mindmap** sind jetzt
+alle Knöpfe einer Leiste gleich hoch. Vorher bestimmte der Inhalt die Höhe: ein Knopf mit Wort
+war so hoch wie seine Textzeile, einer mit bloßem Zeichen so hoch wie sein Bildchen. Besonders
+der **Teilen-Knopf** fiel auf – im Begriffsnetz und in der Lernlandkarte war er mit 23 px
+deutlich flacher als seine Nachbarn mit 29 bzw. 31 px.
+
+Jede Leiste hat nun eine Mindesthöhe (`min-height` + `display:inline-flex`): 34 px im
+Lernbuffet, 31 in der Lernlandkarte, 30 in der Pinnwand, 29 im Begriffsnetz, 28 in der Mindmap.
+Die Werte unterscheiden sich, weil die Werkzeuge verschiedene Grundgrößen haben – **innerhalb**
+einer Leiste ist jetzt alles gleich. Im Lernbuffet gibt `.ic` den Ton an: diese Knöpfe haben eine
+feste `height:34px`, die sich von `min-height` nicht kleiner machen lässt.
+
 ## Grenzen
 
 - Mikrofon (Lärmampel) nur über https, nicht beim direkten Öffnen der Datei (`file://`).
