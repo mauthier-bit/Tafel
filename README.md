@@ -7786,6 +7786,23 @@ naturgemäß Internet.
 > Nach Änderungen an den Dateien in `sw.js` die Zeile `const CACHE = 'tafel-v1'`
 > hochzählen (`tafel-v2`, …), damit Geräte die neue Version laden.
 
+## Einheitliche Leisten (seit v1075)
+
+In **Lernlandkarte**, **Begriffsnetz** und **Mindmap** sehen die Bedienleisten jetzt so aus wie im
+Lernbuffet und in der Pinnwand:
+
+- **Neu, Speichern und Laden** tragen nur noch ihr Zeichen – überall dieselben drei Symbole
+  (leeres Blatt mit Plus, Diskette, Mappe mit Pfeil nach oben). In der Lernlandkarte stehen sie
+  links: **Neu**, dann Speichern, Laden, Beispiele, erst danach Zurück und Vor.
+- **Bild → Tafel, Kopieren, Teilen und QR** tragen ebenfalls nur ihr Zeichen; das Wort steht im
+  `title`. Sie sind genau so breit wie **A−** und **A+** daneben (41 px in der Lernlandkarte, 39 im
+  Begriffsnetz, 37 in der Mindmap – jedes Werkzeug hat seine eigene Knopfgröße), damit sie mit
+  dem Finger sauber zu treffen sind.
+- Alle drei bekommen rechts **Platz für den Umschalter „Benutzen/Bearbeiten"**. Der steht fixiert
+  oben rechts und lag bisher über den letzten Knöpfen: in der Mindmap waren Bild, Kopieren und
+  Teilen dadurch nicht anklickbar, in der Lernlandkarte „Zurücksetzen". Dieselbe Zeile wie im
+  Lernbuffet (`#bar{paddingRight = Umschalterbreite + 16}`).
+
 ## Grenzen
 
 - Mikrofon (Lärmampel) nur über https, nicht beim direkten Öffnen der Datei (`file://`).
