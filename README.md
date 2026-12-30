@@ -7842,6 +7842,47 @@ Die Werte unterscheiden sich, weil die Werkzeuge verschiedene Grundgrößen habe
 einer Leiste ist jetzt alles gleich. Im Lernbuffet gibt `.ic` den Ton an: diese Knöpfe haben eine
 feste `height:34px`, die sich von `min-height` nicht kleiner machen lässt.
 
+## Notenlinien (v1078)
+
+Ein neues Werkzeug unter **Diverses**: ein Notenblatt, auf das man Noten und Pausen setzt und
+das sich abspielen lässt. Gedacht ist es für zwei Stellen im Lehrplan, die man einzeln zuschaltet.
+
+- **Setzen:** über die **Klaviatur** am unteren Rand (weiße und schwarze Tasten, die schwarzen
+  setzen gleich ein ♯) oder durch Antippen der Notenlinien – die Höhe des Tippens bestimmt den Ton.
+  Jede neue Note hängt sich hinten an. Eine gesetzte Note antippen wählt sie aus; dann ändern die
+  Knöpfe der Leiste ihren Wert, punktieren sie oder löschen sie.
+- **Zeichenvorrat:** Noten von ganz bis Sechzehntel, punktiert, die passenden Pausen, ♯ ♭ ♮,
+  Violin- und Bassschlüssel, die Taktarten 4/4 · 3/4 · 2/4 · 6/8 · 3/8 oder ganz ohne Takt.
+  Die **Notenzeichen sind gezeichnet, nicht aus der Schrift geholt** – die Unicode-Zeichen
+  U+1D15D ff. fehlen in den Systemschriften von macOS und iPadOS (nachgemessen: sie sind genau so
+  breit wie das Ersatzkästchen). Die Knöpfe tragen deshalb dieselbe Zeichnung wie das Blatt.
+  Nur die Schlüssel kommen aus der Schrift, werden aber nachgemessen und aufs System eingepasst.
+- **Brüche (Mathematik 6):** Der Haken **Brüche** schreibt unter jede Note ihren Wert als Bruch
+  (¼, ⅛, eine punktierte Viertel als ⅜) und über jeden Takt die **Summe** – grün mit Haken, wenn
+  der Takt voll ist, sonst orange. Notenwerte sind damit ein Sachzusammenhang, in dem Brüche
+  wirklich addiert werden.
+- **Hertz (Physik 11):** Der Haken **Hertz** schreibt unter jede Note ihre Frequenz (a′ = 440 Hz).
+  Ist zusätzlich eine Note ausgewählt, spannt sich ein Bogen zur vorhergehenden mit dem
+  **Intervall**: Name, gemessenes Verhältnis der gleichstufigen Stimmung und daneben das reine
+  Verhältnis – bei der Quinte also 1,498 gegenüber 3:2. Genau diese kleine Abweichung ist der
+  Punkt, an dem sich über Stimmungen reden lässt.
+- **Abspielen:** Der Klang entsteht im Browser (Grundton und drei Obertöne, kurzer Anschlag,
+  langsames Ausklingen) und braucht keine Dateien, läuft also offline. Beim Abspielen wandert die
+  Markierung mit. Tempo im ⚙ von ♩ = 40 bis 200. Auf dem iPad gibt Safari den Ton erst nach der
+  ersten Berührung frei – das erste Antippen einer Taste schaltet ihn frei.
+- **Mehrere Systeme:** Passt die Melodie nicht in eine Zeile, läuft sie in der nächsten weiter;
+  das Blatt wird dann scrollbar. Die Notengröße kommt aus **A− / A+**, nicht aus der Fensterhöhe –
+  sonst schrumpfen die Noten, sobald eine Zeile mehr nötig wäre. Nach oben begrenzt nur, dass ein
+  System immer ganz ins Blatt passen muss (wichtig im kleinen Tafelobjekt).
+- **Bild für die Tafel** wird selbst gezeichnet statt vom Bildschirm genommen, damit auch die
+  unteren Systeme mitkommen, wenn das Blatt länger ist als das Fenster.
+- **Teilen** gibt das Notenblatt als QR-Code weiter (ein kurzes Stück Musik bleibt deutlich unter
+  der Grenze); in der geteilten Fassung bleiben Abspielen, die beiden Haken und die Klaviatur zum
+  Ausprobieren, alles zum Bearbeiten ist ausgeblendet.
+- Die Leiste kürzt sich in vier Stufen, wenn der Platz knapp wird: zuerst wandern die Vorzeichen
+  ins ⚙, dann Neu/Sichern/Laden, zuletzt das Zurücknehmen. Die Notenwerte, die Pause und das
+  Löschen bleiben in jedem Fall vorn.
+
 ## Grenzen
 
 - Mikrofon (Lärmampel) nur über https, nicht beim direkten Öffnen der Datei (`file://`).
