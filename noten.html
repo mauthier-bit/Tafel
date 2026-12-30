@@ -95,6 +95,7 @@
     <span class="sep tafelEdit" id="sepWerte"></span>
     <span id="werte" class="tafelEdit" style="display:inline-flex;gap:4px;"></span>
     <button type="button" id="bPunkt" class="tafelEdit ic" title="Punktierte Note: dauert anderthalbmal so lang"><span style="font:400 17px serif">♩.</span></button>
+    <button type="button" id="bBogen" class="tafelEdit ic" title="Haltebogen: diese Note mit der nächsten gleichen zu einem Ton verbinden" disabled>⁀</button>
     <span class="sep tafelEdit"></span>
     <button type="button" id="bPause" class="tafelEdit ic" title="Pause statt Note setzen"></button>
     <span class="sep tafelEdit" id="sepVorz"></span>
@@ -171,6 +172,16 @@ function tonName(n){
   if(o===-1) return t;
   return t+"'".repeat(o+1);
 }
+
+/* ---------- Haltebogen ----------
+   Er verbindet zwei Noten derselben Tonhoehe zu einem Ton; die Werte addieren sich.
+   Fuer die Brueche ist das der Fall, in dem ueber den Taktstrich hinweg addiert wird. */
+function bogenMoeglich(i){
+  const a=D.noten[i], b=D.noten[i+1];
+  return !!(a&&b&&!a.r&&!b.r&&midiVoll(a)===midiVoll(b));
+}
+/* Eine Note, die am Ende eines Bogens haengt, wird nicht neu angeschlagen. */
+const amBogen=i=>i>0&&!!D.noten[i-1].b&&bogenMoeglich(i-1);
 
 /* ---------- Dauer und Brueche ---------- */
 const dauerGanze=n=>(1/n.w)*(n.p?1.5:1);                 /* in ganzen Noten */
@@ -311,6 +322,17 @@ function maleZeile(ctx,z,y0,ab,breite,noten){
       ctx.font='600 '+Math.max(9,Math.round(ab*0.76))+'px -apple-system,sans-serif'; ctx.textAlign='center';
       ctx.fillText(bruchText(n), e.x, unter); ctx.restore(); }
   });
+
+  /* Haltebogen - nur, wenn beide Noten in dieser Zeile stehen */
+  z.el.forEach(e=>{ const n=D.noten[e.i];
+    if(!n.b||!bogenMoeglich(e.i)) return;
+    const nach=z.el.find(x=>x.i===e.i+1); if(!nach) return;
+    const y=yVon(n.s,y0,ab), hoch=n.s<basisStufe()+4;   /* Bogen auf der Kopfseite, nicht am Hals */
+    const yb=y+(hoch?ab*0.95:-ab*0.95), tief=hoch?ab*0.75:-ab*0.75;
+    ctx.save(); ctx.strokeStyle='#1f2430'; ctx.lineWidth=Math.max(1,ab*0.1); ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(e.x+ab*0.25,yb);
+    ctx.quadraticCurveTo((e.x+nach.x)/2, yb+tief, nach.x-ab*0.25, yb);
+    ctx.stroke(); ctx.restore(); });
 
   ctx.strokeStyle='#334155'; ctx.lineWidth=Math.max(1,ab*0.1);
   z.striche.forEach(x=>{ ctx.beginPath(); ctx.moveTo(Math.round(x)+0.5,y0+0.5);
@@ -531,7 +553,12 @@ function abspielen(){
   läuft=true; $('bPlay').disabled=true; $('bStop').disabled=false;
   const viertel=60/D.tempo; let t=0.08, marken=[];
   D.noten.forEach((n,i)=>{ const d=dauerGanze(n)*4*viertel;
-    if(!n.r) spieleHz(hzVon(midiVoll(n)), t, Math.max(0.12,d*0.92));
+    if(!n.r&&!amBogen(i)){
+      /* Haltebogen: einmal anschlagen, dafuer so lange wie alle verbundenen Noten zusammen */
+      let lang=d, k=i;
+      while(D.noten[k]&&D.noten[k].b&&bogenMoeglich(k)){ k++; lang+=dauerGanze(D.noten[k])*4*viertel; }
+      spieleHz(hzVon(midiVoll(n)), t, Math.max(0.12,lang*0.92));
+    }
     marken.push({i,t}); t+=d; });
   const start=performance.now(); let k=0;
   const schritt=()=>{ if(!läuft) return;
@@ -586,6 +613,8 @@ function leiste(){
   const bp=$('bPause'); bp.classList.toggle('on',pauseAkt);
   bp.innerHTML=''; bp.appendChild(knopfBild(4,true,false));
   $('bLoesch').disabled=(sel<0);
+  const bb=$('bBogen'); bb.disabled=(sel<0||!bogenMoeglich(sel));
+  bb.classList.toggle('on',sel>=0&&!!D.noten[sel]&&!!D.noten[sel].b);
   $('bUndo').disabled=!D.noten.length;
   $('vorz').hidden=pauseAkt;
   $('klav').hidden=!D.klaviatur;
@@ -597,6 +626,9 @@ const btn=(id,fn)=>{ const e=$(id); if(!e) return; e.addEventListener('pointerdo
 btn('bPunkt',()=>{ punktAkt=!punktAkt;
   if(sel>=0&&D.noten[sel]){ D.noten[sel].p=punktAkt; fit(); sync(); } leiste(); });
 btn('bPause',()=>{ pauseAkt=!pauseAkt; leiste(); });
+btn('bBogen',()=>{ if(sel<0||!bogenMoeglich(sel)) return;
+  if(D.noten[sel].b) delete D.noten[sel].b; else D.noten[sel].b=1;
+  leiste(); fit(); sync(); });
 btn('bLoesch',()=>{ if(sel<0) return; D.noten.splice(sel,1); sel=-1; leiste(); fit(); sync(); });
 btn('bUndo',()=>{ if(!D.noten.length) return; D.noten.pop(); sel=-1; leiste(); fit(); sync(); });
 btn('bPlay',abspielen); btn('bStop',ende);
@@ -642,14 +674,14 @@ $('datei').onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=''; 
 
 /* ---------- Zustand teilen: eine Stelle fuer Tafel, Laden und Teilen ---------- */
 function zustand(){ return {v:1, schluessel:D.schluessel, takt:D.takt, tempo:D.tempo,
-  noten:D.noten.map(n=>{ const o={s:n.s,w:n.w}; if(n.p) o.p=1; if(n.r) o.r=1; if(n.vz) o.vz=n.vz; return o; }),
+  noten:D.noten.map(n=>{ const o={s:n.s,w:n.w}; if(n.p) o.p=1; if(n.r) o.r=1; if(n.vz) o.vz=n.vz; if(n.b) o.b=1; return o; }),
   bruch:D.bruch, hertz:D.hertz, klaviatur:D.klaviatur, fontSize:D.fontSize}; }
 function uebernimm(d,nurGanze){
   const gut=Array.isArray(d.noten);
   if(nurGanze&&!gut) return false;
   if(gut) D.noten=d.noten.filter(n=>n&&isFinite(n.s)&&[1,2,4,8,16].indexOf(+n.w)>=0)
                          .map(n=>{ const o={s:Math.max(-24,Math.min(24,Math.round(+n.s))), w:+n.w};
-                           if(n.p) o.p=true; if(n.r) o.r=1;
+                           if(n.p) o.p=true; if(n.r) o.r=1; if(n.b) o.b=1;
                            if(['kreuz','b','aufl'].indexOf(n.vz)>=0) o.vz=n.vz; return o; });
   if(d.schluessel==='bass'||d.schluessel==='violin') D.schluessel=d.schluessel;
   if(typeof d.takt==='string') D.takt=d.takt;

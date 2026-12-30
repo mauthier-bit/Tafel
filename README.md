@@ -7853,6 +7853,10 @@ das sich abspielen lässt. Gedacht ist es für zwei Stellen im Lehrplan, die man
   Knöpfe der Leiste ihren Wert, punktieren sie oder löschen sie.
 - **Zeichenvorrat:** Noten von ganz bis Sechzehntel, punktiert, die passenden Pausen, ♯ ♭ ♮,
   Violin- und Bassschlüssel, die Taktarten 4/4 · 3/4 · 2/4 · 6/8 · 3/8 oder ganz ohne Takt.
+  Dazu der **Haltebogen** (v1079): er verbindet die ausgewählte Note mit der nächsten **gleich
+  hohen** zu einem Ton – beim Abspielen wird nur einmal angeschlagen, dafür so lange wie beide
+  zusammen. Der Knopf ist nur dann bedienbar, wenn die beiden Noten wirklich denselben Ton haben.
+  Für die Brüche ist das der Fall, in dem **über den Taktstrich hinweg** addiert wird.
   Die **Notenzeichen sind gezeichnet, nicht aus der Schrift geholt** – die Unicode-Zeichen
   U+1D15D ff. fehlen in den Systemschriften von macOS und iPadOS (nachgemessen: sie sind genau so
   breit wie das Ersatzkästchen). Die Knöpfe tragen deshalb dieselbe Zeichnung wie das Blatt.
