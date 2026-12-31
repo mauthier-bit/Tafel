@@ -6161,7 +6161,8 @@ Es gibt drei feste Leisten, jede lässt sich über ihren **Pfeil-Knopf minimiere
     **Parabel zum Ablesen** und **jedes Werkzeug der Tafel** aus `OPEN_TOOLS` (seit v1066
     51 Einträge in vier Gruppen: Zur Aufgabe, Mathematik, Physik, Diverses; neu dabei der
     **Term-Umformer**, der dafür auch in `OPEN_TOOLS` in `index.html` und in `AKT` der
-    Lernlandkarte steht). Mehrere je Aufgabe sind erlaubt, sie
+    Lernlandkarte steht; seit v1082 auch die **Notenlinien**, in beiden Werkzeugen unter
+    Diverses). Mehrere je Aufgabe sind erlaubt, sie
     erscheinen in der Reihenfolge der Liste; jede Parabel deckt ihre Lösung für sich auf.
     Der Werkzeugknopf öffnet das Werkzeug **auf der Tafel** als eigenes Objekt
     (`embed-open`, geprüft: 7 → 8 Rahmen) und **allein geöffnet** in einem neuen Fenster; es
@@ -7886,6 +7887,14 @@ das sich abspielen lässt. Gedacht ist es für zwei Stellen im Lehrplan, die man
 - Die Leiste kürzt sich in vier Stufen, wenn der Platz knapp wird: zuerst wandern die Vorzeichen
   ins ⚙, dann Neu/Sichern/Laden, zuletzt das Zurücknehmen. Die Notenwerte, die Pause und das
   Löschen bleiben in jedem Fall vorn.
+
+**Seit v1081** ist das Symbol nur noch die Achtelnote ohne Notenlinien, und das Werkzeug steht
+als letzter Eintrag im 5 × 5-Raster der Gruppe *Diverses*.
+
+**Seit v1082** lässt es sich auch als **Aktivität** in **Lernbuffet** und **Lernlandkarte**
+anhängen (Gruppe Diverses), und das Kanten-Skript gegen die iPadOS-Statusleiste ist die
+erprobte Fassung aus den übrigen Werkzeugen – die alte legte den Streifen über die obere
+Hälfte der Knopfleiste, statt den Inhalt darunter zu schieben.
 
 ## Grenzen
 
