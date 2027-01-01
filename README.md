@@ -7843,6 +7843,20 @@ Die Werte unterscheiden sich, weil die Werkzeuge verschiedene Grundgrößen habe
 einer Leiste ist jetzt alles gleich. Im Lernbuffet gibt `.ic` den Ton an: diese Knöpfe haben eine
 feste `height:34px`, die sich von `min-height` nicht kleiner machen lässt.
 
+## Schwebe-Vorschau (v1085)
+
+Hält man den Apple Pencil dicht über die Tafel, ohne aufzusetzen, erscheint an der Stelle ein
+Punkt in der Farbe und Dicke des gewählten Werkzeugs – beim Radierer der gestrichelte Kreis.
+Einzuschalten unter *Einstellungen → Bedienen → Schwebe-Vorschau*; Geräteeinstellung, gehört
+also nicht zum Projekt. Gilt für Stift, Marker und Radierer.
+
+Zwei Dinge stammen aus der Messung am iPad Pro (siehe `pentest.html`): Die **Neigung** des
+Stifts meldet Safari beim Schweben nicht – dort stehen nur Nullen –, der Punkt bleibt darum
+rund. Und das iPad führt während eines Strichs **zwei Stift-Zeiger** gleichzeitig: Schwebe-
+Meldungen mit lauter Nullwerten laufen mitten hinein. Die Vorschau prüft deshalb nicht nur
+`e.buttons`, sondern auch, ob gerade gezeichnet wird. Aus demselben Grund verschwindet der
+Punkt über einen Zeitgeber statt über `pointerout`: das kommt verschachtelt und würde flackern.
+
 ## Stiftgeste: Doppeltipp mit der Spitze (v1083)
 
 Im Einstellungsfenster unter **Bedienen** steht jetzt eine Auswahl **Stiftgeste**. Zwei kurze
