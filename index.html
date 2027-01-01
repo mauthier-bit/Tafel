@@ -3155,7 +3155,7 @@ function redraw(){
   if(fsDocO&&docNote===fsDocO) fsMalFlaeche();     /* Notizen im Vollbild mitziehen (auch nach Rückgängig) */
   dirty=false;
 }
-function loop(){ if(innerWidth!==W||innerHeight!==H) onViewResize(); if(dirty||laser.length){ if(laser.length)markDirty(); redraw(); } requestAnimationFrame(loop); }
+function loop(){ if(innerWidth!==W||innerHeight!==H) onViewResize(); if(schwebeLauf())markDirty(); if(dirty||laser.length){ if(laser.length)markDirty(); redraw(); } requestAnimationFrame(loop); }
 
 /* ---- Schwebende Uhr: liegt über allem, bleibt beim Seiten- und Klassenwechsel stehen ----
    Sie gehört nicht zum Projekt, sondern steht (wie die Werkzeugleisten) im Gerätespeicher. */
@@ -3597,8 +3597,25 @@ function stiftGeste(){
    Geraet ohne Schweben nichts einschalten. */
 let schwebeAn=false;                   /* Einstellung */
 let schwebe=null, schwebeT=null;       /* {x,y} in Weltkoordinaten */
+let schwebeA=0, schwebeZiel=0, schwebeVon=0, schwebeZeit=0;   /* Deckkraft 0..1, weich ueberblendet */
+const SCHWEBE_MS=500;                  /* halbe Sekunde fuer den ganzen Weg 0 -> 1 */
 const schwebeTool=()=>tool==='pen'||tool==='marker'||tool==='eraser';
-function schwebeWeg(){ clearTimeout(schwebeT); schwebeT=null; if(schwebe){ schwebe=null; markDirty(); } }
+function schwebeZielSetzen(z){ if(schwebeZiel===z) return;
+  schwebeVon=schwebeA; schwebeZiel=z; schwebeZeit=performance.now(); markDirty(); }
+function schwebeWeg(){ clearTimeout(schwebeT); schwebeT=null; schwebeZielSetzen(0); }   /* weich ausblenden */
+function schwebeAus(){ clearTimeout(schwebeT); schwebeT=null;     /* sofort weg: der Stift setzt auf */
+  schwebeZiel=0; schwebeVon=0;
+  if(schwebeA||schwebe){ schwebeA=0; schwebe=null; markDirty(); } }
+/* Wird im Bildtakt aus loop() gerufen und naehert die Deckkraft dem Ziel. Die Dauer richtet sich
+   nach dem verbleibenden Weg, damit ein unterbrochenes Ausblenden nicht langsamer zurueckkommt. */
+function schwebeLauf(){
+  if(!schwebe||schwebeA===schwebeZiel) return false;
+  const weg=Math.abs(schwebeZiel-schwebeVon)||1;
+  const p=Math.min(1,(performance.now()-schwebeZeit)/(SCHWEBE_MS*weg));
+  schwebeA=schwebeVon+(schwebeZiel-schwebeVon)*(p*p*(3-2*p));    /* weich anlaufen und auslaufen */
+  if(p>=1){ schwebeA=schwebeZiel; if(!schwebeZiel) schwebe=null; }
+  return true;
+}
 cv.addEventListener('pointermove',e=>{
   /* Waehrend eines Strichs laufen laut Messung Schwebe-Meldungen mit lauter Nullwerten und
      eigener pointerId MITTEN HINEIN. Darum nicht nur auf e.buttons pruefen, sondern auch darauf,
@@ -3608,25 +3625,29 @@ cv.addEventListener('pointermove',e=>{
   /* Das iPad schickt beim Schweben rund 60 Meldungen je Sekunde, oft mit demselben Ort. Nur bei
      echter Bewegung neu zeichnen, sonst liefe die ganze Seite dauernd im Leerlauf neu durch. */
   const bewegt=!schwebe||Math.abs(schwebe.x-w.x)*scale>0.6||Math.abs(schwebe.y-w.y)*scale>0.6;
-  schwebe=w;
+  schwebe=w; schwebeZielSetzen(1);
   /* Wird der Stift weggenommen, kommt auf dem iPad pointerout/pointerover verschachtelt - darauf
-     zu horchen liesse den Punkt flackern. Stattdessen verschwindet er, wenn nichts mehr kommt. */
-  clearTimeout(schwebeT); schwebeT=setTimeout(schwebeWeg,260);
+     zu horchen liesse den Punkt flackern. Stattdessen blendet er aus, wenn nichts mehr kommt.
+     200 ms sind reichlich: beim Schweben kommen rund 60 Meldungen je Sekunde. */
+  clearTimeout(schwebeT); schwebeT=setTimeout(schwebeWeg,200);
   if(bewegt) markDirty();
 },{passive:true});
-cv.addEventListener('pointerdown',()=>schwebeWeg(),{passive:true});
+/* Beim Aufsetzen sofort weg, nicht ausblenden - sonst liefe ein Geisterpunkt in den Strich hinein. */
+cv.addEventListener('pointerdown',()=>schwebeAus(),{passive:true});
 function malSchwebe(){
-  if(!schwebe) return;
+  if(!schwebe||schwebeA<=0.01) return;
+  const A=schwebeA;
   ctx.save();
   if(tool==='eraser'){                                   /* gleiche Optik wie der Radierer beim Loeschen */
-    ctx.strokeStyle='rgba(239,68,68,.6)'; ctx.lineWidth=1.4/scale; ctx.setLineDash([5/scale,4/scale]);
+    ctx.globalAlpha=.6*A;
+    ctx.strokeStyle='rgb(239,68,68)'; ctx.lineWidth=1.4/scale; ctx.setLineDash([5/scale,4/scale]);
     ctx.beginPath(); ctx.arc(schwebe.x,schwebe.y,eraserWidth/scale,0,7); ctx.stroke(); ctx.setLineDash([]);
   } else {
     const r=Math.max(2.5,(tool==='marker'?markerWidth:penWidth)/2)/scale;
     ctx.beginPath(); ctx.arc(schwebe.x,schwebe.y,r,0,7);
-    ctx.globalAlpha=(tool==='marker'?.35:.55); ctx.fillStyle=color; ctx.fill();
-    ctx.globalAlpha=.9; ctx.lineWidth=1.2/scale; ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.stroke();
-    ctx.globalAlpha=.55; ctx.lineWidth=.8/scale; ctx.strokeStyle=color; ctx.stroke();
+    ctx.globalAlpha=(tool==='marker'?.35:.55)*A; ctx.fillStyle=color; ctx.fill();
+    ctx.globalAlpha=.9*A; ctx.lineWidth=1.2/scale; ctx.strokeStyle='rgb(255,255,255)'; ctx.stroke();
+    ctx.globalAlpha=.55*A; ctx.lineWidth=.8/scale; ctx.strokeStyle=color; ctx.stroke();
   }
   ctx.restore();
 }
@@ -7013,7 +7034,7 @@ $('patSizeR').onclick=()=>{ const pat=doc.settings.pattern; if(!PATCFG[pat])retu
   if(doc.settings.patSize) delete doc.settings.patSize[pat]; refreshPatSize(); markDirty(); scheduleAutosave(); };
 $('penOnly').onclick=function(){this.classList.toggle('on');doc.settings.penOnly=this.classList.contains('on');scheduleAutosave();};
 $('stiftDoppelSel').onchange=function(){ stiftDoppel=this.value; saveUI(); };
-$('schwebeSw').onclick=function(){ this.classList.toggle('on'); schwebeAn=this.classList.contains('on'); if(!schwebeAn) schwebeWeg(); saveUI(); };
+$('schwebeSw').onclick=function(){ this.classList.toggle('on'); schwebeAn=this.classList.contains('on'); if(!schwebeAn) schwebeAus(); saveUI(); };
 $('fingerSelect').onclick=function(){this.classList.toggle('on');doc.settings.fingerSelect=this.classList.contains('on');scheduleAutosave();};
 /* Maßstab kalibrieren: Lineal, Geodreieck und Karo werden mitskaliert, damit ihre cm gleich bleiben */
 function refreshCal(){ const w=PXCM*5; $('calV').textContent=Math.round(w);

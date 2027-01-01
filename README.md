@@ -7850,6 +7850,13 @@ Punkt in der Farbe und Dicke des gewählten Werkzeugs – beim Radierer der gest
 Einzuschalten unter *Einstellungen → Bedienen → Schwebe-Vorschau*; Geräteeinstellung, gehört
 also nicht zum Projekt. Gilt für Stift, Marker und Radierer.
 
+Der Punkt blendet in **einer halben Sekunde** weich ein und wieder aus (gemessen: 47 % nach
+215 ms, voll nach 523 ms). Ausgeblendet wird erst 200 ms nachdem die letzte Schwebemeldung
+ausblieb, er ist also nach gut 0,7 s ganz weg. Beim **Aufsetzen** verschwindet er dagegen
+sofort, damit kein Geisterpunkt in den Strich hineinläuft. Ist der Übergang fertig und der
+Stift ruhig, zeichnet die Tafel **nicht** neu (gemessen: 0 Neuzeichnungen bei 20 gleichen
+Schwebemeldungen, 19 bei 20 Meldungen mit Bewegung).
+
 Zwei Dinge stammen aus der Messung am iPad Pro (siehe `pentest.html`): Die **Neigung** des
 Stifts meldet Safari beim Schweben nicht – dort stehen nur Nullen –, der Punkt bleibt darum
 rund. Und das iPad führt während eines Strichs **zwei Stift-Zeiger** gleichzeitig: Schwebe-
