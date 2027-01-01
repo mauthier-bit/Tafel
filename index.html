@@ -3597,23 +3597,19 @@ function stiftGeste(){
    Geraet ohne Schweben nichts einschalten. */
 let schwebeAn=false;                   /* Einstellung */
 let schwebe=null, schwebeT=null;       /* {x,y} in Weltkoordinaten */
-let schwebeA=0, schwebeZiel=0, schwebeVon=0, schwebeZeit=0;   /* Deckkraft 0..1, weich ueberblendet */
-const SCHWEBE_MS=500;                  /* halbe Sekunde fuer den ganzen Weg 0 -> 1 */
+let schwebeA=0, schwebeZeit=0;         /* Deckkraft 0..1 und Startzeit des Einblendens */
+const SCHWEBE_MS=500;                  /* halbe Sekunde zum Einblenden */
 const schwebeTool=()=>tool==='pen'||tool==='marker'||tool==='eraser';
-function schwebeZielSetzen(z){ if(schwebeZiel===z) return;
-  schwebeVon=schwebeA; schwebeZiel=z; schwebeZeit=performance.now(); markDirty(); }
-function schwebeWeg(){ clearTimeout(schwebeT); schwebeT=null; schwebeZielSetzen(0); }   /* weich ausblenden */
-function schwebeAus(){ clearTimeout(schwebeT); schwebeT=null;     /* sofort weg: der Stift setzt auf */
-  schwebeZiel=0; schwebeVon=0;
+/* Einblenden weich, Verschwinden SOFORT - so will es der Nutzer. Darum gibt es nur diesen einen
+   Weg hinaus, gleich ob der Stift weggeht, aufsetzt oder die Einstellung ausgeht. */
+function schwebeWeg(){ clearTimeout(schwebeT); schwebeT=null;
   if(schwebeA||schwebe){ schwebeA=0; schwebe=null; markDirty(); } }
-/* Wird im Bildtakt aus loop() gerufen und naehert die Deckkraft dem Ziel. Die Dauer richtet sich
-   nach dem verbleibenden Weg, damit ein unterbrochenes Ausblenden nicht langsamer zurueckkommt. */
+/* Wird im Bildtakt aus loop() gerufen und blendet ein. Zeitgesteuert, nicht je Bild um einen
+   Betrag erhoeht - sonst haengt die Dauer an der Bildrate. */
 function schwebeLauf(){
-  if(!schwebe||schwebeA===schwebeZiel) return false;
-  const weg=Math.abs(schwebeZiel-schwebeVon)||1;
-  const p=Math.min(1,(performance.now()-schwebeZeit)/(SCHWEBE_MS*weg));
-  schwebeA=schwebeVon+(schwebeZiel-schwebeVon)*(p*p*(3-2*p));    /* weich anlaufen und auslaufen */
-  if(p>=1){ schwebeA=schwebeZiel; if(!schwebeZiel) schwebe=null; }
+  if(!schwebe||schwebeA>=1) return false;
+  const p=Math.min(1,(performance.now()-schwebeZeit)/SCHWEBE_MS);
+  schwebeA=p*p*(3-2*p);                                          /* weich anlaufen und auslaufen */
   return true;
 }
 cv.addEventListener('pointermove',e=>{
@@ -3625,15 +3621,17 @@ cv.addEventListener('pointermove',e=>{
   /* Das iPad schickt beim Schweben rund 60 Meldungen je Sekunde, oft mit demselben Ort. Nur bei
      echter Bewegung neu zeichnen, sonst liefe die ganze Seite dauernd im Leerlauf neu durch. */
   const bewegt=!schwebe||Math.abs(schwebe.x-w.x)*scale>0.6||Math.abs(schwebe.y-w.y)*scale>0.6;
-  schwebe=w; schwebeZielSetzen(1);
+  if(!schwebe){ schwebeA=0; schwebeZeit=performance.now(); }   /* frisches Schweben: einblenden */
+  schwebe=w;
   /* Wird der Stift weggenommen, kommt auf dem iPad pointerout/pointerover verschachtelt - darauf
-     zu horchen liesse den Punkt flackern. Stattdessen blendet er aus, wenn nichts mehr kommt.
-     200 ms sind reichlich: beim Schweben kommen rund 60 Meldungen je Sekunde. */
+     zu horchen liesse den Punkt flackern. Stattdessen verschwindet er, wenn 200 ms nichts mehr
+     kommt. Tiefer darf die Zahl nicht: beim Schweben kommt zwar rund alle 17 ms eine Meldung,
+     im Protokoll vom echten iPad standen aber auch Luecken bis 67 ms - bei 120 ms bliebe der
+     Punkt mitten im Schweben kurz weg. */
   clearTimeout(schwebeT); schwebeT=setTimeout(schwebeWeg,200);
   if(bewegt) markDirty();
 },{passive:true});
-/* Beim Aufsetzen sofort weg, nicht ausblenden - sonst liefe ein Geisterpunkt in den Strich hinein. */
-cv.addEventListener('pointerdown',()=>schwebeAus(),{passive:true});
+cv.addEventListener('pointerdown',()=>schwebeWeg(),{passive:true});
 function malSchwebe(){
   if(!schwebe||schwebeA<=0.01) return;
   const A=schwebeA;
@@ -7034,7 +7032,7 @@ $('patSizeR').onclick=()=>{ const pat=doc.settings.pattern; if(!PATCFG[pat])retu
   if(doc.settings.patSize) delete doc.settings.patSize[pat]; refreshPatSize(); markDirty(); scheduleAutosave(); };
 $('penOnly').onclick=function(){this.classList.toggle('on');doc.settings.penOnly=this.classList.contains('on');scheduleAutosave();};
 $('stiftDoppelSel').onchange=function(){ stiftDoppel=this.value; saveUI(); };
-$('schwebeSw').onclick=function(){ this.classList.toggle('on'); schwebeAn=this.classList.contains('on'); if(!schwebeAn) schwebeAus(); saveUI(); };
+$('schwebeSw').onclick=function(){ this.classList.toggle('on'); schwebeAn=this.classList.contains('on'); if(!schwebeAn) schwebeWeg(); saveUI(); };
 $('fingerSelect').onclick=function(){this.classList.toggle('on');doc.settings.fingerSelect=this.classList.contains('on');scheduleAutosave();};
 /* Maßstab kalibrieren: Lineal, Geodreieck und Karo werden mitskaliert, damit ihre cm gleich bleiben */
 function refreshCal(){ const w=PXCM*5; $('calV').textContent=Math.round(w);
