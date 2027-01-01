@@ -7843,6 +7843,29 @@ Die Werte unterscheiden sich, weil die Werkzeuge verschiedene Grundgrößen habe
 einer Leiste ist jetzt alles gleich. Im Lernbuffet gibt `.ic` den Ton an: diese Knöpfe haben eine
 feste `height:34px`, die sich von `min-height` nicht kleiner machen lässt.
 
+## Stiftgeste: Doppeltipp mit der Spitze (v1083)
+
+Im Einstellungsfenster unter **Bedienen** steht jetzt eine Auswahl **Stiftgeste**. Zwei kurze
+Tipper mit der **Stiftspitze** auf die Tafel – dicht hintereinander (unter 0,38 s) und dicht
+beieinander (unter 30 px) – schalten das Werkzeug um, ohne dass man zur Leiste greifen muss.
+Zur Wahl stehen **nichts**, **Radierer ⇄ Stift** und **Marker ⇄ Stift**. Die Einstellung hängt am
+Gerät (`tafel_ui`, Schlüssel `pdt`), nicht am Projekt.
+
+Die beiden Punkte, die das Tippen auf der Tafel hinterlässt, nimmt die Geste selbst wieder
+zurück: Bei jedem Tipper wird gezählt, wie viele Objekte dazugekommen sind, und genauso oft
+läuft hinterher `undoStep()`. Ein einzelner Tipp setzt also weiterhin ganz normal einen Punkt.
+
+Ausgelöst wird nur bei **Stift**, **Marker** und **Radierer** – im Auswahl-Modus bedeutet ein
+Doppeltipp schon „Text bearbeiten“. Ein richtiger Strich, zwei langsame Tipper, der Finger und
+zwei gleichzeitige Kontakte lösen nichts aus.
+
+**Was nicht geht:** Das **Drücken** (Squeeze) und der **Doppeltipp am Stift selbst** beim Apple
+Pencil Pro. Diese Gesten gehen über `UIPencilInteraction` nur an native Apps; Safari reicht sie
+nicht an Webseiten weiter. Selbst die einfachere Barrel-Roll-Drehung liefert dort noch 0 – der
+WebKit-Fehlerbericht 296943 dazu ist offen. Nachprüfbar mit **pentest.html**: Knopf
+„Pencil Pro prüfen“ nennt die Eigenschaften, die ein PointerEvent hier mitbringt, und protokolliert
+Druck, Neigung, Drehung, Schweben sowie jedes Ereignis, unter dem die Gesten auftauchen könnten.
+
 ## Notenlinien (v1078)
 
 Ein neues Werkzeug unter **Diverses**: ein Notenblatt, auf das man Noten und Pausen setzt und

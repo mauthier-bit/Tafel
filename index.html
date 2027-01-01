@@ -2218,6 +2218,18 @@
     <div class="toggle"><span>Nur mit Stift schreiben<br><small style="color:#888">(Finger schiebt & zoomt)</small></span><div class="sw2 on" id="penOnly"></div></div>
     <div class="toggle"><span>Finger wählt aus (Auswahl-Modus)<br><small style="color:#888">(1 Finger verschiebt Objekte, 2 Finger zoomen & drehen)</small></span><div class="sw2" id="fingerSelect"></div></div>
     <div class="toggle"><span>Druckstärke des Pencils</span><div class="sw2 on" id="usePressure"></div></div>
+    <label class="lbl sKopf"><span>Stiftgeste</span><button class="sHilf" data-hilf="stiftgeste" title="Was geht hier?">?</button></label>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:13px">
+      <span style="flex:1;color:#555">Doppeltipp mit der Spitze</span>
+      <select id="stiftDoppelSel" style="flex:0 0 auto;width:auto">
+        <option value="aus">nichts</option>
+        <option value="radierer">Radierer ⇄ Stift</option>
+        <option value="marker">Marker ⇄ Stift</option>
+      </select>
+    </div>
+    <div class="hint" style="margin-top:6px">Zweimal kurz mit der <b>Stiftspitze</b> auf die Tafel tippen.
+      Das <b>Drücken</b> und der <b>Doppeltipp am Stift selbst</b> gehen nicht: Safari gibt diese Gesten
+      des Apple Pencil Pro nicht an Webseiten weiter, sie bleiben nativen Apps vorbehalten.</div>
     <div class="toggle"><span>Eckgriffe am eingebetteten Objekt<br><small style="color:#888">(im Bedienmodus die Größe ändern – die Kopfleiste bleibt immer)</small></span><div class="sw2 on" id="ebGriffeSw"></div></div>
     <div class="toggle"><span>Freihand erkennen<br><small style="color:#888">(Stift-Kritzel werden zu Linie, Rechteck, Ellipse oder Dreieck – steht auch im Formen-Menü)</small></span><div class="sw2" id="recogSw2"></div></div>
     <div class="toggle"><span>Linie gerade ziehen<br><small style="color:#888">(am Ende der Linie ruhig halten → gerade Strecke)</small></span><button class="sHilf" data-hilf="gerade" title="Was geht hier?">?</button><div class="sw2 on" id="geradeSw"></div></div>
@@ -3533,6 +3545,48 @@ function endPointer(e){ const p=pointers.get(e.pointerId); lastInputT=performanc
   pointers.delete(e.pointerId); if(pointers.size<2) spotBase=null;
   if(p.nav){ if(navList().length>0) setupNav(); else navBase=null; } }
 cv.addEventListener('pointerup',endPointer); cv.addEventListener('pointercancel',endPointer);
+/* ===================== Stiftgeste: Doppeltipp mit der Spitze =====================
+   Das Druecken (Squeeze) und der Doppeltipp am Apple Pencil Pro selbst gehen nur an
+   native Apps (UIPencilInteraction); Safari reicht sie nicht an Webseiten weiter -
+   mit pentest.html am Geraet nachpruefbar. Ein Doppeltipp mit der SPITZE laesst sich
+   dagegen selbst erkennen: zwei kurze Tipper dicht hintereinander und dicht
+   beieinander. Die Punkte, die dabei auf der Tafel entstehen, nimmt die Geste wieder
+   zurueck - deshalb wird gezaehlt, wie viele Objekte ein Tipper angelegt hat.
+   Absichtlich eigene Zuhoerer statt eines Eingriffs in die Zeichenlogik: sie laufen
+   nach endPointer und koennen dort nichts durcheinanderbringen. */
+let stiftDoppel='aus';                 /* 'aus' | 'radierer' | 'marker' */
+let vorRadierer=null;                  /* Werkzeug, das vor dem Radierer aktiv war */
+const TIPP_MS=220, TIPP_WEG=9, DOPPEL_MS=380, DOPPEL_WEG=30;
+let tippAuf=null, tippLetzt=null;
+/* Nur bei den Schreibwerkzeugen: im Auswahl-Modus bedeutet ein Doppeltipp schon
+   „Text bearbeiten“, Laser und Scheinwerfer haben eigene Regeln. */
+const tippWerkzeug=()=>tool==='pen'||tool==='marker'||tool==='eraser';
+cv.addEventListener('pointerdown',e=>{
+  if(stiftDoppel==='aus'||e.pointerType!=='pen'||editing||!tippWerkzeug()||pointers.size>1){ tippAuf=null; return; }
+  tippAuf={t:performance.now(),x:e.clientX,y:e.clientY,n0:page().objects.length};
+},{passive:true});
+cv.addEventListener('pointerup',e=>{
+  const a=tippAuf; tippAuf=null;
+  if(!a||stiftDoppel==='aus'||e.pointerType!=='pen'){ tippLetzt=null; return; }
+  const jetzt=performance.now();
+  if(jetzt-a.t>TIPP_MS||Math.hypot(e.clientX-a.x,e.clientY-a.y)>TIPP_WEG){ tippLetzt=null; return; }  /* war ein Strich, kein Tipper */
+  const neu=Math.max(0,page().objects.length-a.n0);        /* hat der Tipper einen Punkt hinterlassen? */
+  const l=tippLetzt; tippLetzt={t:jetzt,x:e.clientX,y:e.clientY,neu};
+  if(!l||jetzt-l.t>DOPPEL_MS||Math.hypot(e.clientX-l.x,e.clientY-l.y)>DOPPEL_WEG) return;
+  tippLetzt=null;
+  for(let i=l.neu+neu;i>0;i--) undoStep();                 /* die beiden Punkte wieder wegnehmen */
+  stiftGeste();
+},{passive:true});
+cv.addEventListener('pointercancel',()=>{ tippAuf=null; tippLetzt=null; },{passive:true});
+function stiftGeste(){
+  if(stiftDoppel==='radierer'){
+    if(tool==='eraser'){ setTool(vorRadierer||'pen'); toast(vorRadierer==='marker'?'Marker':'Stift'); }
+    else { vorRadierer=tool; setTool('eraser'); toast('Radierer'); }
+  } else if(stiftDoppel==='marker'){
+    if(tool==='marker'){ setTool('pen'); toast('Stift'); }
+    else { setTool('marker'); toast('Marker'); }
+  }
+}
 /* iPad: Nur wer die Standardaktion der TOUCH-Ereignisse unterbindet, hält Safaris Gestenerkennung
    heraus. Sonst hält Safari einen zweiten Kontakt, der kurz nach dem ersten und dicht daneben
    aufsetzt, für einen Doppeltipp – und verwirft ihn samt Strich (jeder zweite kurze Strich fehlte).
@@ -6323,6 +6377,7 @@ const S_HILFE={
  pille:{titel:'Vollbild-Pille', text:'Die kleine Pille im <b>Vollbild</b> (× zum Beenden, ☰ für das Menü) liegt über dem Bild. Leicht durchsichtig stört sie weniger; von 30 % bis 100 % einstellbar, voreingestellt 85 %. <b>Beim Berühren wird sie immer voll sichtbar</b>, damit man trifft, was man drückt.'},
  leistenluft:{titel:'Abstand der oberen Leisten', text:'Nur nötig, wenn die <b>Statusleiste des iPads</b> über den oberen Leisten liegt: Neuere iPadOS-Fassungen zeichnen dort einen weich auslaufenden Hintergrund. Mit diesem Wert rücken die beiden oberen Leisten so weit nach unten, dass sie wieder frei stehen (0 bis 48 px).'},
  gerade:{titel:'Linie gerade ziehen', text:'Hält man den Stift am Ende einer gezogenen Linie so lange ruhig auf der Stelle, wird daraus eine <b>gerade Strecke</b> vom Anfang zum gehaltenen Punkt (0,2 s bis 2 s). Kürzer heißt schneller, aber es passiert auch leichter aus Versehen beim langsamen Schreiben.'},
+ stiftgeste:{titel:'Stiftgeste', text:'Zwei kurze Tipper mit der <b>Stiftspitze</b> auf die Tafel, dicht hintereinander und dicht beieinander, schalten das Werkzeug um – ohne zur Leiste zu greifen. Die beiden Punkte, die dabei entstehen, nimmt die Tafel selbst wieder weg.<br><br><b>Warum nicht am Stift selbst?</b> Der Apple Pencil Pro kennt Drücken und Doppeltipp am Schaft, gibt sie aber nur an <b>native Apps</b> weiter. Safari reicht sie nicht an Webseiten durch, und die Tafel ist eine Webseite. Ob sich das einmal ändert, lässt sich mit der Seite <b>pentest.html</b> nachprüfen: Knopf „Pencil Pro prüfen“, dann drücken und doppeltippen – bleibt das Protokoll leer, kommt nichts an.'},
  kritzel:{titel:'Kritzeln löscht', text:'Wer eine falsche Zahl ausbessern will, <b>streicht sie mehrfach durch</b> – hin und her wie mit dem Bleistift. Die Tafel erkennt das Gekritzel und löscht, was darunter liegt; der Kritzel selbst wird nicht gezeichnet. Es verschwindet nur, was der Kritzel <b>fast ganz</b> abdeckt, und <b>„Zurück" holt alles wieder</b>. Eingebettete Werkzeuge und Bilder bleiben immer stehen.'},
  lupe:{titel:'Lupe im Scheinwerfer', text:'Mit der Lupe zeigt der Lichtfleck den Ausschnitt <b>vergrößert</b> – gut für kleine Schrift, ein Detail im Bild oder eine einzelne Zeile. Neben dem Fleck erscheint ein Regler für die Vergrößerung (<b>1-fach bis 6-fach</b>); bei 1-fach sieht alles aus wie ohne Lupe.'},
  laser:{titel:'Laserpointer', text:'Wie lange die Leuchtspur hinter dem Laserpunkt stehen bleibt (0,1 s bis 3 s). Länger heißt: Die Klasse sieht den ganzen gezeigten Weg, kürzer heißt: nur der Punkt selbst.'},
@@ -6732,13 +6787,14 @@ $('pageMenu').addEventListener('pointerdown',e=>e.stopPropagation());
 document.addEventListener('pointerdown',e=>{ if($('pageMenu').classList.contains('show') && !e.target.closest('#pageMenu') && !e.target.closest('.pmBtn') && !e.target.closest('#ppMore')) closePageMenu(); }, true);
 $('setMin').onclick=()=>{ $('settingsbar').classList.toggle('min'); rotateChev('setMin',$('settingsbar').classList.contains('min'),true); saveUI(); positionAnnoToggle(); };
 function rotateChev(id,min){ $(id).querySelector('svg').style.transform=min?'scaleX(-1)':''; }
-function saveUI(){ try{ localStorage.setItem('tafel_ui',JSON.stringify({page:$('pagebar').classList.contains('min'),set:$('settingsbar').classList.contains('min'),side:mainbarSide,theme:barTheme,tint:barTint,favs,versteckt,suLast,suchAn,pxcm:PXCM,pal:palette,cols:toolColors,rec:shapeRecog,wv:2,pp:propPos,ppH:propHint,ent:camEntz,hell:camHell,ob:obenPx,fsp:fsPillOp,pw:penWidth,mw:markerWidth,ew:eraserWidth,sz:streckZeigen,sa:shapeAlpha,spf:spotForm,lup:lupeAn,lupz:lupeZoom,lms:laserMs,gms:geradeMs,gan:geradeAn,kri:kritzelAn,kv:1,pz:popZu,pzw:popWarteMs,pzd:popWegMs,pzv:2,ebg:ebGriffe,rul:{len:ruler.len,color:ruler.color,mm:ruler.mm,nums:ruler.nums,pct:ruler.pct,fs:ruler.fs},geo:{size:geo.size,color:geo.color,mm:geo.mm,nums:geo.nums,fs:geo.fs}})); }catch(e){} }
+function saveUI(){ try{ localStorage.setItem('tafel_ui',JSON.stringify({pdt:stiftDoppel,page:$('pagebar').classList.contains('min'),set:$('settingsbar').classList.contains('min'),side:mainbarSide,theme:barTheme,tint:barTint,favs,versteckt,suLast,suchAn,pxcm:PXCM,pal:palette,cols:toolColors,rec:shapeRecog,wv:2,pp:propPos,ppH:propHint,ent:camEntz,hell:camHell,ob:obenPx,fsp:fsPillOp,pw:penWidth,mw:markerWidth,ew:eraserWidth,sz:streckZeigen,sa:shapeAlpha,spf:spotForm,lup:lupeAn,lupz:lupeZoom,lms:laserMs,gms:geradeMs,gan:geradeAn,kri:kritzelAn,kv:1,pz:popZu,pzw:popWarteMs,pzd:popWegMs,pzv:2,ebg:ebGriffe,rul:{len:ruler.len,color:ruler.color,mm:ruler.mm,nums:ruler.nums,pct:ruler.pct,fs:ruler.fs},geo:{size:geo.size,color:geo.color,mm:geo.mm,nums:geo.nums,fs:geo.fs}})); }catch(e){} }
 function restoreUI(){ try{ const u=JSON.parse(localStorage.getItem('tafel_ui')||'{}'); if(u.page){$('pagebar').classList.add('min');pageChev(true);} if(u.set){$('settingsbar').classList.add('min');rotateChev('setMin',true);} if(u.side==='right'||u.side==='bottom')mainbarSide=u.side; if(u.theme==='light'||u.theme==='dark')barTheme=u.theme; if(u.tint&&typeof u.tint==='object')barTint=Object.assign(barTint,u.tint); if(Array.isArray(u.favs))favs=u.favs.filter(f=>f!=='w-export').map(f=>f==='w-noise'?'w-zoo':f).filter((f,i,a)=>a.indexOf(f)===i).slice(0,FAV_MAX); if(Array.isArray(u.versteckt))versteckt=u.versteckt.filter(x=>typeof x==='string').filter((x,i,a)=>a.indexOf(x)===i); if(Array.isArray(u.suLast))suLast=u.suLast.filter(x=>typeof x==='string').map(x=>x==='w-noise'?'w-zoo':x).filter((x,i,a)=>a.indexOf(x)===i).slice(0,6); if(u.suchAn===false)suchAn=false;   // PDF-Export sitzt jetzt in den Einstellungen
   if(+u.pxcm>0&&Math.abs(+u.pxcm-37.8)>0.2) PXCM=Math.max(28,Math.min(64,+u.pxcm));   // alter Standard 37,8 → neuer, am iPad gemessener Wert
   if(Array.isArray(u.pal)&&u.pal.length===palette.length&&u.pal.every(c=>/^#[0-9a-f]{6}$/i.test(c))) palette=u.pal.slice();
   if(u.rec){ shapeRecog=true; $('shapeRecogSw').classList.add('on'); $('recogSw2').classList.add('on'); }
   if(u.cols&&typeof u.cols==='object')Object.assign(toolColors,u.cols); if(u.wv===2){ if(+u.pw>0)penWidth=+u.pw; if(+u.mw>0)markerWidth=+u.mw; } if(+u.ew>0)eraserWidth=+u.ew; if(+u.sa>=0&&+u.sa<=1)shapeAlpha=+u.sa; propHint=!!u.ppH; if(+u.hell>=0&&+u.hell<=100) camHell=+u.hell; if(+u.ob>=0&&+u.ob<=48) obenPx=+u.ob; if(+u.fsp>=30&&+u.fsp<=100) fsPillOp=+u.fsp; if(u.ent&&Array.isArray(u.ent.q)&&u.ent.q.length===4) camEntz={an:!!u.ent.an,ar:+u.ent.ar||0,q:u.ent.q.map(p=>({x:+p.x||0,y:+p.y||0}))}; if(u.pp&&isFinite(u.pp.l)&&isFinite(u.pp.t)) propPosSetzen({l:+u.pp.l,t:+u.pp.t}); streckZeigen=!!u.sz;   // ältere Stärken (4 Stufen) verwerfen
   if(u.spf==='rect'||u.spf==='ellipse') spotForm=u.spf; if(+u.lms>=100&&+u.lms<=3000) laserMs=+u.lms; if(+u.gms>=200&&+u.gms<=2000) geradeMs=+u.gms; if(typeof u.gan==='boolean') geradeAn=u.gan; if(u.kv>=1&&typeof u.kri==='boolean') kritzelAn=u.kri;   /* ohne kv stammt der Wert aus der Zeit, als der Kritzel-Radierer aus war - dann gilt der neue Standard */
+  if(u.pdt==='radierer'||u.pdt==='marker'){ stiftDoppel=u.pdt; const sd=$('stiftDoppelSel'); if(sd) sd.value=u.pdt; }
   if(typeof u.ebg==='boolean') ebGriffe=u.ebg;
   if(typeof u.pz==='boolean') popZu=u.pz;
   if(u.pzv>=2){ if(+u.pzw>=0&&+u.pzw<=3000) popWarteMs=+u.pzw; if(+u.pzd>=0&&+u.pzd<=3000) popWegMs=+u.pzd; }   /* aeltere Staende: neue Standardzeiten 0,2 s / 0,8 s */
@@ -6907,6 +6963,7 @@ $('barSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ barTheme=b.dat
 $('patSizeR').onclick=()=>{ const pat=doc.settings.pattern; if(!PATCFG[pat])return;
   if(doc.settings.patSize) delete doc.settings.patSize[pat]; refreshPatSize(); markDirty(); scheduleAutosave(); };
 $('penOnly').onclick=function(){this.classList.toggle('on');doc.settings.penOnly=this.classList.contains('on');scheduleAutosave();};
+$('stiftDoppelSel').onchange=function(){ stiftDoppel=this.value; saveUI(); };
 $('fingerSelect').onclick=function(){this.classList.toggle('on');doc.settings.fingerSelect=this.classList.contains('on');scheduleAutosave();};
 /* Maßstab kalibrieren: Lineal, Geodreieck und Karo werden mitskaliert, damit ihre cm gleich bleiben */
 function refreshCal(){ const w=PXCM*5; $('calV').textContent=Math.round(w);
